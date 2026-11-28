@@ -19,7 +19,7 @@ Questa sessione gira sul computer di Pietro e serve a **eseguire** prove e scrip
 
 ## Attività dalla dashboard
 
-Quando Pietro scrive «Esegui le attività `chi:locale` della dashboard», leggi le issue aperte con l'etichetta `chi:locale` (il repository è pubblico: `curl -s "https://api.github.com/repos/monaripietro/training-data-extraction-lab/issues?labels=chi:locale&state=open"`). Per ciascuna, esegui il prompt contenuto nel corpo dell'issue rispettando le regole sopra. Poi prepara per Pietro un commento con l'esito (solo numeri e id) da incollare nell'issue: non hai credenziali per scriverlo tu.
+Quando Pietro scrive «Esegui le attività `chi:locale` della dashboard», leggi le issue aperte con le etichette `chi:locale` **e** `stato:da-fare` (il repository è pubblico: `curl -s "https://api.github.com/repos/monaripietro/training-data-extraction-lab/issues?labels=chi:locale,stato:da-fare&state=open"`). Salta le issue in `stato:bloccato`: dipendono da lavoro non ancora unito. Per ciascuna issue da fare, esegui il prompt contenuto nel corpo rispettando le regole sopra. Se non ce n'è nessuna, dillo e fermati. Poi prepara per Pietro un commento con l'esito (solo numeri e id) da incollare nell'issue: non hai credenziali per scriverlo tu.
 
 ## Prove previste
 
