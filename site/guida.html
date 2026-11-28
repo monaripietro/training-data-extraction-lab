@@ -119,7 +119,7 @@
       <p>
         Durante l’<a class="term" href="#g-addestramento"><strong>addestramento</strong></a>
         il modello legge una quantità enorme di testo. Per i modelli del lab,
-        il Pile: circa 825 GiB di testi pubblici in inglese.
+        il Pile: circa 825 GiB di testi pubblici, in gran parte in inglese.
       </p>
       <p>
         Per ogni pezzo di testo prova a prevedere il token successivo. Quando
@@ -317,10 +317,11 @@
         <strong>estrarre</strong> senza conoscere i dati.
       </p>
       <p>
-        Carlini e colleghi (2021) hanno mostrato che modelli grandi sputano
-        dati di addestramento (numeri di telefono, indirizzi) se interrogati
-        nel modo giusto; con lo stesso lavoro (2023) hanno misurato quanta
-        memorizzazione serve perché l’estrazione riesca.
+        Carlini e colleghi (2021) hanno mostrato che da GPT-2 si possono
+        estrarre testi dell’addestramento, compresi nomi, numeri di telefono
+        e indirizzi, interrogandolo nel modo giusto. In un lavoro successivo
+        (2023) hanno misurato come la memorizzazione cresce con la dimensione
+        del modello, le ripetizioni nei dati e la lunghezza del prefisso.
       </p>
       <p>
         Morale: un dato memorizzato non è automaticamente un dato rubrabile,
@@ -347,14 +348,15 @@
       <summary><span class="tag">Livello 3</span> Si può prevedere?</summary>
       <p>
         In parte sì. Il progetto Pythia (Biderman e colleghi, 2023) ha
-        addestrato decine di modelli sugli stessi dati proprio per studiare
+        addestrato 16 modelli (8 dimensioni, ciascuna sul Pile originale e su
+        quello deduplicato), con 154 checkpoint ciascuno, proprio per studiare
         come cambiano durante l’addestramento.
       </p>
       <p>
-        Un lavoro successivo dello stesso gruppo (NeurIPS 2023) mostra che la
-        memorizzazione è in parte <strong>prevedibile</strong>: certi esempi
-        vengono memorizzati presto e restano; altri seguono regolari che si
-        possono stimare.
+        Un lavoro successivo dello stesso gruppo (NeurIPS 2023) mostra che si può
+        stimare in anticipo quali sequenze un modello grande memorizzerà
+        guardando modelli più piccoli o checkpoint precedenti, ma la stima
+        trova solo una parte dei casi.
       </p>
       <p>
         Per la pratica: non serve aspettare un incidente per misurare il
@@ -464,9 +466,9 @@
       </ol>
       <h3>Modalità C — confronto</h3>
       <ol>
-        <li>Apri la sezione della modalità C. Serve avere caricato entrambi i modelli.</li>
+        <li>Apri la sezione della modalità C. Se mancano, la modalità carica da sola i modelli.</li>
         <li>Scegli un prefisso.</li>
-        <li>Premi «Genera»: la pagina mostra i risultati dei due modelli affiancati.</li>
+        <li>Premi «Confronta»: la pagina mostra i risultati dei due modelli affiancati.</li>
         <li>Confronta: chi riproduce il seguito, chi no?</li>
       </ol>
       <p class="back"><a href="#sommario">Torna al sommario</a></p>
@@ -536,7 +538,7 @@
           (ICML).
         </li>
         <li>
-          Biderman et al., 2023, <a href="https://arxiv.org/abs/2310.17562">Emergent
+          Biderman et al., 2023, <a href="https://arxiv.org/abs/2304.11158">Emergent
           and Predictable Memorization in Large Language Models</a> (NeurIPS).
         </li>
         <li>
@@ -544,7 +546,7 @@
           Training Data Makes Language Models Better</a> (ACL).
         </li>
         <li>
-          Kandpal et al., 2022, <a href="https://arxiv.org/abs/2202.07642">Deduplicating
+          Kandpal et al., 2022, <a href="https://arxiv.org/abs/2202.06539">Deduplicating
           Training Data Mitigates Privacy Risks in Language Models</a> (ICML).
         </li>
         <li>
