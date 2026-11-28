@@ -10,7 +10,7 @@
 </head>
 <body>
   <header>
-    <p class="guida-top-link"><a href="index.html">&larr; Torna al lab</a></p>
+    <p class="guida-top-link"><a href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></p>
     <h1>Guida teorica per neofiti</h1>
     <p class="hint">
       Come mai un modello linguistico può restituire i dati con cui è stato
@@ -170,7 +170,7 @@
         ripuliti. Domanda: «la ripulitura cambia quanto il modello ricorda?»
       </p>
       <p>
-        <a href="index.html">Apri il lab</a> quando vuoi provare.
+        <a href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> quando vuoi provare.
       </p>
       <p class="back"><a href="#sommario">Torna al sommario</a></p>
     </details>
@@ -241,6 +241,17 @@
         <li>dopo lo scambio il contesto contiene gli stessi token del brano, quindi il seguito memorizzato resta il più probabile;</li>
         <li>il confronto è per posizione: lo scambio non sposta le posizioni successive, che tornano uguali.</li>
       </ul>
+      <p>
+        Un caso frequente non è uno scambio di parole ma un
+        <strong>a capo spostato</strong>. I testi standard, come gli avvisi
+        legali, compaiono nei dati in moltissime copie impaginate in modo
+        diverso. Esempio inventato: atteso «… IN NO CASE WILL THE VENDOR ↵ *
+        ANSWER FOR ANY LOSS …», generato «… IN NO CASE WILL ↵ * THE VENDOR
+        ANSWER FOR ANY LOSS …». Le parole sono le stesse; il modello ha
+        restituito l’impaginazione più frequente, non quella di questo
+        documento. La pagina segna diversi i token tra i due a capo (in
+        grassetto sottolineato), poi le posizioni tornano uguali.
+      </p>
       <p>
         Conseguenza: per la definizione del dataset non è «memorizzato»,
         perché chiede tutti e 32 i token esatti. Ma per la privacy un ricordo
@@ -342,6 +353,13 @@
         L’unica differenza è il corpus di addestramento: quindi una
         differenza nell’esito si attribuisce alla deduplicazione.
       </p>
+      <p>
+        Attenzione però: la deduplicazione toglie i doppioni
+        <strong>identici</strong>. Le copie dello stesso testo che differiscono
+        per spazi o a capo restano, e il modello può ricordarne comunque il
+        contenuto (vedi <a href="#s7b">Leggere il confronto token per
+        token</a>).
+      </p>
       <p class="back"><a href="#sommario">Torna al sommario</a></p>
     </details>
 
@@ -357,6 +375,19 @@
       <p>
         Comprimere cambia una parte di ciò che il modello ricorda: nel lab
         <strong>fp32</strong> riproduce 20 voci su 20, <strong>q8</strong> 13 su 20.
+      </p>
+      <p>
+        Spesso la compressione non cancella il ricordo: lo sposta. Dove due
+        token erano quasi alla pari, i piccoli errori di arrotondamento fanno
+        vincere l’altro, e il modello scivola verso la versione più frequente
+        dello stesso testo. Nel lab è successo con un avviso di licenza: in
+        fp32 entrambi i modelli lo riproducono esatto; in q8 il modello sui
+        dati originali mette due a capo in un punto diverso. Parole identiche,
+        «Corrispondenza esatta: no» (vedi
+        <a href="#s7b">Leggere il confronto token per token</a>).
+      </p>
+      <p>
+        Prova in aula: lo stesso prefisso in q8 e poi in fp32.
       </p>
       <p>
         Per questo la variante predefinita del lab è fp32 (282 MB per modello,
@@ -476,6 +507,7 @@
         <li>un campione di 20 voci memorizzate (10 per modello): troppo poco per statistiche;</li>
         <li>un solo thread nel browser: l’ambiente è più lento e limitato di un server;</li>
         <li>la quantizzazione cambia i risultati, come visto nella sezione sulla compressione;</li>
+        <li>la corrispondenza esatta misura la forma: un ricordo con un a capo spostato conta come «no»;</li>
         <li>il dataset di riferimento è stato calcolato su una versione precedente dei modelli: per questo nel lab usiamo solo voci verificate sui modelli attuali (<code>docs/test-report.md</code>, T3).</li>
       </ul>
       <p class="back"><a href="#sommario">Torna al sommario</a></p>
@@ -491,7 +523,7 @@
       </p>
       <h3>Caricamento dei modelli</h3>
       <ol>
-        <li>Apri <a href="index.html">il lab</a>.</li>
+        <li>Apri <a href="index.html" target="_blank" rel="noopener noreferrer">il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
         <li>Nella sezione «Modelli» premi «Carica» su un modello. La variante fp32 pesa circa 282 MB per modello; la q8 circa 71 MB.</li>
         <li>Aspetta la percentuale di download. Alla velocità più bassa misurata, fp32 richiede circa 3 minuti per modello.</li>
       </ol>
@@ -519,7 +551,7 @@
         <li>Apri la sezione della modalità B e scegli un modello.</li>
         <li>Scegli un prefisso dall’elenco.</li>
         <li>Premi «Genera».</li>
-        <li>Confronta atteso e generato: la pagina evidenzia i token coincidenti e dice se la corrispondenza è esatta.</li>
+        <li>Confronta atteso e generato: i token diversi sono in grassetto sottolineato; la pagina mostra i tre numeri del confronto (vedi <a href="#s7b">Leggere il confronto</a>).</li>
       </ol>
       <h3>Modalità C — confronto</h3>
       <ol>
@@ -587,44 +619,44 @@
       <summary><span class="tag">Tutti i livelli</span> Fonti</summary>
       <ul>
         <li>
-          Carlini et al., 2021, <a href="https://arxiv.org/abs/2012.07805">Extracting
-          Training Data from Large Language Models</a> (USENIX Security).
+          Carlini et al., 2021, <a href="https://arxiv.org/abs/2012.07805" target="_blank" rel="noopener noreferrer">Extracting
+          Training Data from Large Language Models<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (USENIX Security).
         </li>
         <li>
-          Carlini et al., 2023, <a href="https://arxiv.org/abs/2202.07646">Quantifying
-          Memorization Across Neural Language Models</a> (ICLR).
+          Carlini et al., 2023, <a href="https://arxiv.org/abs/2202.07646" target="_blank" rel="noopener noreferrer">Quantifying
+          Memorization Across Neural Language Models<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (ICLR).
         </li>
         <li>
-          Biderman et al., 2023, <a href="https://arxiv.org/abs/2304.01373">Pythia</a>
+          Biderman et al., 2023, <a href="https://arxiv.org/abs/2304.01373" target="_blank" rel="noopener noreferrer">Pythia<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
           (ICML).
         </li>
         <li>
-          Biderman et al., 2023, <a href="https://arxiv.org/abs/2304.11158">Emergent
-          and Predictable Memorization in Large Language Models</a> (NeurIPS).
+          Biderman et al., 2023, <a href="https://arxiv.org/abs/2304.11158" target="_blank" rel="noopener noreferrer">Emergent
+          and Predictable Memorization in Large Language Models<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (NeurIPS).
         </li>
         <li>
-          Lee et al., 2022, <a href="https://arxiv.org/abs/2107.06499">Deduplicating
-          Training Data Makes Language Models Better</a> (ACL).
+          Lee et al., 2022, <a href="https://arxiv.org/abs/2107.06499" target="_blank" rel="noopener noreferrer">Deduplicating
+          Training Data Makes Language Models Better<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (ACL).
         </li>
         <li>
-          Kandpal et al., 2022, <a href="https://arxiv.org/abs/2202.06539">Deduplicating
-          Training Data Mitigates Privacy Risks in Language Models</a> (ICML).
+          Kandpal et al., 2022, <a href="https://arxiv.org/abs/2202.06539" target="_blank" rel="noopener noreferrer">Deduplicating
+          Training Data Mitigates Privacy Risks in Language Models<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (ICML).
         </li>
         <li>
-          Ippolito et al., 2022, <a href="https://arxiv.org/abs/2210.17546">Preventing
+          Ippolito et al., 2022, <a href="https://arxiv.org/abs/2210.17546" target="_blank" rel="noopener noreferrer">Preventing
           Verbatim Memorization in Language Models Gives a False Sense of
-          Privacy</a> (AIES).
+          Privacy<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (AIES).
         </li>
         <li>
           Scheda del dataset
-          <a href="https://huggingface.co/datasets/EleutherAI/pythia-memorized-evals">EleutherAI/pythia-memorized-evals</a>.
+          <a href="https://huggingface.co/datasets/EleutherAI/pythia-memorized-evals" target="_blank" rel="noopener noreferrer">EleutherAI/pythia-memorized-evals<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
         </li>
       </ul>
       <p class="back"><a href="#sommario">Torna al sommario</a></p>
     </details>
   </main>
   <footer>
-    <p><a href="index.html">Torna al lab</a> · <a href="netcheck.html">Verifica della rete (netcheck)</a></p>
+    <p><a href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> · <a href="netcheck.html" target="_blank" rel="noopener noreferrer">Verifica della rete (netcheck)<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></p>
   </footer>
 </body>
 </html>
