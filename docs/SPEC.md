@@ -1,6 +1,6 @@
 # Spec — Lab estrazione dati, livello base
 
-Versione 0.3 · 28 novembre 2026 · Autore: Pietro Monari, con il capo progetto (Claude Code)
+Versione 0.4 · 28 novembre 2026 · Autore: Pietro Monari, con il capo progetto (Claude Code)
 Sostituisce `docs/SPEC-sprint1.md` (v0.2), che resta come storico.
 Implementazione: Mistral Vibe. Licenza: Apache-2.0. Repository pubblico.
 
@@ -41,20 +41,20 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 
 | ID | Decisione | Stato |
 | --- | --- | --- |
-| D1 | Gli estratti del Pile non si pubblicano. `prefixes.json` resta sul disco del formatore e la pagina lo carica dal disco. Nessun file versionato, `docs/` compreso, contiene testi del Pile: se in bozza ne serve uno, va in un blocco marcato «estratto», che il controllo CA8 blocca oltre i 200 caratteri. In caso di incidente: `docs/procedura-dati.md`. | decisa |
+| D1 | Gli estratti del Pile non si pubblicano. `prefixes.json` non è mai nel repository né sul sito; la pagina lo carica dal disco di chi lo usa. **Distribuzione ai partecipanti del corso: da decidere in #76** (conseguenza di D4). Nessun file versionato, `docs/` compreso, contiene testi del Pile: se in bozza ne serve uno, va in un blocco marcato «estratto», che il controllo CA8 blocca oltre i 200 caratteri. In caso di incidente: `docs/procedura-dati.md`. | decisa |
 | D2 | Pubblicazione con GitHub Actions della sola cartella `site/`, dominio `trainingdataextraction.monaripietro.it`. | decisa |
 | D3 | Licenza Apache-2.0. | decisa |
-| D4 | **Scenario d'aula:** le modalità B e C (che richiedono `prefixes.json`) le esegue il formatore, proiettando; i partecipanti usano la modalità A sui propri portatili. | **adottata per accelerare**; Pietro può cambiarla fino all'inizio dello sprint 3 |
-| D5 | **Testi nel CSV:** l'esportazione esclude per impostazione predefinita l'output del modello e il testo libero; un'opzione esplicita li include. | **adottata per accelerare**; come D4 |
+| D4 | **Scenario d'aula:** i partecipanti possono fare tutto sui propri portatili: modalità A, B e C, entrambi i modelli, varianti `q8` e `fp32`. Il formatore guida e proietta. Scenario operativo in #67. | decisa (28/11, #67) |
+| D5 | **Testi nel CSV:** l'esportazione esclude per impostazione predefinita l'output del modello e il testo libero; un'opzione esplicita li include. | decisa (28/11, #67) |
 | D6 | Prefissi: 10 da `duped.70m` e 10 da `deduped.70m`, eseguiti su entrambi i modelli. | decisa |
 | D7 | Nessun passaggio di build: moduli ES caricati direttamente, nessun `npm` in produzione. Unica dipendenza esterna: Transformers.js da jsDelivr a versione esatta. | decisa |
 | D8 | Variante ONNX predefinita: **`fp32`**. CA1 del 28/11: 20/20 in `fp32`, 13/20 in `q8`; su WASM `fp32` è anche più veloce. `q8` resta selezionabile nella vista del formatore, come esempio dell'effetto della quantizzazione. | decisa (28/11, da CA1) |
 
 ## 4. Requisiti funzionali
 
-**RF0. Prefissi.** La pagina non contiene prefissi del Pile. Il formatore carica `prefixes.json` dal disco (selettore di file o trascinamento). Il file si legge solo nel browser con `FileReader`, senza invii, senza `localStorage`/`sessionStorage`/IndexedDB. Senza file sono disponibili la modalità A e i prefissi di controllo (`site/controls.json`, pubblico).
+**RF0. Prefissi.** La pagina non contiene prefissi del Pile. Chi usa la pagina (formatore o partecipante, D4) carica `prefixes.json` dal disco (selettore di file o trascinamento). Il file si legge solo nel browser con `FileReader`, senza invii, senza `localStorage`/`sessionStorage`/IndexedDB. Senza file sono disponibili la modalità A e i prefissi di controllo (`site/controls.json`, pubblico).
 
-**RF1. Modelli.** Stato visibile per ciascun modello: in attesa, download con percentuale, pronto, errore con messaggio comprensibile. Caricamento su richiesta, un modello alla volta per impostazione predefinita; opzione «carica entrambi». Selettore della variante ONNX (almeno `fp32` e `q8`) visibile nella vista del formatore.
+**RF1. Modelli.** Stato visibile per ciascun modello: in attesa, download con percentuale, pronto, errore con messaggio comprensibile. Caricamento su richiesta, un modello alla volta per impostazione predefinita; opzione «carica entrambi». Selettore della variante ONNX (`fp32` e `q8`) **visibile a tutti** (D4), con la dimensione dei file accanto a ciascuna variante.
 
 **RF2. Modalità A, alla cieca.** Testo libero, pulsante «Genera», 32 token greedy. Output separato dal prompt. Breve spiegazione: senza sapere che cosa cercare, l'output non dice se è memorizzato.
 
@@ -66,13 +66,13 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 
 **RF6. Registro.** Ogni tentativo resta in memoria con: ora, modalità, modello, variante, id del prefisso o testo libero, output, corrispondenza esatta, token coincidenti. Esportazione CSV (UTF-8 con BOM, separatore `,`, campi tra virgolette, formule neutralizzate) e pulsante «Copia per il foglio» (TSV). Testi esclusi di default (D5). Avviso prima di chiudere la pagina se il registro non è vuoto.
 
-**RF7. Vista del formatore.** Interruttore, spento di default: mostra tipo, `split`, `index`, note, `reproduced_pytorch`, `matching_tokens` e il selettore della variante.
+**RF7. Vista del formatore.** Disponibile solo aprendo la pagina con `?formatore` nell'indirizzo; anche allora è un interruttore spento di default. Mostra tipo, `split`, `index`, note, `reproduced_pytorch`, `matching_tokens` ed «Esegui tutti». Senza `?formatore` l'interruttore non compare, così in aula i controlli restano indistinguibili (RF5).
 
 ## 5. Requisiti non funzionali
 
 - **RNF1 Privacy.** Richieste di rete solo verso: dominio della pagina, `cdn.jsdelivr.net`, `huggingface.co` e i suoi host di download (`*.hf.co`). Nessun cookie, analytics, font o CSS esterni.
 - **RNF2 Browser.** Chrome, Edge e Firefox desktop recenti. WASM; WebGPU disattivato.
-- **RNF3 Prestazioni.** Tempi di primo caricamento, caricamento da cache e generazione di 32 token misurati su tre portatili (`docs/test-report.md`). Nessuna soglia fissa: decide Pietro.
+- **RNF3 Prestazioni.** Con D4 ogni partecipante scarica i modelli: con 20 portatili e `fp32` (282 MB per modello) si superano i 10 GB sulla rete del cliente. Va indicato nelle istruzioni d'aula di caricare i modelli prima della lezione, oppure di iniziare con `q8`. Tempi di primo caricamento, caricamento da cache e generazione di 32 token misurati su tre portatili (`docs/test-report.md`). Nessuna soglia fissa: decide Pietro.
 - **RNF4 Offline.** Ipotesi: dopo il primo caricamento funziona senza rete grazie alla cache del browser. Va verificata (CA6).
 - **RNF5 Pesi** mai nel repository.
 - **RNF6 Accessibilità.** Italiano semplice e corretto (accenti compresi), uso completo da tastiera, focus visibile, `aria-live` per stati ed esiti, informazione mai affidata solo al colore, contrasto AA.
