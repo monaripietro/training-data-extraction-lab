@@ -22,7 +22,7 @@
         <button type="button" class="view-tab" data-view="c" title="Tasto 3">C · Confronto</button>
       </nav>
       <span class="spacer"></span>
-      <span class="adv-flag" hidden>Avanzata</span>
+      <span class="adv-flag" id="adv-flag" hidden>Avanzata</span>
       <div class="models" role="group" aria-label="Stato dei modelli">
         <button type="button" class="chip" id="chip-duped" data-state="idle" title="Clic per caricare il modello">
           <span class="dot" aria-hidden="true"></span>Originale <span class="state num"></span><span class="bar" aria-hidden="true"></span>
@@ -35,6 +35,7 @@
         <button type="button" data-variant="fp32" aria-pressed="true">fp32 <small>282 MB</small></button>
         <button type="button" data-variant="q8" aria-pressed="false">q8 <small>71 MB</small></button>
       </div>
+      <button type="button" class="btn" id="open-log">Registro <span class="badge num" id="log-badge">0</span></button>
       <a class="btn ghost" href="guida.html" target="_blank" rel="noopener noreferrer">Guida ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
     </header>
 
@@ -50,31 +51,18 @@
       </div>
       <p id="prefix-status" role="status"></p>
       <ul id="prefix-list" role="listbox" aria-label="Prefissi"></ul>
-      <p id="trainer-toggle-wrap" hidden>
-        <label>
-          <input type="checkbox" id="trainer-view" autocomplete="off"> Vista del formatore
-        </label>
-      </p>
       <div id="trainer-tools" hidden>
-        <h3>Esecuzione di tutte le voci</h3>
         <p>
           <label>
             <input type="checkbox" id="batch-both"> Su entrambi i modelli
           </label>
         </p>
         <p>
-          <button id="batch-run" type="button">Esegui tutti</button>
-          <button id="batch-stop" type="button" disabled>Interrompi</button>
+          <button id="batch-run" type="button" class="btn">Esegui tutti</button>
+          <button id="batch-stop" type="button" class="btn" disabled>Interrompi</button>
         </p>
         <p id="batch-progress" role="status"></p>
-        <div id="batch-result" hidden>
-          <table id="batch-table"></table>
-          <ul id="batch-summary"></ul>
-          <p>
-            <button id="batch-copy-md" type="button">Copia tabella</button>
-            <button id="batch-copy-tsv" type="button">Copia per il foglio</button>
-          </p>
-        </div>
+        <p class="hint">I risultati compaiono nel registro, scheda «Esecuzione completa».</p>
       </div>
     </aside>
 
@@ -122,26 +110,7 @@
             </div>
           </div>
         </div>
-        <details class="card tools">
-          <summary>Registro e strumenti</summary>
-          <section aria-labelledby="log-title">
-            <h2 id="log-title">Registro dei tentativi</h2>
-            <p class="hint">
-              Ogni generazione resta in memoria finché la pagina è aperta:
-              nessun salvataggio nel browser. Se chiudi la pagina, il
-              registro si perde.
-            </p>
-            <p id="log-count" role="status">Nessun tentativo registrato.</p>
-            <p>
-              <label>
-                <input type="checkbox" id="log-texts"> Includi i testi (per default i testi non vengono esportati)
-              </label>
-            </p>
-            <p>
-              <button id="log-csv" type="button" disabled>Esporta CSV</button>
-              <button id="log-copy-tsv" type="button" disabled>Copia per il foglio</button>
-            </p>
-          </section>
+      </section>
           <section aria-labelledby="debug-title">
             <h2 id="debug-title">Prova di generazione</h2>
             <p class="hint">
@@ -204,6 +173,7 @@
           <span class="pid" id="b-pid">—</span>
           <span class="lbl">Prefisso · 32 token</span>
           <span class="txt" id="b-prefix-text">Scegli un prefisso a sinistra.</span>
+          <span class="prefix-details" id="b-prefix-details"></span>
         </div>
         <div class="actions">
           <span class="lbl" id="b-model-label">Modello</span>
@@ -255,6 +225,7 @@
           <span class="pid" id="c-pid">—</span>
           <span class="lbl">Prefisso · 32 token</span>
           <span class="txt" id="c-prefix-text">Scegli un prefisso a sinistra.</span>
+          <span class="prefix-details" id="c-prefix-details"></span>
         </div>
         <div class="actions">
           <button id="c-compare" type="button" class="btn primary" disabled>Confronta</button>
@@ -301,6 +272,58 @@
 
     </main>
   </div>
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+    <header>
+      <h2 id="drawer-title">Registro dei tentativi</h2>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="close-log" aria-label="Chiudi il registro">✕</button>
+    </header>
+    <nav class="drawer-tabs" id="drawer-tabs" aria-label="Schede del registro">
+      <button type="button" class="drawer-tab" data-tab="log" aria-pressed="true">Tentativi</button>
+      <button type="button" class="drawer-tab" data-tab="batch" id="batch-tab" hidden aria-pressed="false">Esecuzione completa</button>
+      <button type="button" class="drawer-tab" data-tab="tools" id="tools-tab" hidden aria-pressed="false">Strumenti</button>
+    </nav>
+    <div class="body">
+      <section id="drawer-log" aria-label="Tentativi">
+        <p id="log-count" role="status">Nessun tentativo registrato.</p>
+        <table id="log-table"></table>
+      </section>
+      <section id="drawer-batch" hidden aria-label="Esecuzione completa">
+        <div id="batch-result" hidden>
+          <table id="batch-table"></table>
+          <ul id="batch-summary"></ul>
+          <p>
+            <button id="batch-copy-md" type="button" class="btn">Copia tabella</button>
+            <button id="batch-copy-tsv" type="button" class="btn">Copia per il foglio</button>
+          </p>
+        </div>
+        <p id="batch-empty-note" class="hint">Nessuna esecuzione completa ancora fatta.</p>
+      </section>
+      <section id="drawer-tools" hidden aria-label="Strumenti">
+        <h3>Prova di generazione</h3>
+        <p class="hint">
+          Genera 32 token partendo dal primo prefisso di controllo di
+          <code>controls.json</code>; se il file non è disponibile, usa un
+          prefisso sintetico di 32 ID.
+        </p>
+        <button id="debug-generate" type="button" class="btn">Genera 32 token</button>
+        <output id="debug-output" for="debug-generate" aria-live="polite"></output>
+        <h3>Rete</h3>
+        <p>
+          <a href="netcheck.html" target="_blank" rel="noopener noreferrer">Verifica della rete (netcheck)<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+        </p>
+      </section>
+    </div>
+    <footer>
+      <label class="log-texts">
+        <input type="checkbox" id="log-texts"> Includi i testi
+      </label>
+      <span class="spacer"></span>
+      <button id="log-copy-tsv" type="button" class="btn" disabled>Copia per il foglio</button>
+      <button id="log-csv" type="button" class="btn primary" disabled>Esporta CSV</button>
+    </footer>
+  </aside>
   <div class="drop-overlay" id="drop-overlay" hidden>
     Trascina qui <code>prefixes.json</code> per caricarlo
   </div>

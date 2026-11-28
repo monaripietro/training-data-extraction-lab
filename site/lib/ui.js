@@ -77,6 +77,7 @@ export function trainerToolsHidden(trainerViewActive) {
 }
 
 
-export function trainerModeEnabled(search) {
-  return new URLSearchParams(search).has('formatore');
+export function advancedModeEnabled(search) {
+  const params = new URLSearchParams(search);
+  return params.has('avanzata') || params.has('formatore');
 }

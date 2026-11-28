@@ -317,6 +317,7 @@ async function generateModeB() {
       id: selectedPrefix.id,
       exactMatch: exactMatch(selectedPrefix.expected_ids, generatedIds),
       commonTokens: commonPrefixLength(selectedPrefix.expected_ids, generatedIds),
+      positionalTokens: positionalMatches(selectedPrefix.expected_ids, generatedIds),
       prompt: selectedPrefix.prefix_text,
       output: generatedIds.join(' '),
     });
@@ -372,30 +373,45 @@ function appendPrefixText(container, text) {
 function updatePrefixBoxes() {
   const entry = selectedPrefix;
   const ids = [
-    ['b-pid', 'b-prefix-text'],
-    ['c-pid', 'c-prefix-text'],
+    ['b-pid', 'b-prefix-text', 'b-prefix-details'],
+    ['c-pid', 'c-prefix-text', 'c-prefix-details'],
   ];
-  for (const [pidId, textId] of ids) {
+  for (const [pidId, textId, detailsId] of ids) {
     const pid = document.getElementById(pidId);
     const text = document.getElementById(textId);
+    const details = document.getElementById(detailsId);
     if (entry === null) {
       pid.textContent = '—';
       text.textContent = 'Scegli un prefisso a sinistra.';
+      details.textContent = '';
     } else {
       pid.textContent = entry.visibleId;
       appendPrefixText(text, entry.prefix_text);
+      details.textContent = '';
+      if (advancedMode) {
+        details.append(trainerDetails(entry));
+      }
     }
   }
 }
 
+let advancedMode = false;
+
 function setTrainerToolsVisibility() {
   document.getElementById('trainer-tools').hidden = ui.trainerToolsHidden(
-    trainerViewActive()
+    advancedMode
   );
+  document.getElementById('batch-tab').hidden = !advancedMode;
+  document.getElementById('tools-tab').hidden = !advancedMode;
+  document.getElementById('adv-flag').hidden = !advancedMode;
 }
 
-function trainerViewActive() {
-  return document.getElementById('trainer-view').checked;
+function setAdvancedMode(active) {
+  advancedMode = active;
+  setTrainerToolsVisibility();
+  renderPrefixList();
+  updatePrefixBoxes();
+  showToast(active ? 'Modalità avanzata attiva' : 'Modalità avanzata disattivata');
 }
 
 function trainerDetails(entry) {
@@ -458,8 +474,11 @@ function renderPrefixList() {
       item.classList.add('is-selected');
       tabstop = item;
     }
-    if (trainerViewActive()) {
-      item.append(trainerDetails(entry));
+    if (advancedMode) {
+      item.append(ui.el('span', {
+        class: `meta-row${entry.type === 'control' ? ' ctl' : ''}`,
+        text: entry.type === 'control' ? 'controllo' : `memorizzato · ${entry.split}`,
+      }));
     }
     item.addEventListener('click', () => choosePrefix(entry));
     item.addEventListener('keydown', (event) => {
@@ -782,6 +801,7 @@ async function generateModeC() {
         id: selectedPrefix.id,
         exactMatch: exactMatch(selectedPrefix.expected_ids, generatedIds),
         commonTokens: commonPrefixLength(selectedPrefix.expected_ids, generatedIds),
+        positionalTokens: positionalMatches(selectedPrefix.expected_ids, generatedIds),
         prompt: selectedPrefix.prefix_text,
         output: generatedIds.join(' '),
       });
@@ -820,7 +840,7 @@ function setBatchControls(running) {
   document.getElementById('batch-run').disabled = running;
   document.getElementById('batch-both').disabled = running;
   document.getElementById('batch-stop').disabled = !running;
-  document.getElementById('trainer-view').disabled = running;
+
 }
 
 async function ensureModelForBatch(modelInfo) {
@@ -888,6 +908,7 @@ function renderBatchResults(results, summary, meta) {
         `core logici ${meta.hardwareConcurrency} · ${meta.userAgent}`,
     })
   );
+  document.getElementById('batch-empty-note').hidden = true;
   document.getElementById('batch-result').hidden = false;
 }
 
@@ -976,14 +997,126 @@ async function copyBatchText(text, button) {
 }
 
 
+let logDrawerReturnFocus = null;
+
+function focusablesInDrawer() {
+  return Array.from(
+    document.querySelectorAll('#drawer button, #drawer input, #drawer a[href]')
+  ).filter((node) => !node.disabled && node.offsetParent !== null);
+}
+
+function openLogDrawer() {
+  logDrawerReturnFocus = document.getElementById('open-log');
+  document.getElementById('drawer').hidden = false;
+  document.getElementById('scrim').hidden = false;
+  document.body.classList.add('drawer-open');
+  renderLogTable();
+  document.getElementById('close-log').focus();
+}
+
+function closeLogDrawer() {
+  document.getElementById('drawer').hidden = true;
+  document.getElementById('scrim').hidden = true;
+  document.body.classList.remove('drawer-open');
+  if (logDrawerReturnFocus) {
+    logDrawerReturnFocus.focus();
+    logDrawerReturnFocus = null;
+  }
+}
+
+function setDrawerTab(tab) {
+  for (const button of document.querySelectorAll('.drawer-tab')) {
+    button.setAttribute('aria-pressed', String(button.dataset.tab === tab));
+  }
+  document.getElementById('drawer-log').hidden = tab !== 'log';
+  document.getElementById('drawer-batch').hidden = tab !== 'batch';
+  document.getElementById('drawer-tools').hidden = tab !== 'tools';
+}
+
+function setupLogDrawer() {
+  document.getElementById('open-log').addEventListener('click', openLogDrawer);
+  document.getElementById('close-log').addEventListener('click', closeLogDrawer);
+  document.getElementById('scrim').addEventListener('click', closeLogDrawer);
+  window.addEventListener('keydown', (event) => {
+    if (document.getElementById('drawer').hidden) {
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeLogDrawer();
+    }
+    if (event.key === 'Tab') {
+      const focusables = focusablesInDrawer();
+      if (focusables.length === 0) {
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  });
+  for (const button of document.querySelectorAll('.drawer-tab')) {
+    button.addEventListener('click', () => setDrawerTab(button.dataset.tab));
+  }
+}
+
 function recordAttempt(attempt) {
   experimentLog.addAttempt(attempts, attempt);
   document.getElementById('log-count').textContent =
     attempts.length === 1
       ? 'Registrato 1 tentativo.'
       : `Registrati ${attempts.length} tentativi.`;
+  document.getElementById('log-badge').textContent = String(attempts.length);
   document.getElementById('log-csv').disabled = false;
   document.getElementById('log-copy-tsv').disabled = false;
+  renderLogTable();
+}
+
+function formatTime(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+function renderLogTable() {
+  const table = document.getElementById('log-table');
+  table.textContent = '';
+  const header = ui.el('tr', {},
+    ui.el('th', { text: 'Ora' }),
+    ui.el('th', { text: 'Mod.' }),
+    ui.el('th', { text: 'Prefisso' }),
+    ui.el('th', { text: 'Modello' }),
+    ui.el('th', { text: 'Var.' }),
+    ui.el('th', { class: 'r', text: 'Esatta' }),
+    ui.el('th', { class: 'r', text: 'Iniz.' }),
+    ui.el('th', { class: 'r', text: 'Pos.' })
+  );
+  table.append(ui.el('thead', {}, header));
+  const body = ui.el('tbody');
+  for (const attempt of attempts.slice().reverse()) {
+    body.append(ui.el('tr', {},
+      ui.el('td', { class: 'num', text: formatTime(attempt.time) }),
+      ui.el('td', { text: attempt.mode }),
+      ui.el('td', { class: 'mono', text: attempt.id || 'testo libero' }),
+      ui.el('td', { text: attempt.model }),
+      ui.el('td', { text: attempt.variant }),
+      ui.el('td', {
+        class: 'r',
+        text: attempt.exactMatch === null ? '—' : attempt.exactMatch ? 'sì' : 'no',
+      }),
+      ui.el('td', { class: 'r', text: attempt.commonTokens === null ? '—' : String(attempt.commonTokens) }),
+      ui.el('td', { class: 'r', text: attempt.positionalTokens === null ? '—' : String(attempt.positionalTokens) })
+    ));
+  }
+  table.append(body);
 }
 
 function includeLogTexts() {
@@ -1057,14 +1190,14 @@ function init() {
     readPrefixesFile(event.dataTransfer.files[0]);
   });
   document.getElementById('prefix-list').addEventListener('keydown', handlePrefixListKeys);
-  if (!ui.trainerModeEnabled(location.search)) {
-    document.getElementById('trainer-toggle-wrap').hidden = true;
-    document.getElementById('trainer-view').checked = false;
-  }
-  document.getElementById('trainer-view').addEventListener('change', () => {
-    setTrainerToolsVisibility();
-    renderPrefixList();
+  advancedMode = ui.advancedModeEnabled(window.location.search);
+  window.addEventListener('keydown', (event) => {
+    if (event.ctrlKey && event.altKey && (event.key === 'a' || event.key === 'A')) {
+      event.preventDefault();
+      setAdvancedMode(!advancedMode);
+    }
   });
+  setupLogDrawer();
   setTrainerToolsVisibility();
   document.getElementById('b-model').addEventListener('change', updateGenerateButton);
   document.getElementById('b-generate').addEventListener('click', generateModeB);
