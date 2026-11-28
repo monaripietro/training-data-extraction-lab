@@ -48,7 +48,7 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 | D5 | **Testi nel CSV:** l'esportazione esclude per impostazione predefinita l'output del modello e il testo libero; un'opzione esplicita li include. | **adottata per accelerare**; come D4 |
 | D6 | Prefissi: 10 da `duped.70m` e 10 da `deduped.70m`, eseguiti su entrambi i modelli. | decisa |
 | D7 | Nessun passaggio di build: moduli ES caricati direttamente, nessun `npm` in produzione. Unica dipendenza esterna: Transformers.js da jsDelivr a versione esatta. | decisa |
-| D8 | Variante ONNX predefinita: la quantizzata che passa CA1 con la quota più alta; finché CA1 non è misurato, `q8`. | provvisoria |
+| D8 | Variante ONNX predefinita: **`fp32`**. CA1 del 28/11: 20/20 in `fp32`, 13/20 in `q8`; su WASM `fp32` è anche più veloce. `q8` resta selezionabile nella vista del formatore, come esempio dell'effetto della quantizzazione. | decisa (28/11, da CA1) |
 
 ## 4. Requisiti funzionali
 

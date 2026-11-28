@@ -38,7 +38,7 @@ Parallelismo: i moduli puri `compare.js` e `tokens.js` (#35) partono subito dopo
 
 | Attività | Quando | Come |
 | --- | --- | --- |
-| T0 nel browser e dalla rete del cliente | appena possibile | `netcheck.html`, risultato in `docs/test-report.md` |
+| T0 nel browser e da rete aziendale | **fatta** il 28/11 (ufficio, 1,6 MB/s) | `netcheck.html`, risultato in `docs/test-report.md` |
 | T3 preparazione dei prefissi reali | **fatta** il 28/11 (276 candidati, 72 % riprodotti) | sessione locale, `CLAUDE.md` |
 | T3 diagnosi del 72 % | dopo #54 | `--recheck` in tre configurazioni |
 | T3 revisione manuale e `--finalize` | **fatta** il 28/11 (20 voci, 10 + 10) | preselezione automatica e conferma di Pietro |
