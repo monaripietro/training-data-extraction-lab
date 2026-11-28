@@ -25,7 +25,7 @@ export const MODELS = [
 ];
 
 export const VARIANTS = ['q8', 'fp32'];
-export const DEFAULT_VARIANT = 'q8';
+export const DEFAULT_VARIANT = 'fp32';
 export const NEW_TOKENS = 32;
 
 export function generationParams() {

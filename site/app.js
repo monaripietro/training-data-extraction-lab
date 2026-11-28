@@ -781,6 +781,9 @@ function init() {
     dropzone.classList.remove('is-dragging');
     readPrefixesFile(event.dataTransfer.files[0]);
   });
+  if (!ui.trainerModeEnabled(location.search)) {
+    document.getElementById('trainer-toggle-wrap').hidden = true;
+  }
   document.getElementById('trainer-view').addEventListener('change', () => {
     setTrainerToolsVisibility();
     renderPrefixList();
