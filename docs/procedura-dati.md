@@ -16,6 +16,13 @@ Vale per qualsiasi file con testi o ID di token del Pile (`data/`, export del re
 7. **Registra l'incidente** in `docs/test-report.md`, sezione «Incidenti»: data, tipo di file, durata dell'esposizione, azioni svolte. Nessun contenuto.
 8. **Apri un'issue per il capo progetto** che spieghi quale barriera non ha funzionato (pre-commit, pre-push, CI), senza contenuti, così da correggerla.
 
+## Distribuzione in aula (D1, #76)
+
+1. Prima della lezione, il formatore copia `data/prefixes.json` su un canale interno del cliente: la cartella condivisa del corso o una chiavetta. Mai email verso l'esterno, chat pubbliche o servizi di condivisione pubblici.
+2. In aula ogni partecipante carica il file nella pagina con il selettore: il file resta nel suo browser e non viene inviato da nessuna parte.
+3. A fine lezione il formatore chiede di cancellare il file dai portatili e lo rimuove dalla cartella condivisa.
+4. Se il file finisce fuori dal canale interno (inoltrato, pubblicato), si segue la sezione «Subito» qui sopra per quanto applicabile e lo si annota nel report.
+
 ## Prevenzione
 
 - Hook installati sul clone locale: `bash scripts/install-hooks.sh` (pre-commit e pre-push). Da rieseguire dopo ogni modifica dello script.

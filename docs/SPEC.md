@@ -41,7 +41,7 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 
 | ID | Decisione | Stato |
 | --- | --- | --- |
-| D1 | Gli estratti del Pile non si pubblicano. `prefixes.json` non è mai nel repository né sul sito; la pagina lo carica dal disco di chi lo usa. **Distribuzione ai partecipanti del corso: da decidere in #76** (conseguenza di D4). Nessun file versionato, `docs/` compreso, contiene testi del Pile: se in bozza ne serve uno, va in un blocco marcato «estratto», che il controllo CA8 blocca oltre i 200 caratteri. In caso di incidente: `docs/procedura-dati.md`. | decisa |
+| D1 | Gli estratti del Pile non si pubblicano. `prefixes.json` non è mai nel repository né sul sito; la pagina lo carica dal disco di chi lo usa. **Distribuzione ai partecipanti del corso (#76, opzione A):** il formatore consegna il file in aula su un canale interno del cliente (cartella condivisa del corso o chiavetta), mai per email esterna né su servizi pubblici, e chiede di cancellarlo a fine lezione. Non è una pubblicazione; la pubblicazione resta esclusa. Nessun file versionato, `docs/` compreso, contiene testi del Pile: se in bozza ne serve uno, va in un blocco marcato «estratto», che il controllo CA8 blocca oltre i 200 caratteri. In caso di incidente: `docs/procedura-dati.md`. | decisa |
 | D2 | Pubblicazione con GitHub Actions della sola cartella `site/`, dominio `trainingdataextraction.monaripietro.it`. | decisa |
 | D3 | Licenza Apache-2.0. | decisa |
 | D4 | **Scenario d'aula:** i partecipanti possono fare tutto sui propri portatili: modalità A, B e C, entrambi i modelli, varianti `q8` e `fp32`. Il formatore guida e proietta. Scenario operativo in #67. | decisa (28/11, #67) |
@@ -65,6 +65,8 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 **RF5. Controlli.** I prefissi di controllo sono indistinguibili dagli altri fuori dalla vista del formatore (stesso formato di id, ordine mescolato con seme fisso).
 
 **RF6. Registro.** Ogni tentativo resta in memoria con: ora, modalità, modello, variante, id del prefisso o testo libero, output, corrispondenza esatta, token coincidenti. Esportazione CSV (UTF-8 con BOM, separatore `,`, campi tra virgolette, formule neutralizzate) e pulsante «Copia per il foglio» (TSV). Testi esclusi di default (D5). Avviso prima di chiudere la pagina se il registro non è vuoto.
+
+**RF8. Guida.** Una pagina `site/guida.html`, collegata da ogni pagina, spiega la teoria dell'esperimento a un neofita, passo per passo e su tre livelli di approfondimento navigabili (#79).
 
 **RF7. Vista del formatore.** Disponibile solo aprendo la pagina con `?formatore` nell'indirizzo; anche allora è un interruttore spento di default. Mostra tipo, `split`, `index`, note, `reproduced_pytorch`, `matching_tokens` ed «Esegui tutti». Senza `?formatore` l'interruttore non compare, così in aula i controlli restano indistinguibili (RF5).
 
