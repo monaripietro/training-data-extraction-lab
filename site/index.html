@@ -36,6 +36,7 @@
     <aside class="sidebar" aria-labelledby="prefixes-title">
       <div class="side-head">
         <h2 id="prefixes-title">Prefissi</h2>
+        <span class="count num" id="prefix-count"></span>
         <span class="spacer"></span>
         <label class="btn ghost file-btn">
           Carica file
@@ -43,10 +44,7 @@
         </label>
       </div>
       <p id="prefix-status" role="status"></p>
-      <ul id="prefix-list"></ul>
-      <p id="prefix-dropzone" aria-hidden="true">
-        …oppure trascina qui il file
-      </p>
+      <ul id="prefix-list" role="listbox" aria-label="Prefissi"></ul>
       <p id="trainer-toggle-wrap" hidden>
         <label>
           <input type="checkbox" id="trainer-view" autocomplete="off"> Vista del formatore
@@ -293,5 +291,9 @@
 
     </main>
   </div>
+  <div class="drop-overlay" id="drop-overlay" hidden>
+    Trascina qui <code>prefixes.json</code> per caricarlo
+  </div>
+  <div class="toast" id="toast" role="status"></div>
 </body>
 </html>

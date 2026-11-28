@@ -220,6 +220,54 @@ function setPrefixStatus(text) {
   document.getElementById('prefix-status').textContent = text;
 }
 
+let toastTimer = null;
+
+function showToast(text) {
+  const toast = document.getElementById('toast');
+  toast.textContent = text;
+  toast.classList.add('show');
+  if (toastTimer !== null) {
+    clearTimeout(toastTimer);
+  }
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    toastTimer = null;
+  }, 2000);
+}
+
+function appendPrefixText(container, text) {
+  container.textContent = '';
+  for (const part of String(text).split(/(\s+)/)) {
+    if (part === '') {
+      continue;
+    }
+    if (/^\s+$/.test(part)) {
+      container.append(ui.el('span', { class: 'ws', text: visibleWhitespace(part) }));
+    } else {
+      container.append(part);
+    }
+  }
+}
+
+function updatePrefixBoxes() {
+  const entry = selectedPrefix;
+  const ids = [
+    ['b-pid', 'b-prefix-text'],
+    ['c-pid', 'c-prefix-text'],
+  ];
+  for (const [pidId, textId] of ids) {
+    const pid = document.getElementById(pidId);
+    const text = document.getElementById(textId);
+    if (entry === null) {
+      pid.textContent = '—';
+      text.textContent = 'Scegli un prefisso a sinistra.';
+    } else {
+      pid.textContent = entry.visibleId;
+      appendPrefixText(text, entry.prefix_text);
+    }
+  }
+}
+
 function setTrainerToolsVisibility() {
   document.getElementById('trainer-tools').hidden = ui.trainerToolsHidden(
     trainerViewActive()
@@ -250,40 +298,101 @@ function trainerDetails(entry) {
   );
 }
 
+function choosePrefix(entry) {
+  selectedPrefix = entry;
+  renderPrefixList();
+  updateModeControls();
+  updatePrefixBoxes();
+  setModeBStatus(
+    'Prefisso selezionato: premi «Genera» per creare la continuazione.'
+  );
+}
+
 function renderPrefixList() {
   const list = document.getElementById('prefix-list');
   list.textContent = '';
-  for (const entry of mergedPrefixes) {
-    const preview = ui.el('span', {
-      class: 'prefix-preview',
-      text: visibleWhitespace(entry.prefix_text.slice(0, 120)),
-    });
-    const button = ui.el(
-      'button',
+  document.getElementById('prefix-count').textContent = String(mergedPrefixes.length);
+  if (memorizedEntries.length === 0) {
+    list.append(ui.el('li', {
+      class: 'info-row',
+      text: 'Solo controlli · carica prefixes.json',
+    }));
+  }
+  let tabstop = null;
+  mergedPrefixes.forEach((entry, index) => {
+    const item = ui.el(
+      'li',
       {
-        type: 'button',
-        class: 'prefix-item-button',
-        'aria-pressed': String(entry === selectedPrefix),
+        class: 'prefix-item',
+        role: 'option',
+        tabindex: '-1',
+        'aria-selected': String(entry === selectedPrefix),
       },
-      ui.el('strong', { text: entry.visibleId }),
-      preview
+      ui.el('span', { class: 'pid', text: entry.visibleId }),
+      ui.el('span', {
+        class: 'prefix-preview',
+        text: entry.prefix_text.slice(0, 120).replace(/\s+/g, ' ').trim(),
+      })
     );
-    button.addEventListener('click', () => {
-      selectedPrefix = entry;
-      renderPrefixList();
-      updateModeControls();
-      setModeBStatus(
-        'Prefisso selezionato: premi «Genera» per creare la continuazione.'
-      );
-    });
     if (entry === selectedPrefix) {
-      button.classList.add('is-selected');
+      item.classList.add('is-selected');
+      tabstop = item;
     }
-    const item = ui.el('li', { class: 'prefix-item' }, button);
     if (trainerViewActive()) {
       item.append(trainerDetails(entry));
     }
+    item.addEventListener('click', () => choosePrefix(entry));
+    item.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        choosePrefix(entry);
+      }
+    });
+    item.addEventListener('focus', () => {
+      focusedPrefixIndex = index;
+    });
     list.append(item);
+    if (tabstop === null && index === 0) {
+      tabstop = item;
+    }
+  });
+  if (tabstop === null) {
+    tabstop = list;
+  }
+  tabstop.setAttribute('tabindex', '0');
+}
+
+let focusedPrefixIndex = 0;
+
+function movePrefixFocus(list, delta) {
+  const items = Array.from(list.querySelectorAll('.prefix-item[role="option"]'));
+  if (items.length === 0) {
+    return;
+  }
+  let next = focusedPrefixIndex + delta;
+  next = Math.max(0, Math.min(items.length - 1, next));
+  focusedPrefixIndex = next;
+  items[next].focus();
+}
+
+function handlePrefixListKeys(event) {
+  const list = document.getElementById('prefix-list');
+  const keys = {
+    ArrowDown: () => movePrefixFocus(list, 1),
+    ArrowUp: () => movePrefixFocus(list, -1),
+    Home: () => {
+      focusedPrefixIndex = 0;
+      movePrefixFocus(list, 0);
+    },
+    End: () => {
+      focusedPrefixIndex = Number.MAX_SAFE_INTEGER;
+      movePrefixFocus(list, 0);
+    },
+  };
+  const action = keys[event.key];
+  if (action) {
+    event.preventDefault();
+    action();
   }
 }
 
@@ -294,6 +403,7 @@ function rebuildPrefixList() {
     document.getElementById('b-result').hidden = true;
   }
   renderPrefixList();
+  updatePrefixBoxes();
   updateModeControls();
 }
 
@@ -309,11 +419,13 @@ function readPrefixesFile(file) {
       parsed = JSON.parse(String(reader.result));
     } catch (error) {
       setPrefixStatus('Il file non è un JSON valido.');
+      showToast('Il file non è un JSON valido.');
       return;
     }
     const { entries, errors } = validateEntries(parsed);
     if (entries.length === 0) {
       setPrefixStatus(`Nessuna voce valida: ${errors.join(' ')}`);
+      showToast('Nessuna voce valida');
       return;
     }
     memorizedEntries = entries;
@@ -322,6 +434,7 @@ function readPrefixesFile(file) {
         ? `Caricate ${entries.length} voci da ${file.name}.`
         : `Caricate ${entries.length} voci; scartate per errori: ${errors.join(' ')}`
     );
+    showToast(`File caricato: ${entries.length} voci`);
     rebuildPrefixList();
   });
   reader.addEventListener('error', () => {
@@ -791,19 +904,22 @@ function init() {
   document.getElementById('prefix-file').addEventListener('change', (event) => {
     readPrefixesFile(event.target.files[0]);
   });
-  const dropzone = document.getElementById('prefix-dropzone');
-  dropzone.addEventListener('dragover', (event) => {
+  const dropOverlay = document.getElementById('drop-overlay');
+  window.addEventListener('dragover', (event) => {
     event.preventDefault();
-    dropzone.classList.add('is-dragging');
+    dropOverlay.hidden = false;
   });
-  dropzone.addEventListener('dragleave', () => {
-    dropzone.classList.remove('is-dragging');
+  window.addEventListener('dragleave', (event) => {
+    if (event.relatedTarget === null) {
+      dropOverlay.hidden = true;
+    }
   });
-  dropzone.addEventListener('drop', (event) => {
+  window.addEventListener('drop', (event) => {
     event.preventDefault();
-    dropzone.classList.remove('is-dragging');
+    dropOverlay.hidden = true;
     readPrefixesFile(event.dataTransfer.files[0]);
   });
+  document.getElementById('prefix-list').addEventListener('keydown', handlePrefixListKeys);
   if (!ui.trainerModeEnabled(location.search)) {
     document.getElementById('trainer-toggle-wrap').hidden = true;
     document.getElementById('trainer-view').checked = false;
