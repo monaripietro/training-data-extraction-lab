@@ -34,6 +34,20 @@ Parallelismo: i moduli puri `compare.js` e `tokens.js` (#35) partono subito dopo
 
 `log.js` (#37) è un modulo puro e può partire già durante lo sprint 2.
 
+## Sprint 4 — Interfaccia v2 (#111)
+
+Progetto, prototipo e criteri in `docs/UX.md` (D9, D10). Un solo branch `feat/S4-interfaccia-v2`, una PR, un commit per issue, nell'ordine:
+
+| Ordine | Issue | Uscita | Criteri |
+| --- | --- | --- | --- |
+| 1 | #112 U1 struttura a schermata unica, design system, tema scuro, viste | shell come nel prototipo | RNF8, CA11 |
+| 2 | #113 U2 elenco prefissi nella barra laterale, caricamento del file | prefissi sempre a un clic | RF0, RF5 |
+| 3 | #114 U3 confronto visivo: metriche, barra delle posizioni, coppie | risultato leggibile a colpo d'occhio | RF3, RF4 |
+| 4 | #115 U4 modelli e variante nella barra in alto, vista Inizio | stato dei modelli sempre visibile | RF1 |
+| 5 | #116 U5 modalità avanzata, pannello Registro, strumenti | RF7 con scorciatoia | RF5, RF6, RF7 |
+| 6 | #117 U6 animazioni e scorciatoie da tastiera | movimento e tastiera come da §9–10 | RNF6, CA10 |
+| 7 | #118 U7 guida e netcheck con lo stesso stile (priorità 2) | aspetto coerente | D9 |
+
 ## Attività di Pietro, in parallelo
 
 | Attività | Quando | Come |

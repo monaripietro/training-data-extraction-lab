@@ -27,10 +27,10 @@ il piano di lavoro in `docs/tasks.md`.
 
 Ogni partecipante usa il proprio portatile: apre la pagina, carica i modelli e
 fa le tre modalità (decisione D4 dello spec). Il formatore guida e proietta;
-per la sua vista (dettagli delle voci ed «Esegui tutti») apre
-`https://trainingdataextraction.monaripietro.it/?formatore`, mentre i
-partecipanti usano l'indirizzo senza parametro, dove le voci di controllo non
-si distinguono dalle altre.
+per la modalità avanzata (dettagli delle voci ed «Esegui tutti») preme
+**Ctrl+Alt+A** oppure apre la pagina con `?avanzata`. I partecipanti non vedono
+alcun comando per attivarla, così le voci di controllo non si distinguono
+dalle altre.
 
 Scenario in quattro passi (dettagli in #67):
 
@@ -81,7 +81,7 @@ invia nulla.
 - la **quantizzazione** cambia una parte di ciò che il modello ricorda:
   in `fp32` il browser riproduce 20 voci su 20, in `q8` 13 su 20
   (`docs/test-report.md`);
-- nessun supporto mobile: browser desktop recenti (Chrome, Edge, Firefox).
+- nessun supporto mobile: solo Chrome ed Edge desktop recenti.
 
 ## Fonti
 

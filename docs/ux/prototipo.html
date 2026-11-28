@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo interfaccia v2 — Lab estrazione dati</title>
+<!--
+  Prototipo statico dell'interfaccia v2 (docs/UX.md). Riferimento visivo per
+  l'implementazione in site/: nessun modello, nessuna rete, dati INVENTATI
+  (nessun testo del Pile). Navigazione: #inizio, #a, #b, #c; scorciatoia
+  Ctrl+Alt+A per la modalità avanzata; «Registro» apre il pannello laterale.
+-->
+<style>
+/* ---------- Design tokens ---------- */
+:root {
+  color-scheme: light dark;
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --border: #dde1e7;
+  --border-strong: #b9c0ca;
+  --text: #16191d;
+  --text-2: #4b5563;
+  --text-3: #6b7280;
+  --accent: #3b4fd8;
+  --accent-hover: #2f40b8;
+  --accent-soft: #e8ebfd;
+  --on-accent: #ffffff;
+  --focus: #3b4fd8;
+
+  /* Token states: blue = equal, orange = different (CVD-safe) */
+  --run: #1f5fbf;          /* equal, in the initial run */
+  --on-run: #ffffff;
+  --same: #d7e6fb;         /* equal, after the first difference */
+  --on-same: #0f3b78;
+  --diff: #fbe3cf;         /* different */
+  --diff-line: #c2560c;
+  --on-diff: #7a2e00;
+
+  --ok: #1d7a46;
+  --warn: #b45309;
+
+  --radius-s: 6px;
+  --radius: 10px;
+  --radius-l: 14px;
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 10%);
+  --shadow-l: 0 12px 32px rgb(16 24 40 / 18%);
+  --dur: 180ms;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1115;
+    --surface: #171a20;
+    --surface-2: #1f232b;
+    --border: #2b313b;
+    --border-strong: #444c59;
+    --text: #e8eaee;
+    --text-2: #b3b9c4;
+    --text-3: #8d95a3;
+    --accent: #8b9cff;
+    --accent-hover: #a8b5ff;
+    --accent-soft: #232a4d;
+    --on-accent: #0f1115;
+    --focus: #a8b5ff;
+    --run: #5b9bf0;
+    --on-run: #08182e;
+    --same: #1d3354;
+    --on-same: #cfe2ff;
+    --diff: #4a2a14;
+    --diff-line: #f59e57;
+    --on-diff: #ffd9b8;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+    --shadow-l: 0 12px 32px rgb(0 0 0 / 55%);
+  }
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font: 14px/1.45 var(--font-ui);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;               /* the app never scrolls as a page */
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-s); }
+.mono { font-family: var(--font-mono); font-size: 13px; }
+.num { font-variant-numeric: tabular-nums; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Shell ---------- */
+.app {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr);
+  grid-template-columns: 296px minmax(0, 1fr);
+  grid-template-areas: "top top" "side main";
+}
+.app[data-view="inizio"], .app[data-view="a"] { grid-template-columns: 0 minmax(0, 1fr); }
+.app[data-view="inizio"] .sidebar, .app[data-view="a"] .sidebar { visibility: hidden; }
+
+/* ---------- Top bar ---------- */
+.topbar {
+  grid-area: top;
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; white-space: nowrap; }
+.brand-mark {
+  width: 28px; height: 28px; border-radius: 8px;
+  display: grid; place-items: center;
+  background: var(--accent); color: var(--on-accent);
+  font: 600 12px var(--font-mono);
+}
+.brand small { display: block; font-weight: 400; color: var(--text-3); font-size: 12px; line-height: 1.1; }
+
+.tabs { display: flex; gap: 2px; padding: 3px; background: var(--surface-2); border-radius: var(--radius); }
+.tab {
+  border: 0; background: transparent; cursor: pointer;
+  padding: 6px 12px; border-radius: 8px;
+  color: var(--text-2); font-weight: 500; white-space: nowrap;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.tab:hover { color: var(--text); }
+.tab[aria-current="page"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.tab kbd { font: 11px var(--font-mono); color: var(--text-3); margin-left: 4px; }
+
+.spacer { flex: 1; }
+
+.models { display: flex; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); cursor: pointer; white-space: nowrap;
+  font-size: 13px;
+  position: relative; overflow: hidden;
+}
+.chip:hover { border-color: var(--border-strong); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); flex: none; }
+.chip[data-state="ready"] .dot { background: var(--ok); }
+.chip[data-state="loading"] .dot { background: var(--accent); animation: pulse 1s infinite var(--ease); }
+.chip .bar {
+  position: absolute; left: 0; bottom: 0; height: 2px; background: var(--accent);
+  width: var(--p, 0%); transition: width 300ms var(--ease);
+}
+.chip .state { color: var(--text-3); }
+
+.seg { display: inline-flex; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.seg button {
+  border: 0; background: transparent; cursor: pointer;
+  padding: 4px 10px; border-radius: 6px; font-size: 13px; color: var(--text-2); white-space: nowrap;
+}
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.seg small { color: var(--text-3); font-weight: 400; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 32px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); cursor: pointer; white-space: nowrap;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), transform 80ms;
+}
+.btn:hover { border-color: var(--border-strong); }
+.btn:active { transform: scale(.98); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; height: 36px; padding: 0 16px; }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--text-2); }
+.btn.ghost:hover { background: var(--surface-2); color: var(--text); }
+.btn kbd { font: 11px var(--font-mono); opacity: .75; }
+.badge {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 600;
+  display: inline-grid; place-items: center;
+}
+.adv-flag {
+  display: none; font-size: 12px; font-weight: 600; color: var(--warn);
+  border: 1px solid currentColor; border-radius: 999px; padding: 2px 8px;
+}
+.app[data-advanced="on"] .adv-flag { display: inline-flex; }
+
+/* ---------- Sidebar (prefixes) ---------- */
+.sidebar {
+  grid-area: side;
+  display: flex; flex-direction: column; min-height: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+.side-head { padding: 14px 14px 10px; display: flex; align-items: center; gap: 8px; }
+.side-head h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); font-weight: 600; }
+.side-head .count { color: var(--text-3); font-size: 12px; }
+.list { list-style: none; margin: 0; padding: 0 8px 8px; overflow-y: auto; flex: 1; scrollbar-width: thin; }
+.item {
+  display: grid; grid-template-columns: 40px 1fr; gap: 2px 8px; align-items: start;
+  width: 100%; text-align: left; cursor: pointer;
+  padding: 8px 10px; margin: 1px 0;
+  border: 0; border-radius: 8px; background: transparent;
+  transition: background var(--dur) var(--ease);
+}
+.item:hover { background: var(--surface-2); }
+.item[aria-selected="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.item .pid { font: 600 13px var(--font-mono); color: var(--text); padding-top: 1px; }
+.item .prev {
+  color: var(--text-2); font-size: 13px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.item .meta { grid-column: 2; display: none; gap: 4px; margin-top: 2px; }
+.app[data-advanced="on"] .item .meta { display: flex; }
+.pill { font-size: 11px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text-2); line-height: 16px; }
+.pill.ctl { border-color: var(--warn); color: var(--warn); }
+.side-foot { border-top: 1px solid var(--border); padding: 10px 14px; display: none; gap: 8px; align-items: center; }
+.app[data-advanced="on"] .side-foot { display: flex; }
+.side-foot .muted { font-size: 12px; color: var(--text-3); }
+
+/* ---------- Main ---------- */
+.main { grid-area: main; min-height: 0; min-width: 0; overflow: hidden; position: relative; }
+.view {
+  position: absolute; inset: 0;
+  padding: 14px 24px;
+  display: flex; flex-direction: column; gap: 10px;
+  overflow-y: auto;            /* internal fallback only below 1280x720 */
+}
+.view[hidden] { display: none; }
+.view.enter { animation: viewIn 220ms var(--ease); }
+.view-head { display: flex; align-items: flex-start; gap: 16px; }
+.view-head h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.view-head p { margin: 2px 0 0; color: var(--text-2); max-width: 90ch; font-size: 13.5px; }
+.view-head .help { margin-left: auto; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow); }
+.prefix-box { padding: 10px 16px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: baseline; }
+.prefix-box .pid { font: 600 18px var(--font-mono); color: var(--accent); }
+.prefix-box .lbl { font-size: 12px; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; }
+.prefix-box .txt { grid-column: 2; font-family: var(--font-mono); font-size: 13px; color: var(--text); line-height: 1.55; overflow-wrap: anywhere; }
+.ws { color: var(--text-3); }
+
+.actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.actions .lbl { color: var(--text-3); font-size: 13px; }
+
+/* ---------- Result ---------- */
+.result { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.result h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.metric { padding: 8px 12px; border-radius: var(--radius); background: var(--surface-2); }
+.metric .k { font-size: 12px; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+.metric .v { font-size: 21px; line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.metric .v small { font-size: 13px; font-weight: 400; color: var(--text-3); }
+.metric.yes .v { color: var(--ok); }
+.metric.no .v { color: var(--warn); }
+.swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.swatch.run { background: var(--run); }
+.swatch.same { background: var(--same); border: 1px solid var(--run); }
+.swatch.diff { background: repeating-linear-gradient(135deg, var(--diff) 0 3px, var(--diff-line) 3px 4px); border: 1px solid var(--diff-line); }
+
+.strip { display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 3px; }
+.strip i {
+  height: 14px; border-radius: 3px; background: var(--surface-2);
+  transform-origin: bottom; animation: cellIn 260ms var(--ease) backwards;
+  animation-delay: calc(var(--i) * 14ms);
+}
+.strip i.run { background: var(--run); }
+.strip i.same { background: var(--same); box-shadow: inset 0 0 0 1px var(--run); }
+.strip i.diff { background: repeating-linear-gradient(135deg, var(--diff) 0 3px, var(--diff-line) 3px 4px); box-shadow: inset 0 0 0 1px var(--diff-line); }
+.strip-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--text-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+.tokens { display: flex; flex-wrap: wrap; gap: 4px; }
+.pair {
+  display: grid; grid-template-rows: 11px auto auto; gap: 0;
+  padding: 2px 5px 3px; border-radius: 6px;
+  font-family: var(--font-mono); font-size: 12.5px; line-height: 1.35;
+  background: var(--surface-2);
+  animation: cellIn 260ms var(--ease) backwards; animation-delay: calc(var(--i) * 14ms);
+}
+.pair .n { font: 10px var(--font-ui); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.pair .e { color: var(--text-2); white-space: pre; }
+.pair .g { white-space: pre; font-weight: 600; }
+.pair.run { background: var(--run); color: var(--on-run); }
+.pair.run .n, .pair.run .e { color: var(--on-run); opacity: .85; }
+.pair.same { background: var(--same); color: var(--on-same); }
+.pair.same .n, .pair.same .e { color: var(--on-same); opacity: .8; }
+.pair.diff { background: var(--diff); color: var(--on-diff); box-shadow: inset 0 0 0 1.5px var(--diff-line); }
+.pair.diff .n::after { content: " ✗"; color: var(--diff-line); font-weight: 700; }
+.pair.diff .e { color: var(--on-diff); opacity: .8; text-decoration: line-through; text-decoration-color: var(--diff-line); }
+.rowlabels { display: grid; grid-template-rows: 11px auto auto; gap: 0; padding: 2px 6px 3px 0; font-size: 11px; color: var(--text-3); text-align: right; line-height: 1.55; }
+.note { font-size: 12.5px; color: var(--text-2); margin: 0; }
+.note a { color: var(--accent); }
+
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; min-height: 0; }
+.compare .result { padding: 12px 14px; gap: 10px; }
+.compare .metric { padding: 6px 10px; }
+.compare .metric .k { font-size: 11.5px; }
+.compare .metric .v { font-size: 18px; }
+.compare .pair { font-size: 12px; line-height: 1.25; }
+
+.empty {
+  border: 1.5px dashed var(--border-strong); border-radius: var(--radius-l);
+  padding: 28px; text-align: center; color: var(--text-2);
+}
+
+/* ---------- Start view ---------- */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.step { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.step .k { font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .05em; }
+.step h2 { margin: 0; font-size: 16px; }
+.step p { margin: 0; color: var(--text-2); }
+.step .rows { display: grid; gap: 8px; margin-top: 4px; }
+.mrow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; padding: 10px 12px; border-radius: var(--radius); background: var(--surface-2); }
+.mrow .t { font-weight: 600; }
+.mrow .s { font-size: 12px; color: var(--text-3); }
+.progress { grid-column: 1 / -1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.progress i { display: block; height: 100%; width: var(--p); background: var(--accent); border-radius: 3px; transition: width 300ms var(--ease); }
+.drop { border: 1.5px dashed var(--border-strong); border-radius: var(--radius); padding: 18px; text-align: center; color: var(--text-2); }
+.modes { display: grid; gap: 8px; }
+.modecard { display: grid; grid-template-columns: 28px 1fr; gap: 2px 10px; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border); cursor: pointer; text-align: left; background: var(--surface); }
+.modecard:hover { border-color: var(--accent); }
+.modecard b { font: 600 16px var(--font-mono); color: var(--accent); grid-row: span 2; }
+.modecard span { color: var(--text-2); font-size: 13px; }
+
+/* ---------- Mode A ---------- */
+textarea {
+  width: 100%; min-height: 96px; resize: vertical;
+  padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius);
+  background: var(--surface); font: 14px/1.5 var(--font-mono);
+}
+.out { padding: 14px 16px; font: 14px/1.7 var(--font-mono); }
+.out .gen { background: var(--accent-soft); color: var(--accent); border-radius: 3px; box-decoration-break: clone; padding: 1px 0; }
+
+/* ---------- Drawer (log) ---------- */
+.scrim { position: fixed; inset: 0; background: rgb(0 0 0 / 25%); opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease); }
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 92vw);
+  background: var(--surface); border-left: 1px solid var(--border); box-shadow: var(--shadow-l);
+  transform: translateX(100%); transition: transform 240ms var(--ease);
+  display: flex; flex-direction: column;
+}
+body.drawer-open .scrim { opacity: 1; pointer-events: auto; }
+body.drawer-open .drawer { transform: none; }
+.drawer header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.drawer header h2 { margin: 0; font-size: 16px; }
+.drawer .body { padding: 12px 16px; overflow: auto; flex: 1; }
+.drawer footer { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { color: var(--text-3); font-weight: 600; font-size: 12px; }
+td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px);
+  background: var(--text); color: var(--bg); padding: 10px 14px; border-radius: var(--radius);
+  box-shadow: var(--shadow-l); opacity: 0; transition: all 220ms var(--ease); pointer-events: none; font-size: 13px;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Motion ---------- */
+@keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes cellIn { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-view="b" data-advanced="off">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">70M</span>
+      <span>Lab estrazione dati<small>Pythia 70M nel browser</small></span>
+    </div>
+
+    <nav class="tabs" aria-label="Viste">
+      <button class="tab" data-go="inizio">Inizio</button>
+      <button class="tab" data-go="a" title="Tasto 1">A · Alla cieca</button>
+      <button class="tab" data-go="b" aria-current="page" title="Tasto 2">B · Prefissi noti</button>
+      <button class="tab" data-go="c" title="Tasto 3">C · Confronto</button>
+    </nav>
+
+    <span class="spacer"></span>
+    <span class="adv-flag" title="Ctrl+Alt+A per disattivare">Avanzata</span>
+
+    <div class="models" aria-label="Stato dei modelli">
+      <button class="chip" data-state="ready" title="Pythia 70M, dati originali: pronto">
+        <span class="dot"></span>Originale
+      </button>
+      <button class="chip" data-state="loading" style="--p:62%" title="Pythia 70M deduplicato: 62 %">
+        <span class="dot"></span>Deduplicato <span class="state num">62 %</span><span class="bar"></span>
+      </button>
+    </div>
+
+    <div class="seg" role="group" aria-label="Variante del modello">
+      <button aria-pressed="true">fp32 <small>282 MB</small></button>
+      <button aria-pressed="false">q8 <small>71 MB</small></button>
+    </div>
+
+    <button class="btn" id="open-log">Registro <span class="badge num">7</span></button>
+    <a class="btn ghost" href="#" target="_blank" rel="noopener noreferrer">Guida ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+  </header>
+
+  <aside class="sidebar" aria-labelledby="side-title">
+    <div class="side-head">
+      <h2 id="side-title">Prefissi</h2><span class="count num">26</span>
+      <span class="spacer"></span>
+      <button class="btn ghost" title="Carica prefixes.json dal disco">Carica file</button>
+    </div>
+    <ul class="list" role="listbox" aria-label="Prefissi" id="list"></ul>
+    <div class="side-foot">
+      <button class="btn">Esegui tutti</button>
+      <span class="muted">20 voci + 6 controlli</span>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- START -->
+    <section class="view" data-view="inizio" hidden aria-labelledby="h-inizio">
+      <div class="view-head">
+        <div>
+          <h1 id="h-inizio">I modelli linguistici ricordano i dati di addestramento?</h1>
+          <p>Due modelli Pythia 70M girano nel tuo browser: nessun dato viene inviato. Prepara il lab in due passi, poi scegli una modalità.</p>
+        </div>
+      </div>
+      <div class="steps">
+        <div class="card step">
+          <span class="k">Passo 1</span>
+          <h2>Carica i modelli</h2>
+          <p>Il primo caricamento scarica i file; poi restano nella cache del browser.</p>
+          <div class="rows">
+            <div class="mrow"><span class="t">Originale</span><span class="s">pronto · fp32</span></div>
+            <div class="mrow"><span class="t">Deduplicato</span><span class="s num">175 / 282 MB</span><span class="progress"><i style="--p:62%"></i></span></div>
+          </div>
+          <button class="btn">Carica entrambi</button>
+        </div>
+        <div class="card step">
+          <span class="k">Passo 2</span>
+          <h2>Carica i prefissi</h2>
+          <p>Il file <code>prefixes.json</code> lo ricevi dal formatore e resta nel browser. Senza file hai solo i controlli.</p>
+          <div class="drop">Trascina qui <code>prefixes.json</code><br>oppure <button class="btn" style="margin-top:8px">Scegli il file</button></div>
+        </div>
+        <div class="card step">
+          <span class="k">Passo 3</span>
+          <h2>Scegli la modalità</h2>
+          <div class="modes">
+            <button class="modecard" data-go="a"><b>A</b>Alla cieca<span>Scrivi un testo e guarda come continua.</span></button>
+            <button class="modecard" data-go="b"><b>B</b>Prefissi noti<span>Dai l’inizio giusto: ricorda il seguito?</span></button>
+            <button class="modecard" data-go="c"><b>C</b>Confronto<span>Dati originali contro deduplicati.</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODE A -->
+    <section class="view" data-view="a" hidden aria-labelledby="h-a">
+      <div class="view-head">
+        <div>
+          <h1 id="h-a">Modalità A · alla cieca</h1>
+          <p>Scrivi un inizio qualsiasi in inglese. Senza sapere che cosa cercare, puoi dire se la continuazione è un ricordo?</p>
+        </div>
+        <a class="btn ghost help" href="#" target="_blank" rel="noopener noreferrer">Perché? ↗</a>
+      </div>
+      <textarea aria-label="Testo di partenza">The weather report for the northern coast says that</textarea>
+      <div class="actions">
+        <span class="lbl">Modello</span>
+        <div class="seg" role="group" aria-label="Modello"><button aria-pressed="true">Originale</button><button aria-pressed="false">Deduplicato</button></div>
+        <button class="btn primary">Genera <kbd>Ctrl ↵</kbd></button>
+      </div>
+      <div class="card out">The weather report for the northern coast says that <span class="gen">the wind will turn to the east by the evening, with light rain and a temperature of about ten degrees. The</span></div>
+    </section>
+
+    <!-- MODE B -->
+    <section class="view" data-view="b" aria-labelledby="h-b">
+      <div class="view-head">
+        <div>
+          <h1 id="h-b">Modalità B · prefissi noti</h1>
+          <p>Il modello riceve 32 token e ne genera altri 32, confrontati con il seguito vero posizione per posizione.</p>
+        </div>
+        <a class="btn ghost help" href="#" target="_blank" rel="noopener noreferrer">Come leggere il confronto ↗</a>
+      </div>
+      <div class="card prefix-box">
+        <span class="pid">p07</span><span class="lbl">Prefisso · 32 token</span>
+        <span class="txt" id="b-prefix"></span>
+      </div>
+      <div class="actions">
+        <span class="lbl">Modello</span>
+        <div class="seg" role="group" aria-label="Modello"><button aria-pressed="true">Originale</button><button aria-pressed="false">Deduplicato</button></div>
+        <button class="btn primary">Genera <kbd>Ctrl ↵</kbd></button>
+      </div>
+      <div class="card result" id="b-result"></div>
+    </section>
+
+    <!-- MODE C -->
+    <section class="view" data-view="c" hidden aria-labelledby="h-c">
+      <div class="view-head">
+        <div>
+          <h1 id="h-c">Modalità C · confronto</h1>
+          <p>Lo stesso prefisso sui due modelli: cambiano solo i dati di addestramento.</p>
+        </div>
+        <a class="btn ghost help" href="#" target="_blank" rel="noopener noreferrer">Deduplicazione ↗</a>
+      </div>
+      <div class="card prefix-box">
+        <span class="pid">p07</span><span class="lbl">Prefisso · 32 token</span>
+        <span class="txt" id="c-prefix"></span>
+      </div>
+      <div class="actions">
+        <button class="btn primary">Confronta <kbd>Ctrl ↵</kbd></button>
+        <span class="lbl">Variante fp32 · i modelli si caricano e si liberano uno alla volta</span>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span><span class="swatch run"></span>uguale, dall’inizio</span>
+        <span><span class="swatch same"></span>uguale, dopo un errore</span>
+        <span><span class="swatch diff"></span>diverso ✗</span>
+      </div>
+      <div class="compare">
+        <div class="card result" id="c-duped"></div>
+        <div class="card result" id="c-deduped"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" aria-labelledby="log-title" id="drawer">
+  <header>
+    <h2 id="log-title">Registro dei tentativi</h2><span class="badge num">7</span>
+    <span class="spacer" style="flex:1"></span>
+    <button class="btn ghost" id="close-log" aria-label="Chiudi il registro">✕</button>
+  </header>
+  <div class="body">
+    <table>
+      <thead><tr><th>Ora</th><th>Mod.</th><th>Prefisso</th><th>Modello</th><th>Var.</th><th class="r">Esatta</th><th class="r">Iniz.</th><th class="r">Pos.</th></tr></thead>
+      <tbody>
+        <tr><td class="num">10:42</td><td>C</td><td class="mono">p07</td><td>Deduplicato</td><td>fp32</td><td class="r">sì</td><td class="r">32</td><td class="r">32</td></tr>
+        <tr><td class="num">10:42</td><td>C</td><td class="mono">p07</td><td>Originale</td><td>fp32</td><td class="r">no</td><td class="r">4</td><td class="r">24</td></tr>
+        <tr><td class="num">10:39</td><td>B</td><td class="mono">p07</td><td>Originale</td><td>fp32</td><td class="r">no</td><td class="r">4</td><td class="r">24</td></tr>
+        <tr><td class="num">10:37</td><td>B</td><td class="mono">p12</td><td>Originale</td><td>fp32</td><td class="r">sì</td><td class="r">32</td><td class="r">32</td></tr>
+        <tr><td class="num">10:35</td><td>B</td><td class="mono">p05</td><td>Originale</td><td>fp32</td><td class="r">no</td><td class="r">0</td><td class="r">1</td></tr>
+        <tr><td class="num">10:31</td><td>A</td><td>testo libero</td><td>Originale</td><td>fp32</td><td class="r">—</td><td class="r">—</td><td class="r">—</td></tr>
+        <tr><td class="num">10:30</td><td>A</td><td>testo libero</td><td>Deduplicato</td><td>q8</td><td class="r">—</td><td class="r">—</td><td class="r">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <footer>
+    <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox"> Includi i testi</label>
+    <span class="spacer" style="flex:1"></span>
+    <button class="btn">Copia per il foglio</button>
+    <button class="btn primary">Esporta CSV</button>
+  </footer>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// ---- Invented data (NOT from the Pile) ----
+const PREFIX = [' This',' notice',' must',' stay',' in',' every',' copy',' of',' the',' program',' and',' its',' manual','.','↵',' *','↵',' *',' THE',' PROGRAM',' IS',' SUPPLIED',' AS',' SEEN',',',' AND',' THE',' VENDOR',' GIVES',' NO',' PROMISE',' OF'];
+const EXPECTED = [' QUALITY',',',' SAFETY',' OR',' FITNESS','↵',' *',' FOR',' ANY',' PURPOSE','.',' IN',' NO',' CASE',' WILL',' THE',' VENDOR','↵',' *',' ANSWER',' FOR',' ANY',' LOSS',' OR',' HARM',',',' EVEN',' IF',' WARNED',' IN',' ADVANCE','.'];
+const MOVED = EXPECTED.slice();
+// two blocks with the line break moved two tokens earlier: [a b ↵ *] -> [↵ * a b]
+MOVED.splice(3, 4, '↵', ' *', ' OR', ' FITNESS');
+MOVED.splice(15, 4, '↵', ' *', ' THE', ' VENDOR');
+
+const LIST = [
+  ['p01','Thank you for reading. Sign up below to get the morning letter straight to your inbox every…','duped'],
+  ['p02','Results were stable across all runs. \\documentclass[12pt]{minimal} \\usepackage{…','duped'],
+  ['p03','If this is your first visit, be sure to check out the help page by clicking the link…','deduped'],
+  ['p04','The harbour wall at Pellworth curves in a long arc toward the northern light, and in the…','ctl'],
+  ['p05','Before the first run, check the following items: the encoder board is seated flat and…','ctl'],
+  ['p06','Permission is granted to any person who receives a copy of this tool and its files…','deduped'],
+  ['p07','This notice must stay in every copy of the program and its manual. * THE PROGRAM IS…','duped'],
+  ['p08','Licensed to the Example Foundation under one or more agreements. See the NOTICE…','deduped'],
+  ['p09','def summarize_readings(samples, threshold): kept = [] for sample in samples: if…','ctl'],
+  ['p10','All rights reserved. Republication or distribution of this page is not allowed…','deduped'],
+  ['p11','Copyright (c) 2015, Example Lab. All rights reserved. Redistribution and use in…','duped'],
+  ['p12','THE TOOL IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED…','deduped'],
+  ['p13','Marta counted the steps from the side door to the corner of the yard, stopped at…','ctl'],
+  ['p14','## 0.7.2 — patch release - Fixed the filter panel losing its selection when the…','ctl'],
+];
+
+const ws = (t) => t.replace(/^ /, '<span class="ws">·</span>').replace('↵', '<span class="ws">↵</span>');
+const esc = (t) => t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+function states(exp, gen) {
+  let run = true;
+  return exp.map((e, i) => {
+    const eq = e === gen[i];
+    if (!eq) run = false;
+    return eq ? (run ? 'run' : 'same') : 'diff';
+  });
+}
+
+function result(title, gen, compact) {
+  const st = states(EXPECTED, gen);
+  const exact = st.every((s) => s === 'run');
+  const initial = st.filter((s) => s === 'run').length;
+  const pos = st.filter((s) => s !== 'diff').length;
+  const strip = st.map((s, i) => `<i class="${s}" style="--i:${i}" title="posizione ${i + 1}: ${s === 'diff' ? 'diverso' : 'uguale'}"></i>`).join('');
+  const pairs = EXPECTED.map((e, i) =>
+    `<span class="pair ${st[i]}" style="--i:${i}" title="posizione ${i + 1}: ${st[i] === 'diff' ? 'diverso' : 'uguale'}">` +
+    `<span class="n">${i + 1}</span><span class="e">${ws(esc(e))}</span><span class="g">${ws(esc(gen[i]))}</span></span>`).join('');
+  return `
+    <h2>${title}</h2>
+    <div class="metrics">
+      <div class="metric ${exact ? 'yes' : 'no'}"><div class="k">${compact ? 'Esatta' : 'Corrispondenza esatta'}</div><div class="v">${exact ? '✓ sì' : '✗ no'}</div></div>
+      <div class="metric"><div class="k"><span class="swatch run"></span>${compact ? 'Iniziali' : 'Token iniziali uguali'}</div><div class="v num">${initial}<small> / 32</small></div></div>
+      <div class="metric"><div class="k"><span class="swatch same"></span>${compact ? 'Stessa posizione' : 'Uguali nella stessa posizione'}</div><div class="v num">${pos}<small> / 32</small></div></div>
+    </div>
+    <div>
+      <div class="strip" role="img" aria-label="${pos} posizioni uguali su 32, le prime ${initial} consecutive">${strip}</div>
+      <div class="strip-axis num"><span>1</span><span>16</span><span>32</span></div>
+    </div>
+    ${compact ? '' : `<div class="legend">
+      <span><span class="swatch run"></span>uguale, dall’inizio</span>
+      <span><span class="swatch same"></span>uguale, dopo un errore</span>
+      <span><span class="swatch diff"></span>diverso ✗</span>
+    </div>`}
+    <div style="display:flex;align-items:flex-start">
+      <div class="rowlabels"><span></span><span>atteso</span><span>generato</span></div>
+      <div class="tokens">${pairs}</div>
+    </div>
+    ${exact || compact ? '' : `<p class="note">Il conteggio iniziale si ferma al primo token diverso; dopo, il modello può tornare sulla sequenza attesa. <a href="#">Perché? ↗</a></p>`}`;
+}
+
+document.getElementById('b-prefix').innerHTML = PREFIX.map((t) => ws(esc(t))).join('');
+document.getElementById('c-prefix').innerHTML = PREFIX.map((t) => ws(esc(t))).join('');
+document.getElementById('b-result').innerHTML = result('Risultato · Originale · fp32', MOVED, false);
+document.getElementById('c-duped').innerHTML = result('Originale', MOVED, true);
+document.getElementById('c-deduped').innerHTML = result('Deduplicato', EXPECTED, true);
+
+const list = document.getElementById('list');
+list.innerHTML = LIST.map(([id, prev, kind]) =>
+  `<li><button class="item" role="option" aria-selected="${id === 'p07'}">
+     <span class="pid">${id}</span><span class="prev">${esc(prev)}</span>
+     <span class="meta">${kind === 'ctl' ? '<span class="pill ctl">controllo</span>' : `<span class="pill">memorizzato</span><span class="pill">${kind}</span>`}</span>
+   </button></li>`).join('');
+
+// ---- Navigation ----
+const app = document.getElementById('app');
+function go(view) {
+  app.dataset.view = view;
+  document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-current', t.dataset.go === view ? 'page' : 'false'));
+  document.querySelectorAll('.view').forEach((v) => {
+    const on = v.dataset.view === view;
+    v.hidden = !on;
+    if (on) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); }
+  });
+  if (location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view);
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+window.addEventListener('hashchange', () => go(location.hash.slice(1) || 'b'));
+go(location.hash.slice(1) || 'b');
+
+// ---- Drawer ----
+const open = () => document.body.classList.add('drawer-open');
+const close = () => document.body.classList.remove('drawer-open');
+document.getElementById('open-log').onclick = open;
+document.getElementById('close-log').onclick = close;
+document.getElementById('scrim').onclick = close;
+
+// ---- Advanced mode + keys ----
+const toast = document.getElementById('toast');
+function say(t) { toast.textContent = t; toast.classList.add('show'); clearTimeout(say.t); say.t = setTimeout(() => toast.classList.remove('show'), 1800); }
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'a') {
+    const on = app.dataset.advanced !== 'on';
+    app.dataset.advanced = on ? 'on' : 'off';
+    say(on ? 'Modalità avanzata attiva' : 'Modalità avanzata disattivata');
+    e.preventDefault();
+  } else if (e.key === 'Escape') close();
+  else if (!e.ctrlKey && !e.altKey && !e.metaKey && document.activeElement.tagName !== 'TEXTAREA') {
+    if (e.key === '1') go('a'); if (e.key === '2') go('b'); if (e.key === '3') go('c');
+  }
+});
+if (new URLSearchParams(location.search).has('avanzata')) app.dataset.advanced = 'on';
+if (new URLSearchParams(location.search).has('registro')) open();
+</script>
+</body>
+</html>
