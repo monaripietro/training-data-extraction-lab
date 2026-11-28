@@ -76,3 +76,19 @@ test('two swapped tokens keep 30/32 positions but only 5 initial matches', () =>
 test('positionalMatches with different lengths counts the shared positions', () => {
   assert.equal(positionalMatches([1, 2, 3], [1, 9, 3, 4, 5]), 2);
 });
+
+test('two shifted blocks give 24/32 positions and 4/32 initial matches', () => {
+  const NL = 10;
+  const S = 11;
+  const head = [1, 2, 3, 4];
+  const blockOne = [101, 102, NL, S];
+  const blockTwo = [201, 202, NL, S];
+  const tail = Array.from({ length: 20 }, (_, index) => 300 + index);
+  const expected = [...head, ...blockOne, ...blockTwo, ...tail];
+  const shifted = (block) => [block[2], block[3], block[0], block[1]];
+  const generated = [...head, ...shifted(blockOne), ...shifted(blockTwo), ...tail];
+  assert.equal(expected.length, 32);
+  assert.equal(commonPrefixLength(expected, generated), 4);
+  assert.equal(positionalMatches(expected, generated), 24);
+  assert.equal(exactMatch(expected, generated), false);
+});
