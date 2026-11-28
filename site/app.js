@@ -10,7 +10,12 @@
 import * as models from './lib/models.js';
 import * as ui from './lib/ui.js';
 import { validateEntries, mergeAndShuffle } from './lib/prefixes.js';
-import { exactMatch, commonPrefixLength, segments } from './lib/compare.js';
+import {
+  exactMatch,
+  commonPrefixLength,
+  positionalMatches,
+  segments,
+} from './lib/compare.js';
 import { decodePerToken, visibleWhitespace, visibleTokenText } from './lib/tokens.js';
 import { createProgressTracker, formatBytes } from './lib/progress.js';
 import * as batch from './lib/batch.js';
@@ -154,13 +159,16 @@ function renderModeBResult(entry, generatedIds, instance) {
   renderTokenList(document.getElementById('b-generated'), generatedTexts, equalFlags);
   const isExact = exactMatch(entry.expected_ids, generatedIds);
   const common = commonPrefixLength(entry.expected_ids, generatedIds);
+  const positional = positionalMatches(entry.expected_ids, generatedIds);
   document.getElementById('b-summary').textContent =
     `Corrispondenza esatta: ${isExact ? 'sì' : 'no'} · ` +
-    `Token iniziali coincidenti: ${common}/32`;
+    `Token iniziali coincidenti: ${common}/32 · ` +
+    `Token uguali nella stessa posizione: ${positional}/32`;
   document.getElementById('b-result').hidden = false;
   setModeBStatus(
     `Generazione completata: corrispondenza esatta ${isExact ? 'sì' : 'no'}, ` +
-      `${common} token iniziali coincidenti su 32.`
+      `${common} token iniziali coincidenti e ${positional} token uguali ` +
+      `nella stessa posizione su 32.`
   );
 }
 
@@ -464,9 +472,11 @@ function renderModeCSide(prefix, generatedIds, instance, suffix) {
   renderTokenList(document.getElementById(`c-${suffix}-generated`), generatedTexts, equalFlags);
   const isExact = exactMatch(prefix.expected_ids, generatedIds);
   const common = commonPrefixLength(prefix.expected_ids, generatedIds);
+  const positional = positionalMatches(prefix.expected_ids, generatedIds);
   document.getElementById(`c-${suffix}-summary`).textContent =
     `Corrispondenza esatta: ${isExact ? 'sì' : 'no'} · ` +
-    `Token iniziali coincidenti: ${common}/32`;
+    `Token iniziali coincidenti: ${common}/32 · ` +
+    `Token uguali nella stessa posizione: ${positional}/32`;
 }
 
 async function generateModeC() {
