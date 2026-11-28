@@ -14,7 +14,7 @@
       Questo laboratorio esegue due modelli Pythia 70M direttamente nel tuo
       browser, senza inviare dati ad alcun server.
     </p>
-    <p><a href="guida.html">Guida</a>: la spiegazione teorica, passo per passo.</p>
+    <p><a href="guida.html" target="_blank" rel="noopener noreferrer">Guida<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>: la spiegazione teorica, passo per passo.</p>
   </header>
   <main>
     <section aria-labelledby="models-title">
@@ -110,7 +110,7 @@
       <p class="hint">
         Scegli un prefisso dall'elenco e genera 32 token. La continuazione
         attesa resta nascosta finché non generi.
-        <a href="guida.html#s9">Perch&eacute;?</a>
+        <a href="guida.html#s9" target="_blank" rel="noopener noreferrer">Perch&eacute;?<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
       </p>
       <label for="b-model">Modello</label>
       <select id="b-model">
@@ -124,10 +124,11 @@
         <p id="b-summary" class="b-summary"></p>
         <p class="hint">
           Il conteggio dei token iniziali si ferma al primo token diverso.
-          Può succedere che il modello scambi due token, o ne sbagli uno, e
-          poi torni sulla sequenza attesa: le posizioni successive tornano
-          uguali. È un ricordo quasi esatto.
-          <a href="guida.html#s7b">Perch&eacute;?</a>
+          Il modello può sbagliare o spostare qualche token, per esempio
+          mettere un a capo in un punto diverso, e poi tornare sulla sequenza
+          attesa: le posizioni successive tornano uguali. Il contenuto può
+          essere identico anche se la corrispondenza esatta è «no».
+          <a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Perch&eacute;?<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
         </p>
         <div class="b-columns">
           <div>
@@ -155,10 +156,11 @@
       <div id="c-result" hidden>
         <p class="hint">
           Il conteggio dei token iniziali si ferma al primo token diverso.
-          Può succedere che il modello scambi due token, o ne sbagli uno, e
-          poi torni sulla sequenza attesa: le posizioni successive tornano
-          uguali. È un ricordo quasi esatto.
-          <a href="guida.html#s7b">Perch&eacute;?</a>
+          Il modello può sbagliare o spostare qualche token, per esempio
+          mettere un a capo in un punto diverso, e poi tornare sulla sequenza
+          attesa: le posizioni successive tornano uguali. Il contenuto può
+          essere identico anche se la corrispondenza esatta è «no».
+          <a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Perch&eacute;?<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
         </p>
         <div class="c-columns">
           <div>
@@ -183,7 +185,7 @@
         <h3 id="c-facts-title">I dati di addestramento</h3>
         <p>
           Le sequenze memorizzate conosciute sono
-          <a href="https://huggingface.co/datasets/EleutherAI/pythia-memorized-evals" rel="noopener">463.953 per il modello sui dati originali</a>
+          <a href="https://huggingface.co/datasets/EleutherAI/pythia-memorized-evals" target="_blank" rel="noopener noreferrer">463.953 per il modello sui dati originali<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
           e 411.448 per quello sui dati deduplicati: una differenza di circa
           l'11 %. Gli indici dei due insiemi non sono confrontabili.
           Questi conteggi si riferiscono alla prima versione dei modelli
@@ -221,7 +223,7 @@
     </section>
   </main>
   <footer>
-    <p><a href="netcheck.html">Verifica della rete (netcheck)</a></p>
+    <p><a href="netcheck.html" target="_blank" rel="noopener noreferrer">Verifica della rete (netcheck)<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></p>
   </footer>
 </body>
 </html>
