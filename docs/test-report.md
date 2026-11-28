@@ -90,6 +90,7 @@ I modelli ONNX del browser (`Xenova/pythia-70m*`) coincidono con i **modelli att
 - **CA1:** in `fp32` il browser riproduce tutte le 20 voci sul modello di riferimento, cioè la stessa quota di PyTorch. La quantizzazione `q8` fa perdere 7 voci su 20: è il rischio previsto dallo spec, e diventa materiale didattico («comprimere un modello cambia ciò che ricorda»). **La variante del pilota è `fp32`** (regola di D8: quota più alta).
 - **CA2: soddisfatto** in entrambe le varianti. Nessun controllo completato in modo esatto; al massimo 1 token iniziale coincidente su 32.
 - **Per la modalità C:** 9 voci su 10 memorizzate dal modello duped sono riprodotte anche dal modello deduped, ma solo 5 su 10 nel verso opposto. L'effetto della deduplicazione su questo campione è modesto e asimmetrico, coerente con la nota dello spec sull'11 %: in aula va presentato come tale.
+- **Caso di studio `m81` (split `duped.70m`, modalità C, 28/11):** in `fp32` entrambi i modelli 32/32, corrispondenza esatta. In `q8` il modello duped dà corrispondenza esatta no, 4/32 token iniziali e 24/32 nella stessa posizione: il contenuto è identico, cambia solo il punto di due a capo (due blocchi di 4 token spostati). Il deduped resta a 32/32. Lettura: la quantizzazione rompe un quasi pareggio tra due impaginazioni dello stesso testo e il modello sceglie la più frequente nel Pile. Motiva il conteggio per posizione della #103.
 
 ## RNF3 — Prestazioni (prima misura)
 
