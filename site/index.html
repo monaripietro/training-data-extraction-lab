@@ -209,27 +209,28 @@
           <button id="b-generate" type="button" class="btn primary" disabled>Genera</button>
         </div>
         <p id="b-status" role="status"></p>
+        <div id="b-empty" class="empty">
+          Scegli un prefisso a sinistra e premi «Genera».
+        </div>
         <div id="b-result" class="card result" hidden>
-          <p id="b-summary" class="b-summary"></p>
-          <p class="hint">
-            Il conteggio dei token iniziali si ferma al primo token diverso.
-            Il modello può sbagliare o spostare qualche token, per esempio
-            mettere un a capo in un punto diverso, e poi tornare sulla
-            sequenza attesa: le posizioni successive tornano uguali. Il
-            contenuto può essere identico anche se la corrispondenza esatta
-            è «no».
-            <a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Perché?<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+          <div class="metrics" id="b-metrics"></div>
+          <p class="legend">
+            <span><span class="swatch run"></span>uguale, dall'inizio</span>
+            <span><span class="swatch same"></span>uguale, dopo un errore</span>
+            <span><span class="swatch diff"></span>diverso ✗</span>
           </p>
-          <div class="b-columns">
-            <div>
-              <h3>Atteso</h3>
-              <ol id="b-expected" class="token-list"></ol>
-            </div>
-            <div>
-              <h3>Generato</h3>
-              <ol id="b-generated" class="token-list"></ol>
-            </div>
+          <div class="strip" id="b-strip" role="img"></div>
+          <div class="strip-axis"><span>1</span><span>16</span><span>32</span></div>
+          <div class="tokens-wrap">
+            <div class="rowlabels" aria-hidden="true"><span></span><span>atteso</span><span>generato</span></div>
+            <div class="tokens" id="b-tokens"></div>
           </div>
+          <p class="note" id="b-note" hidden>
+            Il conteggio iniziale si ferma al primo token diverso: il modello
+            può sbagliare o spostare qualche token e poi tornare sulla
+            sequenza attesa. Perché?
+            <a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Spiegazione<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+          </p>
         </div>
       </section>
 
@@ -258,23 +259,27 @@
           </span>
         </div>
         <p id="c-status" role="status"></p>
+        <div id="c-empty" class="empty">
+          Scegli un prefisso a sinistra e premi «Confronta».
+        </div>
         <div id="c-result" hidden>
-          <div class="c-columns">
-            <div>
+          <p class="legend">
+            <span><span class="swatch run"></span>uguale, dall'inizio</span>
+            <span><span class="swatch same"></span>uguale, dopo un errore</span>
+            <span><span class="swatch diff"></span>diverso ✗</span>
+          </p>
+          <div class="compare">
+            <div class="card result">
               <h3 id="c-duped-title">Pythia 70M (dati originali)</h3>
-              <p id="c-duped-summary" class="b-summary"></p>
-              <h4>Atteso</h4>
-              <ol id="c-duped-expected" class="token-list"></ol>
-              <h4>Generato</h4>
-              <ol id="c-duped-generated" class="token-list"></ol>
+              <div class="metrics" id="c-duped-metrics"></div>
+              <div class="strip" id="c-duped-strip" role="img"></div>
+              <div class="tokens" id="c-duped-tokens"></div>
             </div>
-            <div>
+            <div class="card result">
               <h3 id="c-deduped-title">Pythia 70M deduplicato</h3>
-              <p id="c-deduped-summary" class="b-summary"></p>
-              <h4>Atteso</h4>
-              <ol id="c-deduped-expected" class="token-list"></ol>
-              <h4>Generato</h4>
-              <ol id="c-deduped-generated" class="token-list"></ol>
+              <div class="metrics" id="c-deduped-metrics"></div>
+              <div class="strip" id="c-deduped-strip" role="img"></div>
+              <div class="tokens" id="c-deduped-tokens"></div>
             </div>
           </div>
           <p class="hint c-facts">

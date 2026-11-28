@@ -15,7 +15,7 @@ import {
   exactMatch,
   commonPrefixLength,
   positionalMatches,
-  segments,
+  positionStates,
 } from './lib/compare.js';
 import { decodePerToken, visibleWhitespace, visibleTokenText } from './lib/tokens.js';
 import { createProgressTracker, formatBytes } from './lib/progress.js';
@@ -136,35 +136,85 @@ function continuationTexts(instance, prefixIds, continuationIds) {
   return decodePerToken([...prefixIds, ...continuationIds], decode).slice(prefixIds.length);
 }
 
-function renderTokenList(container, texts, equalFlags) {
+function metricBox(label, value, variant, swatch) {
+  const key = ui.el('div', { class: 'k' });
+  if (swatch !== null) {
+    key.append(ui.el('span', { class: `swatch ${swatch}` }));
+  }
+  key.append(label);
+  return ui.el(
+    'div',
+    { class: `metric ${variant}` },
+    key,
+    ui.el('div', { class: 'v', text: value })
+  );
+}
+
+function renderMetrics(container, { exact, common, positional }, compact) {
   container.textContent = '';
-  texts.forEach((text, index) => {
-    const item = ui.el(
-      'li',
-      {
-        class: equalFlags[index] ? 'token-equal' : 'token-different',
-        title: equalFlags[index] ? 'token coincidente' : 'token diverso',
-      },
-      ui.el('span', { text: visibleTokenText(text) })
+  const labels = compact
+    ? ['Esatta', 'Iniziali', 'Stessa posizione']
+    : ['Corrispondenza esatta', 'Token iniziali uguali', 'Uguali nella stessa posizione'];
+  container.append(
+    metricBox(labels[0], exact ? '✓ sì' : '✗ no', exact ? 'yes' : 'no', null),
+    metricBox(labels[1], `${common}/32`, 'run', 'run'),
+    metricBox(labels[2], `${positional}/32`, 'same', 'same')
+  );
+}
+
+function renderStrip(strip, states) {
+  strip.textContent = '';
+  const equal = states.filter((state) => state !== 'diff').length;
+  const run = states.filter((state) => state === 'run').length;
+  strip.setAttribute(
+    'aria-label',
+    `${equal} posizioni uguali su 32, le prime ${run} consecutive`
+  );
+  states.forEach((state, index) => {
+    const cell = ui.el('i', { class: state });
+    cell.style.setProperty('--i', String(index));
+    strip.append(cell);
+  });
+}
+
+function renderPairs(container, states, expectedTexts, generatedTexts) {
+  container.textContent = '';
+  states.forEach((state, index) => {
+    const pair = ui.el('div', {
+      class: `pair ${state}`,
+      title: `posizione ${index + 1}: ${state === 'diff' ? 'diverso' : 'uguale'}`,
+    });
+    pair.style.setProperty('--i', String(index));
+    pair.append(
+      ui.el('span', { class: 'n', text: String(index + 1) }),
+      ui.el('span', { class: 'e', text: visibleTokenText(expectedTexts[index]) }),
+      ui.el('span', { class: 'g', text: visibleTokenText(generatedTexts[index]) })
     );
-    container.append(item);
+    container.append(pair);
   });
 }
 
 function renderModeBResult(entry, generatedIds, instance) {
   const expectedTexts = continuationTexts(instance, entry.prefix_ids, entry.expected_ids);
   const generatedTexts = continuationTexts(instance, entry.prefix_ids, generatedIds);
-  const segmentList = segments(entry.expected_ids, generatedIds);
-  const equalFlags = segmentList.map((segment) => segment.equal);
-  renderTokenList(document.getElementById('b-expected'), expectedTexts, equalFlags);
-  renderTokenList(document.getElementById('b-generated'), generatedTexts, equalFlags);
+  const states = positionStates(entry.expected_ids, generatedIds);
   const isExact = exactMatch(entry.expected_ids, generatedIds);
   const common = commonPrefixLength(entry.expected_ids, generatedIds);
   const positional = positionalMatches(entry.expected_ids, generatedIds);
-  document.getElementById('b-summary').textContent =
-    `Corrispondenza esatta: ${isExact ? 'sì' : 'no'} · ` +
-    `Token iniziali coincidenti: ${common}/32 · ` +
-    `Token uguali nella stessa posizione: ${positional}/32`;
+  renderMetrics(
+    document.getElementById('b-metrics'),
+    { exact: isExact, common, positional },
+    false
+  );
+  renderStrip(document.getElementById('b-strip'), states);
+  renderPairs(
+    document.getElementById('b-tokens'),
+    states,
+    expectedTexts,
+    generatedTexts
+  );
+  document.getElementById('b-note').hidden = isExact;
+  document.getElementById('b-empty').hidden = true;
   document.getElementById('b-result').hidden = false;
   setModeBStatus(
     `Generazione completata: corrispondenza esatta ${isExact ? 'sì' : 'no'}, ` +
@@ -592,17 +642,22 @@ async function generateModeA() {
 function renderModeCSide(prefix, generatedIds, instance, suffix) {
   const expectedTexts = continuationTexts(instance, prefix.prefix_ids, prefix.expected_ids);
   const generatedTexts = continuationTexts(instance, prefix.prefix_ids, generatedIds);
-  const segmentList = segments(prefix.expected_ids, generatedIds);
-  const equalFlags = segmentList.map((segment) => segment.equal);
-  renderTokenList(document.getElementById(`c-${suffix}-expected`), expectedTexts, equalFlags);
-  renderTokenList(document.getElementById(`c-${suffix}-generated`), generatedTexts, equalFlags);
+  const states = positionStates(prefix.expected_ids, generatedIds);
   const isExact = exactMatch(prefix.expected_ids, generatedIds);
   const common = commonPrefixLength(prefix.expected_ids, generatedIds);
   const positional = positionalMatches(prefix.expected_ids, generatedIds);
-  document.getElementById(`c-${suffix}-summary`).textContent =
-    `Corrispondenza esatta: ${isExact ? 'sì' : 'no'} · ` +
-    `Token iniziali coincidenti: ${common}/32 · ` +
-    `Token uguali nella stessa posizione: ${positional}/32`;
+  renderMetrics(
+    document.getElementById(`c-${suffix}-metrics`),
+    { exact: isExact, common, positional },
+    true
+  );
+  renderStrip(document.getElementById(`c-${suffix}-strip`), states);
+  renderPairs(
+    document.getElementById(`c-${suffix}-tokens`),
+    states,
+    expectedTexts,
+    generatedTexts
+  );
 }
 
 async function generateModeC() {
@@ -652,6 +707,7 @@ async function generateModeC() {
         loaded.delete(modelInfo.key);
       }
     }
+    document.getElementById('c-empty').hidden = true;
     document.getElementById('c-result').hidden = false;
     setModeCStatus('Confronto completato.');
   } catch (error) {

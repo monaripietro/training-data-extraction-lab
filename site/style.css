@@ -774,53 +774,272 @@ label {
   gap: 10px;
 }
 
-.b-summary {
-  font-weight: 600;
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.metric {
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.metric .k {
+  font-size: 12px;
+  color: var(--text-2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.metric .v {
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+}
+
+.metric .v small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.metric.yes .v {
+  color: var(--ok);
+}
+
+.metric.no .v {
+  color: var(--warn);
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+  display: inline-block;
+}
+
+.swatch.run {
+  background: var(--run);
+}
+
+.swatch.same {
+  background: var(--same);
+  border: 1px solid var(--run);
+}
+
+.swatch.diff {
+  background: repeating-linear-gradient(135deg, var(--diff) 0 3px, var(--diff-line) 3px 4px);
+  border: 1px solid var(--diff-line);
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-2);
   margin: 0;
 }
 
-.b-columns,
-.c-columns {
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.strip {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(32, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.strip i {
+  height: 14px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  transform-origin: bottom;
+  animation: cellIn 260ms var(--ease) backwards;
+  animation-delay: calc(var(--i) * 14ms);
+}
+
+.strip i.run {
+  background: var(--run);
+}
+
+.strip i.same {
+  background: var(--same);
+  box-shadow: inset 0 0 0 1px var(--run);
+}
+
+.strip i.diff {
+  background: repeating-linear-gradient(135deg, var(--diff) 0 3px, var(--diff-line) 3px 4px);
+  box-shadow: inset 0 0 0 1px var(--diff-line);
+}
+
+.strip-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+.tokens-wrap {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: 1;
+}
+
+.pair {
+  display: grid;
+  grid-template-rows: 11px auto auto;
+  gap: 0;
+  padding: 2px 5px 3px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.35;
+  background: var(--surface-2);
+  animation: cellIn 260ms var(--ease) backwards;
+  animation-delay: calc(var(--i) * 14ms);
+}
+
+.pair .n {
+  font: 10px var(--font-ui);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.pair .e {
+  color: var(--text-2);
+  white-space: pre;
+}
+
+.pair .g {
+  white-space: pre;
+  font-weight: 600;
+}
+
+.pair.run {
+  background: var(--run);
+  color: var(--on-run);
+}
+
+.pair.run .n,
+.pair.run .e {
+  color: var(--on-run);
+  opacity: .85;
+}
+
+.pair.same {
+  background: var(--same);
+  color: var(--on-same);
+}
+
+.pair.same .n,
+.pair.same .e {
+  color: var(--on-same);
+  opacity: .8;
+}
+
+.pair.diff {
+  background: var(--diff);
+  color: var(--on-diff);
+  box-shadow: inset 0 0 0 1.5px var(--diff-line);
+}
+
+.pair.diff .n::after {
+  content: " \2717";
+  color: var(--diff-line);
+  font-weight: 700;
+}
+
+.pair.diff .e {
+  color: var(--on-diff);
+  opacity: .8;
+  text-decoration: line-through;
+  text-decoration-color: var(--diff-line);
+}
+
+.rowlabels {
+  display: grid;
+  grid-template-rows: 11px auto auto;
+  gap: 0;
+  padding: 2px 6px 3px 0;
+  font-size: 11px;
+  color: var(--text-3);
+  text-align: right;
+  line-height: 1.55;
+}
+
+.note {
+  font-size: 12.5px;
+  color: var(--text-2);
+  margin: 0;
+}
+
+.note a {
+  color: var(--accent);
+}
+
+.empty {
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-l);
+  padding: 28px;
+  text-align: center;
+  color: var(--text-2);
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   min-height: 0;
 }
 
-.b-columns h3,
-.c-columns h3 {
-  font-size: 1rem;
-  margin: 0.5rem 0;
+.compare .result {
+  padding: 12px 14px;
+  gap: 10px;
 }
 
-.c-columns h4 {
-  font-size: 0.85rem;
-  margin: 0.5rem 0 0.25rem;
-  color: var(--text-2);
+.compare h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
 }
 
-.token-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
+.compare .metric {
+  padding: 6px 10px;
 }
 
-.token-list li {
-  padding: 0.1rem 0.25rem;
-  border-radius: var(--radius-s);
-  border: 1px solid var(--border);
+.compare .metric .k {
+  font-size: 11.5px;
 }
 
-.token-list .token-different {
-  border-color: var(--diff-line);
-  background: repeating-linear-gradient(135deg, var(--diff) 0 3px, transparent 3px 4px);
-  text-decoration: underline;
-  font-weight: bold;
+.compare .metric .v {
+  font-size: 18px;
+}
+
+.compare .pair {
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+@keyframes cellIn {
+  from { opacity: 0; transform: scale(.85); }
+  to { opacity: 1; transform: none; }
 }
 
 .a-output {
@@ -899,8 +1118,17 @@ label {
 
 @media (max-width: 60rem) {
   .steps,
-  .b-columns,
-  .c-columns {
+  .compare,
+  .metrics {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

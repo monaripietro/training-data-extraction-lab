@@ -5,6 +5,7 @@ import {
   exactMatch,
   commonPrefixLength,
   positionalMatches,
+  positionStates,
   segments,
 } from '../../site/lib/compare.js';
 
@@ -91,4 +92,40 @@ test('two shifted blocks give 24/32 positions and 4/32 initial matches', () => {
   assert.equal(commonPrefixLength(expected, generated), 4);
   assert.equal(positionalMatches(expected, generated), 24);
   assert.equal(exactMatch(expected, generated), false);
+});
+
+test('positionStates returns 32 run states when everything matches', () => {
+  const states = positionStates(IDENTICAL, [...IDENTICAL]);
+  assert.equal(states.length, 32);
+  assert.ok(states.every((state) => state === 'run'));
+});
+
+test('positionStates with two shifted blocks gives 3 run, 8 diff, 21 same', () => {
+  const head = [1, 2, 3];
+  const block = (base) => [base, base + 1, 10, 11];
+  const tail = Array.from({ length: 21 }, (_, index) => 500 + index);
+  const expected = [...head, ...block(100), ...block(200), ...tail];
+  const shift = (b) => [b[2], b[3], b[0], b[1]];
+  const generated = [...head, ...shift(block(100)), ...shift(block(200)), ...tail];
+  const states = positionStates(expected, generated);
+  assert.equal(states.filter((s) => s === 'run').length, 3);
+  assert.equal(states.filter((s) => s === 'diff').length, 8);
+  assert.equal(states.filter((s) => s === 'same').length, 21);
+});
+
+test('run count is the common prefix, run plus same is positional matches', () => {
+  const head = [1, 2, 3, 4];
+  const block = [101, 102, 10, 11];
+  const tail = Array.from({ length: 24 }, (_, index) => 700 + index);
+  const expected = [...head, ...block, ...tail];
+  const generated = [...head, 10, 11, 101, 102, ...tail];
+  const states = positionStates(expected, generated);
+  assert.equal(
+    states.filter((state) => state === 'run').length,
+    commonPrefixLength(expected, generated)
+  );
+  assert.equal(
+    states.filter((state) => state !== 'diff').length,
+    positionalMatches(expected, generated)
+  );
 });
