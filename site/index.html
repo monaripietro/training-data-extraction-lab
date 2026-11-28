@@ -19,11 +19,18 @@
     <section aria-labelledby="models-title">
       <h2 id="models-title">Modelli</h2>
       <p class="hint">
-        I modelli si caricano su richiesta. La variante quantizzata
-        <abbr title="quantizzazione a 8 bit">q8</abbr> è più rapida da scaricare;
-        la variante <abbr title="virgola mobile a 32 bit">fp32</abbr> usa la
-        precisione intera.
+        I modelli si caricano su richiesta.
       </p>
+      <p class="hint">
+        Il primo caricamento scarica i file da Hugging Face; poi restano nella
+        cache del browser. In aula conviene caricarli prima dell'inizio, o
+        partire con q8.
+      </p>
+      <label for="variant">Variante ONNX</label>
+      <select id="variant">
+        <option value="fp32" selected>fp32 · 282 MB per modello · riproduce tutte le voci</option>
+        <option value="q8">q8 · 71 MB per modello · più leggero, ma la compressione cambia una parte di ciò che il modello ricorda</option>
+      </select>
       <div id="model-cards"></div>
       <button id="load-both" type="button">Carica entrambi</button>
     </section>
@@ -41,17 +48,12 @@
       </p>
       <p id="prefix-status" role="status"></p>
       <ul id="prefix-list"></ul>
-      <p>
+      <p id="trainer-toggle-wrap">
         <label>
           <input type="checkbox" id="trainer-view"> Vista del formatore
         </label>
       </p>
       <div id="trainer-tools" hidden>
-        <label for="variant">Variante ONNX</label>
-        <select id="variant">
-          <option value="q8" selected>q8 (quantizzata, predefinita)</option>
-          <option value="fp32">fp32 (precisione intera)</option>
-        </select>
         <h3>Esecuzione di tutte le voci</h3>
         <p>
           <label>

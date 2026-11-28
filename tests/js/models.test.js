@@ -43,9 +43,9 @@ test('generation params follow SPEC section 6', () => {
   assert.equal('min_new_tokens' in params, false);
 });
 
-test('variants expose q8 (default) and fp32 (decision D8)', () => {
+test('variants expose fp32 (default, decision D8 renewed) and q8', () => {
   assert.deepEqual(VARIANTS, ['q8', 'fp32']);
-  assert.equal(DEFAULT_VARIANT, 'q8');
+  assert.equal(DEFAULT_VARIANT, 'fp32');
 });
 
 test('both pythia models are available', () => {

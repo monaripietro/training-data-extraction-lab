@@ -63,3 +63,8 @@ export function setModelState(card, state, { progress = null, message = '' } = {
 export function trainerToolsHidden(trainerViewActive) {
   return !trainerViewActive;
 }
+
+
+export function trainerModeEnabled(search) {
+  return new URLSearchParams(search).has('formatore');
+}
