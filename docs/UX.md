@@ -1,0 +1,200 @@
+# Interfaccia v2 — analisi e progetto
+
+Stato: **approvato da Pietro il 28/11/2026, priorità 1** (sprint 4).
+Prototipo navigabile: `docs/ux/prototipo.html` (aprilo nel browser: dati inventati, nessun modello). Immagini: `docs/ux/img/`.
+Questo documento è la fonte di verità per l'aspetto e il comportamento della pagina; `docs/SPEC.md` resta la fonte di verità per le funzioni (RF) e i dati.
+
+## 1. Vincoli
+
+- **Browser:** Chrome ed Edge desktop recenti (D9). Firefox, Safari e mobile sono fuori ambito: si possono usare API di Chromium come `:has()`, `dvh`, `text-wrap`, View Transitions.
+- **Schermo di riferimento:** portatile 1366×768. Tolta la barra del browser, restano **1366×657** px. Schermo minimo: 1280×600.
+- **Nessun passaggio di build** (D7), nessun font esterno, nessuna libreria grafica: HTML, CSS e moduli ES in `site/`.
+- **Funzioni invariate.** Restano tutte le funzioni di RF0–RF8 e restano i moduli puri di `site/lib/` con i loro test; cambia solo la presentazione.
+
+## 2. Analisi critica
+
+Misure prese sulla pagina in produzione, Chromium 1366×657.
+
+### Problemi indicati da Pietro: tutti confermati
+
+| # | Problema | Verifica | Gravità |
+| --- | --- | --- | --- |
+| P1 | Bisogna scorrere su e giù | Pagina alta **2771 px** con i soli 6 controlli; con 20 voci circa **4000 px**, cioè 6 schermate. Modelli, elenco, modalità e registro non sono mai visibili insieme | alta |
+| P2 | La vista formatore si attiva solo dall'indirizzo | `?formatore` più una casella in fondo all'elenco: scomodo in aula | media |
+| P3 | Layout | Colonna unica larga 48rem: a 1366 px **il 45 % dello schermo è vuoto**. Nessuna gerarchia: titoli, aiuti e comandi hanno lo stesso peso | alta |
+| P4 | Caratteri | `system-ui` senza una scala tipografica; i token usano lo stesso carattere del testo e gli spazi resi con «·» li rendono difficili da leggere | media |
+| P5 | Prefissi in sequenza | L'elenco occupa da solo circa 1500 px con 20 voci e separa i modelli (in alto) dalle modalità (in basso) | alta |
+| P6 | Nessuna animazione | Nessuna transizione: cambio modalità, caricamento e risultato appaiono di colpo, e non si capisce che cosa è cambiato | bassa |
+| P7 | Le metriche non si vedono a colpo d'occhio | I token diversi sono segnalati solo con grassetto e sottolineatura; i numeri sono una riga di testo | alta (è il cuore didattico) |
+| P8 | Pagina troppo lunga | Le tre modalità sono sezioni della stessa pagina | alta |
+
+**Nota su P2.** Un pulsante «Modalità avanzata» visibile a tutti svelerebbe ai partecipanti quali voci sono controlli, contro RF5. La soluzione proposta è quindi una **scorciatoia da tastiera** (Ctrl+Alt+A) che il formatore conosce e i partecipanti no, più l'indirizzo `?avanzata`. Se in aula preferisci un pulsante visibile, la modifica è di una riga, ma i controlli diventano riconoscibili.
+
+### Altri problemi trovati
+
+| # | Problema | Gravità |
+| --- | --- | --- |
+| N1 | Il prefisso si sceglie nell'elenco della modalità B, ma lo usa anche la C: una dipendenza nascosta («Scegli prima un prefisso dalla modalità B») | alta |
+| N2 | Lo stato dei modelli è in cima alla pagina, lontano dai pulsanti «Genera»: chi genera non vede se il modello è pronto | alta |
+| N3 | La variante fp32/q8 è un menu a tendina con un'etichetta lunga, in mezzo al testo | media |
+| N4 | Il registro è in fondo alla pagina, dopo le modalità: non si vede crescere | media |
+| N5 | «Prova di generazione» (strumento di debug) e il link a netcheck sono visibili ai partecipanti | media |
+| N6 | Il selettore di file è quello nativo, con testi in inglese («Choose File», «No file chosen») in una pagina italiana; la zona di trascinamento è separata | media |
+| N7 | Nell'elenco l'anteprima mostra gli spazi come «·»: è rumore visivo dove serve solo riconoscere la voce | bassa |
+| N8 | Atteso e generato sono due liste separate: per confrontare la posizione 17 bisogna contare a mano in due righe che vanno a capo in punti diversi | alta |
+| N9 | Nessun tema scuro: le schermate di Pietro mostrano che il suo Chrome forza il tema scuro sulla pagina, con colori non progettati | media |
+| N10 | Nessuna scorciatoia da tastiera e nessun ordine di focus progettato | media |
+| N11 | Lo stato è affidato a frasi sparse («Generazione in corso…»), una per sezione | bassa |
+| N12 | La modalità C carica e libera i modelli e cambia la variante caricata senza mostrarlo nello stato dei modelli | media |
+| N13 | Nessun punto di partenza: chi apre la pagina non sa che l'ordine è modelli → prefissi → modalità | media |
+
+## 3. Principi
+
+1. **Una schermata, niente scorrimento della pagina.** Scorrono solo l'elenco dei prefissi e il registro, ciascuno dentro il proprio riquadro.
+2. **Ogni comando a un clic** e vicino a ciò che controlla: modelli e variante sempre in alto, prefissi sempre a sinistra, l'azione principale sotto il prefisso.
+3. **Il risultato si legge in un secondo:** prima il verdetto (sì/no), poi i due numeri, poi la barra delle 32 posizioni, e solo dopo i token.
+4. **Il colore non è mai l'unico segnale:** forma, motivo, simbolo ✗ e testo accompagnano sempre il colore.
+5. **Una cosa per vista:** Inizio, A, B, C. Il cambio vista non perde nulla: modelli, prefisso scelto e registro restano.
+
+## 4. Struttura
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ■ Lab estrazione dati │ Inizio │ A │ B │ C │      ● Originale ● Deduplicato  │ 56 px
+│                                              [fp32│q8] [Registro 7] Guida ↗ │
+├───────────────┬──────────────────────────────────────────────────────────────┤
+│ PREFISSI  26  │ Titolo vista · una riga di spiegazione          Perché? ↗    │
+│ ┌───────────┐ │ ┌──────────────────────────────────────────────────────────┐ │
+│ │p01 anteprima│ │ p07  PREFISSO · 32 TOKEN  testo del prefisso…            │ │
+│ │p02 …       │ │ └──────────────────────────────────────────────────────────┘ │
+│ │▌p07 …      │ │ Modello [Originale│Deduplicato]   [ Genera  Ctrl ↵ ]       │
+│ │p08 …       │ │ ┌ Risultato ─────────────────────────────────────────────┐ │
+│ │  (scorre)  │ │ │ [✗ no]  [■ iniziali 3/32]  [□ stessa posizione 24/32]   │ │
+│ │            │ │ │ ▮▮▮▨▨▨▨▯▯▯▯▯▯▯▯▨▨▨▨▯▯▯▯▯▯▯▯▯▯▯▯▯ (32 posizioni)          │ │
+│ └───────────┘ │ │ legenda · coppie atteso/generato per posizione · nota    │ │
+│ [Esegui tutti]│ └─────────────────────────────────────────────────────────┘ │
+└───────────────┴──────────────────────────────────────────────────────────────┘
+ 296 px           resto della larghezza
+```
+
+- La **barra laterale** compare in B e C, dove serve un prefisso. In Inizio e A è nascosta e la vista occupa tutta la larghezza.
+- Il **registro** è un pannello che scorre da destra sopra la vista: si apre con «Registro», si chiude con Esc, con ✕ o con un clic fuori.
+- **Navigazione con l'indirizzo:** `#inizio`, `#a`, `#b`, `#c`, così il tasto Indietro del browser funziona. Alla prima apertura, senza modelli caricati, si parte da `#inizio`; altrimenti da `#b`.
+
+## 5. Design system
+
+I valori esatti sono nel blocco `:root` del prototipo: vanno copiati in `site/style.css`.
+
+**Caratteri**
+- Interfaccia: `"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, …`, cioè Segoe UI Variable su Windows e SF Pro su Mac. Nessun font da scaricare.
+- Token e codice: `"Cascadia Mono", "SF Mono", Menlo, Consolas, …`.
+- Scala: 11 · 12 · 13 · 14 (base) · 16 · 20 · 21 px. Pesi 400, 500, 600. Numeri con `font-variant-numeric: tabular-nums`.
+
+**Colori.** Neutri più un accento indaco (`--accent`). Gli stati dei token usano **blu e arancione**, distinguibili anche da chi non distingue rosso e verde:
+
+| Stato | Chiaro | Scuro | Segnali oltre al colore |
+| --- | --- | --- | --- |
+| uguale, dall'inizio (conta nei «token iniziali») | blu pieno `--run` | blu chiaro | riempimento pieno |
+| uguale, dopo il primo errore (conta solo nella «stessa posizione») | azzurro tenue con bordo blu `--same` | blu scuro | riempimento tenue |
+| diverso | arancio con tratteggio obliquo `--diff` | marrone con tratteggio | tratteggio, simbolo ✗, atteso barrato |
+
+- Il **tema scuro** segue `prefers-color-scheme`, con tutti i valori ridefiniti.
+- **Contrasto:** almeno AA (4,5:1) per il testo, 3:1 per bordi e celle.
+
+**Forme.** Raggi di 6, 10 e 14 px; ombre leggere solo sulle schede; spaziatura su multipli di 2 e 4 px.
+
+## 6. Componenti
+
+| Componente | Comportamento |
+| --- | --- |
+| **Schede di vista** (barra in alto) | Segmentate; quella attiva ha sfondo e ombra; `aria-current="page"`; tasti 1, 2, 3 |
+| **Chip modello** (Originale, Deduplicato) | Pallino grigio = da caricare, indaco pulsante = in caricamento con percentuale e barra di 2 px, verde = pronto, rosso = errore. Clic su un chip da caricare: avvia il caricamento. Mostra anche il lavoro della modalità C (N12) |
+| **Variante** | Interruttore segmentato `fp32 · 282 MB │ q8 · 71 MB`. Al cambio, i modelli caricati nell'altra variante tornano «da caricare» |
+| **Elenco prefissi** | `role="listbox"`; frecce su e giù per muoversi, Invio per scegliere; l'anteprima è di 2 righe con testo normale, senza «·»; la voce scelta ha sfondo d'accento e una barra a sinistra. «Carica file» apre il selettore; il file si può anche trascinare **sulla finestra intera**. Senza file compare la riga «Solo controlli — carica prefixes.json» |
+| **Riquadro del prefisso** | Numero `pNN` grande e testo completo in carattere monospazio; gli spazi «·» solo qui, in grigio tenue |
+| **Pulsante principale** | Uno per vista (Genera / Confronta), con la scorciatoia Ctrl+Invio. Durante il lavoro: indicatore di attività e testo «Genero…», pulsante disattivato |
+| **Metriche** | Tre riquadri: corrispondenza esatta (✓ sì in verde / ✗ no in arancio), token iniziali uguali N/32, uguali nella stessa posizione N/32; ogni riquadro ha il campione di colore del suo stato |
+| **Barra delle posizioni** | 32 celle in una riga, colorate con i tre stati, assi 1 · 16 · 32; `role="img"` con un'etichetta testuale («24 posizioni uguali su 32, le prime 3 consecutive») |
+| **Coppie per posizione** | Per ogni posizione una cella con il numero, il token atteso sopra e il generato sotto, allineati; le celle vanno a capo; etichette «atteso / generato» a sinistra; `title` con lo stato |
+| **Nota** | Una riga sotto il risultato quando la corrispondenza è «no», con il link alla guida (`#s7b`) che si apre in una nuova finestra |
+| **Pannello Registro** | Tabella con ora, modalità, prefisso, modello, variante, esatta, iniziali, posizione; in basso «Includi i testi», «Copia per il foglio», «Esporta CSV». Il contatore nella barra in alto cresce a ogni tentativo |
+| **Avvisi brevi (toast)** | Per eventi non legati a una vista: «Modalità avanzata attiva», «Copiato», «File caricato: 20 voci». `role="status"`, scompaiono dopo 2 s |
+
+## 7. Viste
+
+- **Inizio:** tre schede in fila.
+  1. **Modelli:** stato e progresso di ciascuno, con «Carica entrambi».
+  2. **Prefissi:** zona di trascinamento e «Scegli il file».
+  3. **Modalità:** tre schede A, B, C che portano alla vista.
+- **A · Alla cieca:** area di testo, scelta del modello, Genera; uscita con il testo scritto e la continuazione evidenziata in indaco.
+- **B · Prefissi noti:**
+  - riquadro del prefisso, scelta del modello, Genera;
+  - risultato con metriche, barra delle posizioni, legenda, coppie e nota;
+  - prima del primo risultato: stato vuoto «Scegli un prefisso a sinistra e premi Genera».
+- **C · Confronto:**
+  - riquadro del prefisso, Confronta, una riga sulla variante usata;
+  - legenda una volta sola, poi due colonne affiancate (Originale, Deduplicato), con metriche compatte, barra e coppie;
+  - il riquadro con i conteggi del dataset (463.953 e 411.448, -v0) diventa un link «Deduplicazione ↗» alla guida, oppure una riga sotto la legenda.
+
+## 8. Modalità avanzata (ex vista formatore, RF7)
+
+- **Come si attiva:**
+  - **Ctrl+Alt+A** la attiva e la disattiva, con un avviso breve;
+  - `?avanzata` nell'indirizzo la attiva all'apertura; `?formatore` resta come sinonimo.
+  - Non c'è nessun comando visibile finché è spenta.
+- **Quando è attiva:**
+  - un'etichetta «Avanzata» compare nella barra in alto;
+  - nell'elenco, sotto ogni voce: «controllo» oppure «memorizzato» + split, e i dettagli (`index`, note, `reproduced_pytorch`, `matching_tokens`) nel riquadro del prefisso;
+  - in fondo alla barra laterale: «Esegui tutti» e il riepilogo; i risultati compaiono nel pannello del registro, in una seconda scheda «Esecuzione completa»;
+  - «Prova di generazione» e il link a netcheck stanno nel pannello del registro, sezione «Strumenti».
+
+## 9. Animazioni
+
+| Dove | Che cosa | Durata |
+| --- | --- | --- |
+| Cambio vista | View Transitions API (dissolvenza con uno spostamento di 6 px) | 200 ms |
+| Risultato | celle della barra e coppie entrano una dopo l'altra (14 ms l'una), da sinistra a destra: si «legge» la sequenza | circa 700 ms in tutto |
+| Metriche | i numeri contano da 0 al valore | 400 ms |
+| Chip modello | pallino pulsante durante il caricamento, barra che avanza in modo continuo | — |
+| Registro | scorre da destra, sfondo oscurato | 240 ms |
+| Pulsanti | pressione (scala 0,98), passaggio del mouse | 80–180 ms |
+
+Con `prefers-reduced-motion: reduce` tutte le animazioni sono disattivate. Facoltativo, priorità 2: generazione in streaming, con i token che compaiono uno alla volta mentre il modello li produce.
+
+## 10. Accessibilità
+
+- **Struttura:** punti di riferimento (`header`, `nav`, `aside`, `main`), un `h1` per vista, focus visibile su tutto (anello indaco di 2 px).
+- **Tastiera:**
+  - **1, 2, 3:** cambiano vista (non quando si scrive in un campo);
+  - **Ctrl+Invio:** azione principale;
+  - **frecce:** nell'elenco;
+  - **Esc:** chiude il registro;
+  - **Ctrl+Alt+A:** modalità avanzata.
+- **Annunci:** una sola regione `aria-live="polite"` per gli stati, che legge per esempio «Generazione completata: corrispondenza esatta no, 3 token iniziali, 24 nella stessa posizione».
+- **Contrasto:** AA in entrambi i temi; il colore non è mai l'unico segnale (§5).
+- **Obiettivo:** Lighthouse Accessibilità ≥ 95 in Chrome (#99).
+
+## 11. Criteri di accettazione
+
+1. **Nessuno scorrimento della pagina** a 1366×657 e a 1280×600: `document.documentElement.scrollHeight === innerHeight`.
+2. **Tutto visibile in B e C:** a 1366×657, con un risultato a 32 token, la vista B e la vista C (due colonne) stanno interamente nello schermo, senza scorrimento interno. A 1280×600 può scorrere solo l'area della vista.
+3. Elenco prefissi e registro scorrono dentro il proprio riquadro.
+4. **Stessa resa del prototipo** (`docs/ux/prototipo.html`) per struttura, colori, caratteri e spaziature, in tema chiaro e scuro.
+5. **Modalità avanzata:** non compare nulla di essa senza Ctrl+Alt+A o `?avanzata`/`?formatore` (RF5).
+6. **Funzioni e test invariati:** tutte le funzioni di RF0–RF8 restano raggiungibili; i test `node --test` restano verdi.
+7. **Animazioni:** presenti e disattivate con `prefers-reduced-motion`.
+8. **Firefox:** nessun testo della pagina, della guida o di netcheck lo cita più.
+
+## 12. Piano
+
+Sprint 4: issue madre #111, sotto-issue #112–#118, un solo branch `feat/S4-interfaccia-v2` e una PR con un commit per issue:
+
+| Issue | Contenuto | Priorità |
+| --- | --- | --- |
+| #112 U1 | Struttura a schermata unica, design system, tema scuro, viste con l'indirizzo | 1 |
+| #113 U2 | Elenco prefissi nella barra laterale e caricamento del file | 1 |
+| #114 U3 | Confronto visivo: metriche, barra delle posizioni, coppie, colori | 1 |
+| #115 U4 | Modelli e variante nella barra in alto, vista Inizio | 1 |
+| #116 U5 | Modalità avanzata con scorciatoia, pannello Registro, strumenti | 1 |
+| #117 U6 | Animazioni e scorciatoie da tastiera | 1 |
+| #118 U7 | Guida e netcheck con lo stesso stile; Firefox tolto dai testi | 2 |

@@ -1,6 +1,6 @@
 # Spec — Lab estrazione dati, livello base
 
-Versione 0.4 · 28 novembre 2026 · Autore: Pietro Monari, con il capo progetto (Claude Code)
+Versione 0.5 · 28 novembre 2026 · Autore: Pietro Monari, con il capo progetto (Claude Code)
 Sostituisce `docs/SPEC-sprint1.md` (v0.2), che resta come storico.
 Implementazione: Mistral Vibe. Licenza: Apache-2.0. Repository pubblico.
 
@@ -48,7 +48,9 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 | D5 | **Testi nel CSV:** l'esportazione esclude per impostazione predefinita l'output del modello e il testo libero; un'opzione esplicita li include. | decisa (28/11, #67) |
 | D6 | Prefissi: 10 da `duped.70m` e 10 da `deduped.70m`, eseguiti su entrambi i modelli. | decisa |
 | D7 | Nessun passaggio di build: moduli ES caricati direttamente, nessun `npm` in produzione. Unica dipendenza esterna: Transformers.js da jsDelivr a versione esatta. | decisa |
-| D8 | Variante ONNX predefinita: **`fp32`**. CA1 del 28/11: 20/20 in `fp32`, 13/20 in `q8`; su WASM `fp32` è anche più veloce. `q8` resta selezionabile nella vista del formatore, come esempio dell'effetto della quantizzazione. | decisa (28/11, da CA1) |
+| D8 | Variante ONNX predefinita: **`fp32`**. CA1 del 28/11: 20/20 in `fp32`, 13/20 in `q8`; su WASM `fp32` è anche più veloce. `q8` resta selezionabile da tutti (D4), come esempio dell'effetto della quantizzazione. | decisa (28/11, da CA1) |
+| D9 | **Browser:** solo Chrome ed Edge desktop recenti. Firefox è escluso. | decisa (28/11, Pietro) |
+| D10 | **Interfaccia v2:** applicazione a schermata unica, una vista per modalità, design system e comportamento come in `docs/UX.md` e nel prototipo `docs/ux/prototipo.html`. Per l'aspetto, `docs/UX.md` è la fonte di verità. | decisa (28/11, Pietro) |
 
 ## 4. Requisiti funzionali
 
@@ -62,22 +64,23 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 
 **RF4. Modalità C, confronto.** Stesso prefisso su entrambi i modelli, risultati affiancati con l'evidenziazione di RF3. Riquadro fisso con 463.953 e 411.448 sequenze memorizzate, link alla fonte, nota che la differenza è di circa l'11 % e che gli indici non sono confrontabili.
 
-**RF5. Controlli.** I prefissi di controllo sono indistinguibili dagli altri fuori dalla vista del formatore (stesso formato di id, ordine mescolato con seme fisso).
+**RF5. Controlli.** I prefissi di controllo sono indistinguibili dagli altri fuori dalla modalità avanzata (stesso formato di id, ordine mescolato con seme fisso).
 
 **RF6. Registro.** Ogni tentativo resta in memoria con: ora, modalità, modello, variante, id del prefisso o testo libero, output, corrispondenza esatta, token coincidenti. Esportazione CSV (UTF-8 con BOM, separatore `,`, campi tra virgolette, formule neutralizzate) e pulsante «Copia per il foglio» (TSV). Testi esclusi di default (D5). Avviso prima di chiudere la pagina se il registro non è vuoto.
 
 **RF8. Guida.** Una pagina `site/guida.html`, collegata da ogni pagina, spiega la teoria dell'esperimento a un neofita, passo per passo e su tre livelli di approfondimento navigabili (#79).
 
-**RF7. Vista del formatore.** Disponibile solo aprendo la pagina con `?formatore` nell'indirizzo; anche allora è un interruttore spento di default. Mostra tipo, `split`, `index`, note, `reproduced_pytorch`, `matching_tokens` ed «Esegui tutti». Senza `?formatore` l'interruttore non compare, così in aula i controlli restano indistinguibili (RF5).
+**RF7. Modalità avanzata (ex vista del formatore).** Si attiva e disattiva con la scorciatoia **Ctrl+Alt+A**, oppure all'apertura con `?avanzata` (o `?formatore`) nell'indirizzo. Spenta, non lascia nessun comando visibile, così in aula i controlli restano indistinguibili (RF5). Accesa, mostra tipo, `split`, `index`, note, `reproduced_pytorch`, `matching_tokens`, «Esegui tutti», la prova di generazione e il link a netcheck (`docs/UX.md`, §8).
 
 ## 5. Requisiti non funzionali
 
 - **RNF1 Privacy.** Richieste di rete solo verso: dominio della pagina, `cdn.jsdelivr.net`, `huggingface.co` e i suoi host di download (`*.hf.co`). Nessun cookie, analytics, font o CSS esterni.
-- **RNF2 Browser.** Chrome, Edge e Firefox desktop recenti. WASM; WebGPU disattivato.
+- **RNF2 Browser.** Chrome ed Edge desktop recenti (D9). WASM; WebGPU disattivato.
 - **RNF3 Prestazioni.** Con D4 ogni partecipante scarica i modelli: con 20 portatili e `fp32` (282 MB per modello) si superano i 10 GB sulla rete del cliente. Va indicato nelle istruzioni d'aula di caricare i modelli prima della lezione, oppure di iniziare con `q8`. Tempi di primo caricamento, caricamento da cache e generazione di 32 token misurati su tre portatili (`docs/test-report.md`). Nessuna soglia fissa: decide Pietro.
 - **RNF4 Offline.** Ipotesi: dopo il primo caricamento funziona senza rete grazie alla cache del browser. Va verificata (CA6).
 - **RNF5 Pesi** mai nel repository.
 - **RNF6 Accessibilità.** Italiano semplice e corretto (accenti compresi), uso completo da tastiera, focus visibile, `aria-live` per stati ed esiti, informazione mai affidata solo al colore, contrasto AA.
+- **RNF8 Schermata unica.** Nessuno scorrimento della pagina a 1366×657 e 1280×600; a 1366×657 le viste B e C, con un risultato, stanno interamente nello schermo (`docs/UX.md`, §11).
 - **RNF7 Qualità del codice.** La logica che non tocca DOM né modelli (confronto, validazione, CSV, mescolamento) sta in moduli puri, testati con `node --test` in CI.
 
 ## 6. Architettura della webapp
@@ -117,6 +120,7 @@ tests/js/               test node --test dei moduli puri
 | CA8 | Nessun estratto del Pile nel repository | hook pre-commit e pre-push, CI |
 | CA9 | Tutte le funzioni dei moduli puri coperte da test `node --test` in CI | CI verde |
 | CA10 | Flusso completo della modalità B eseguibile solo da tastiera | prova manuale |
+| CA11 | Interfaccia v2 conforme a `docs/UX.md` §11 (schermata unica, resa del prototipo, modalità avanzata nascosta, animazioni con `prefers-reduced-motion`) | prova in Chromium a 1366×657 e 1280×600, a cura del capo progetto |
 
 ## 8. Piano degli sprint
 
@@ -125,10 +129,11 @@ tests/js/               test node --test dei moduli puri
 | 1 (chiuso) | Protezioni dati, script dei prefissi, controlli, verifica di rete | `main` del 28/11 |
 | **2** | Webapp: scheletro, caricamento modelli, prefissi, modalità B, vista del formatore | modalità B funzionante su controlli e prefissi locali; prima misura di CA1 |
 | **3** | Modalità A e C, registro ed esportazione, accessibilità, README | prodotto completo per il pilota |
+| **4** | Interfaccia v2 (`docs/UX.md`) | pagina a schermata unica, pronta per il pilota |
 | Test | T3 (prefissi reali), misure CA1–CA6, RNF3 | in parallelo agli sprint 2 e 3, a cura di Pietro |
 
 Il dettaglio dei task e delle issue è in `docs/tasks.md`.
 
 ## 9. Fuori ambito
 
-Server o API proprie, account, analytics, fine-tuning, RAG, interfaccia in altre lingue, modelli in italiano, WebGPU, supporto mobile.
+Server o API proprie, account, analytics, fine-tuning, RAG, interfaccia in altre lingue, modelli in italiano, WebGPU, supporto mobile, Firefox e Safari (D9).
