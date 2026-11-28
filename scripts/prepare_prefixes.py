@@ -373,6 +373,9 @@ def check_recheck_entry(entry):
 
 
 def run_recheck(args):
+    if args.cross:
+        run_recheck_cross(args)
+        return
     entries = read_json(args.recheck)
     if not isinstance(entries, list):
         raise PreparazioneError(
@@ -394,6 +397,59 @@ def run_recheck(args):
     if args.write:
         write_json(args.recheck, entries)
         print(f"Riscritto {args.recheck} con reproduced_pytorch aggiornato")
+
+
+def evaluate_cross(entries, models, generate_fn=greedy_generate):
+    matrix = {split: {key: 0 for key in models} for split in MEMORIZED_SPLITS}
+    counts = {split: 0 for split in MEMORIZED_SPLITS}
+    for entry in entries:
+        split = entry.get("split")
+        if split not in matrix:
+            continue
+        counts[split] += 1
+        for key, model in models.items():
+            if generate_fn(model, entry["prefix_ids"]) == entry["expected_ids"]:
+                matrix[split][key] += 1
+    return matrix, counts
+
+
+def format_cross_matrix(matrix, counts):
+    lines = []
+    for split in MEMORIZED_SPLITS:
+        total = counts.get(split, 0)
+        if not total:
+            continue
+        for key in MEMORIZED_SPLITS:
+            if key not in matrix.get(split, {}):
+                continue
+            exact = matrix[split][key]
+            lines.append(
+                f"{split} × {key}: esatte {exact}/{total} ({exact / total:.0%})"
+            )
+    return lines
+
+
+def run_recheck_cross(args):
+    if args.write:
+        raise PreparazioneError(
+            "con --recheck --cross il file non viene riscritto: la matrice "
+            "non aggiorna reproduced_pytorch"
+        )
+    entries = read_json(args.recheck)
+    if not isinstance(entries, list):
+        raise PreparazioneError(
+            f"il file {args.recheck} non contiene un elenco di voci"
+        )
+    for entry in entries:
+        check_recheck_entry(entry)
+    models = {}
+    for split in MEMORIZED_SPLITS:
+        repo = model_repo_for(split, args.model_suffix)
+        print(f"Carico {repo}…")
+        models[split] = load_causal_model(repo, args.model_revision, args.torch_dtype)
+    matrix, counts = evaluate_cross(entries, models)
+    for line in format_cross_matrix(matrix, counts):
+        print(line)
 
 
 def run_finalize(args):
@@ -522,6 +578,14 @@ def parse_args(argv):
     parser.add_argument(
         "--recheck",
         help="ricontrolla un file di candidati già prodotto, senza scaricare il dataset",
+    )
+    parser.add_argument(
+        "--cross",
+        action="store_true",
+        help=(
+            "con --recheck, esegue ogni voce su entrambi i modelli e stampa la "
+            "matrice split × modello (esatte N/M), senza testi né riscritture"
+        ),
     )
     parser.add_argument(
         "--write",
