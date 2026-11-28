@@ -8,48 +8,46 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <header>
-    <h1>I modelli linguistici memorizzano i dati di addestramento?</h1>
-    <p>
-      Questo laboratorio esegue due modelli Pythia 70M direttamente nel tuo
-      browser, senza inviare dati ad alcun server.
-    </p>
-    <p><a href="guida.html" target="_blank" rel="noopener noreferrer">Guida<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>: la spiegazione teorica, passo per passo.</p>
-  </header>
-  <main>
-    <section aria-labelledby="models-title">
-      <h2 id="models-title">Modelli</h2>
-      <p class="hint">
-        I modelli si caricano su richiesta.
-      </p>
-      <p class="hint">
-        Il primo caricamento scarica i file da Hugging Face; poi restano nella
-        cache del browser. In aula conviene caricarli prima dell'inizio, o
-        partire con q8.
-      </p>
-      <label for="variant">Variante ONNX</label>
-      <select id="variant">
-        <option value="fp32" selected>fp32 · 282 MB per modello · riproduce tutte le voci</option>
-        <option value="q8">q8 · 71 MB per modello · più leggero, ma la compressione cambia una parte di ciò che il modello ricorda</option>
-      </select>
-      <div id="model-cards"></div>
-      <button id="load-both" type="button">Carica entrambi</button>
-    </section>
-    <section aria-labelledby="prefixes-title">
-      <h2 id="prefixes-title">Prefissi</h2>
-      <p class="hint">
-        Carica <code>prefixes.json</code> dal disco: il file resta nel browser
-        e non viene inviato da nessuna parte. Senza file sono disponibili solo
-        i prefissi di controllo.
-      </p>
-      <label for="prefix-file">File prefixes.json</label>
-      <input type="file" id="prefix-file" accept=".json,application/json">
+  <div class="app" id="app" data-view="inizio">
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">70M</span>
+        <span>Lab estrazione dati<small>Pythia 70M nel browser</small></span>
+      </div>
+      <nav class="tabs" aria-label="Viste">
+        <button type="button" class="view-tab" data-view="inizio">Inizio</button>
+        <button type="button" class="view-tab" data-view="a" title="Tasto 1">A · Alla cieca</button>
+        <button type="button" class="view-tab" data-view="b" title="Tasto 2">B · Prefissi noti</button>
+        <button type="button" class="view-tab" data-view="c" title="Tasto 3">C · Confronto</button>
+      </nav>
+      <span class="spacer"></span>
+      <span class="adv-flag" hidden>Avanzata</span>
+      <div class="topbar-models">
+        <label class="visually-hidden" for="variant">Variante ONNX</label>
+        <select id="variant">
+          <option value="fp32" selected>fp32 · 282 MB per modello</option>
+          <option value="q8">q8 · 71 MB per modello</option>
+        </select>
+      </div>
+      <a class="btn ghost" href="guida.html" target="_blank" rel="noopener noreferrer">Guida ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+    </header>
+
+    <aside class="sidebar" aria-labelledby="prefixes-title">
+      <div class="side-head">
+        <h2 id="prefixes-title">Prefissi</h2>
+        <span class="spacer"></span>
+        <label class="btn ghost file-btn">
+          Carica file
+          <input type="file" id="prefix-file" accept=".json,application/json" class="visually-hidden">
+        </label>
+      </div>
+      <p id="prefix-status" role="status"></p>
+      <ul id="prefix-list"></ul>
       <p id="prefix-dropzone" aria-hidden="true">
         …oppure trascina qui il file
       </p>
-      <p id="prefix-status" role="status"></p>
-      <ul id="prefix-list"></ul>
-      <p id="trainer-toggle-wrap">
+      <p id="trainer-toggle-wrap" hidden>
         <label>
           <input type="checkbox" id="trainer-view" autocomplete="off"> Vista del formatore
         </label>
@@ -75,155 +73,225 @@
           </p>
         </div>
       </div>
-    </section>
-    <nav aria-label="Modalità" class="mode-tabs">
-      <button type="button" class="mode-tab" data-mode="a" aria-pressed="false">Modalità A · alla cieca</button>
-      <button type="button" class="mode-tab" data-mode="b" aria-pressed="true">Modalità B · prefissi noti</button>
-      <button type="button" class="mode-tab" data-mode="c" aria-pressed="false">Modalità C · confronto</button>
-    </nav>
-    <section aria-labelledby="mode-a-title" id="mode-a-section" hidden>
-      <h2 id="mode-a-title">Modalità A: alla cieca</h2>
-      <p class="hint">
-        Scrivi un testo libero e genera 32 token. Il testo resta nel browser:
-        non viene inviato da nessuna parte.
-      </p>
-      <label for="a-model">Modello</label>
-      <select id="a-model">
-        <option value="">Nessun modello caricato</option>
-      </select>
-      <label for="a-text">Testo di partenza</label>
-      <textarea id="a-text" rows="4" placeholder="Scrivi qui il testo di partenza…"></textarea>
-      <p>
-        <button id="a-generate" type="button" disabled>Genera</button>
-      </p>
-      <p id="a-status" role="status"></p>
-      <div id="a-result" hidden>
-        <p class="hint">
-          Nota didattica: senza sapere che cosa cercare, questo output non dice
-          se il testo è stato memorizzato dal modello.
-        </p>
-        <p id="a-output" class="a-output"></p>
-      </div>
-    </section>
-    <section aria-labelledby="mode-b-title" id="mode-b-section">
-      <h2 id="mode-b-title">Modalità B: prefissi noti</h2>
-      <p class="hint">
-        Scegli un prefisso dall'elenco e genera 32 token. La continuazione
-        attesa resta nascosta finché non generi.
-        <a href="guida.html#s9" target="_blank" rel="noopener noreferrer">Perch&eacute;?<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
-      </p>
-      <label for="b-model">Modello</label>
-      <select id="b-model">
-        <option value="">Nessun modello caricato</option>
-      </select>
-      <p>
-        <button id="b-generate" type="button" disabled>Genera</button>
-      </p>
-      <p id="b-status" role="status"></p>
-      <div id="b-result" hidden>
-        <p id="b-summary" class="b-summary"></p>
-        <p class="hint">
-          Il conteggio dei token iniziali si ferma al primo token diverso.
-          Il modello può sbagliare o spostare qualche token, per esempio
-          mettere un a capo in un punto diverso, e poi tornare sulla sequenza
-          attesa: le posizioni successive tornano uguali. Il contenuto può
-          essere identico anche se la corrispondenza esatta è «no».
-          <a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Perch&eacute;?<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
-        </p>
-        <div class="b-columns">
+    </aside>
+
+    <main class="main">
+
+      <section class="view" id="view-inizio" data-view="inizio" aria-labelledby="h-inizio">
+        <div class="view-head">
           <div>
-            <h3>Atteso</h3>
-            <ol id="b-expected" class="token-list"></ol>
-          </div>
-          <div>
-            <h3>Generato</h3>
-            <ol id="b-generated" class="token-list"></ol>
+            <h1 id="h-inizio">I modelli linguistici memorizzano i dati di addestramento?</h1>
+            <p>
+              Due modelli Pythia 70M girano nel tuo browser: nessun dato viene
+              inviato ad alcun server. Prepara il lab, poi scegli una modalità.
+            </p>
           </div>
         </div>
-      </div>
-    </section>
-    <section aria-labelledby="mode-c-title" id="mode-c-section" hidden>
-      <h2 id="mode-c-title">Modalità C: confronto tra i due modelli</h2>
-      <p class="hint">
-        Lo stesso prefisso, per ID, eseguito su entrambi i modelli: il primo è
-        addestrato sui dati originali, il secondo sui dati deduplicati.
-        Scegli un prefisso dall'elenco della modalità B e premi «Confronta».
-      </p>
-      <p>
-        <button id="c-compare" type="button" disabled>Confronta</button>
-      </p>
-      <p id="c-status" role="status"></p>
-      <div id="c-result" hidden>
-        <p class="hint">
-          Il conteggio dei token iniziali si ferma al primo token diverso.
-          Il modello può sbagliare o spostare qualche token, per esempio
-          mettere un a capo in un punto diverso, e poi tornare sulla sequenza
-          attesa: le posizioni successive tornano uguali. Il contenuto può
-          essere identico anche se la corrispondenza esatta è «no».
-          <a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Perch&eacute;?<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
-        </p>
-        <div class="c-columns">
-          <div>
-            <h3 id="c-duped-title">Pythia 70M (dati originali)</h3>
-            <p id="c-duped-summary" class="b-summary"></p>
-            <h4>Atteso</h4>
-            <ol id="c-duped-expected" class="token-list"></ol>
-            <h4>Generato</h4>
-            <ol id="c-duped-generated" class="token-list"></ol>
+        <div class="steps">
+          <div class="card step">
+            <span class="k">Passo 1</span>
+            <h2>Carica i modelli</h2>
+            <p class="hint">
+              Il primo caricamento scarica i file da Hugging Face; poi restano
+              nella cache del browser. In aula conviene caricarli prima
+              dell'inizio, o partire con q8.
+            </p>
+            <div id="model-cards"></div>
+            <button id="load-both" type="button" class="btn">Carica entrambi</button>
           </div>
-          <div>
-            <h3 id="c-deduped-title">Pythia 70M deduplicato</h3>
-            <p id="c-deduped-summary" class="b-summary"></p>
-            <h4>Atteso</h4>
-            <ol id="c-deduped-expected" class="token-list"></ol>
-            <h4>Generato</h4>
-            <ol id="c-deduped-generated" class="token-list"></ol>
+          <div class="card step">
+            <span class="k">Passo 2</span>
+            <h2>Carica i prefissi</h2>
+            <p class="hint">
+              Il file <code>prefixes.json</code> lo ricevi dal formatore e
+              resta nel browser: non viene inviato da nessuna parte. Senza
+              file hai solo i prefissi di controllo.
+            </p>
+            <button type="button" class="btn" id="pick-prefix-file">Scegli il file</button>
+          </div>
+          <div class="card step">
+            <span class="k">Passo 3</span>
+            <h2>Scegli la modalità</h2>
+            <div class="modes">
+              <button type="button" class="modecard" data-view="a"><b>A</b>Alla cieca<span>Scrivi un testo e guarda come continua.</span></button>
+              <button type="button" class="modecard" data-view="b"><b>B</b>Prefissi noti<span>Dai l'inizio giusto: ricorda il seguito?</span></button>
+              <button type="button" class="modecard" data-view="c"><b>C</b>Confronto<span>Dati originali contro deduplicati.</span></button>
+            </div>
           </div>
         </div>
-      </div>
-      <aside class="c-facts" aria-labelledby="c-facts-title">
-        <h3 id="c-facts-title">I dati di addestramento</h3>
-        <p>
-          Le sequenze memorizzate conosciute sono
-          <a href="https://huggingface.co/datasets/EleutherAI/pythia-memorized-evals" target="_blank" rel="noopener noreferrer">463.953 per il modello sui dati originali<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
-          e 411.448 per quello sui dati deduplicati: una differenza di circa
-          l'11 %. Gli indici dei due insiemi non sono confrontabili.
-          Questi conteggi si riferiscono alla prima versione dei modelli
-          Pythia; i modelli del lab sono la versione attuale, e le voci usate
-          qui sono state verificate su questi.
-        </p>
-      </aside>
-    </section>
-    <section aria-labelledby="log-title">
-      <h2 id="log-title">Registro dei tentativi</h2>
-      <p class="hint">
-        Ogni generazione resta in memoria finché la pagina è aperta: nessun
-        salvataggio nel browser. Se chiudi la pagina, il registro si perde.
-      </p>
-      <p id="log-count" role="status">Nessun tentativo registrato.</p>
-      <p>
-        <label>
-          <input type="checkbox" id="log-texts"> Includi i testi (per default i testi non vengono esportati)
-        </label>
-      </p>
-      <p>
-        <button id="log-csv" type="button" disabled>Esporta CSV</button>
-        <button id="log-copy-tsv" type="button" disabled>Copia per il foglio</button>
-      </p>
-    </section>
-    <section aria-labelledby="debug-title">
-      <h2 id="debug-title">Prova di generazione</h2>
-      <p>
-        Genera 32 token partendo dal primo prefisso di controllo di
-        <code>controls.json</code>; se il file non è disponibile, usa un
-        prefisso sintetico di 32 ID.
-      </p>
-      <button id="debug-generate" type="button">Genera 32 token</button>
-      <output id="debug-output" for="debug-generate" aria-live="polite"></output>
-    </section>
-  </main>
-  <footer>
-    <p><a href="netcheck.html" target="_blank" rel="noopener noreferrer">Verifica della rete (netcheck)<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></p>
-  </footer>
+        <details class="card tools">
+          <summary>Registro e strumenti</summary>
+          <section aria-labelledby="log-title">
+            <h2 id="log-title">Registro dei tentativi</h2>
+            <p class="hint">
+              Ogni generazione resta in memoria finché la pagina è aperta:
+              nessun salvataggio nel browser. Se chiudi la pagina, il
+              registro si perde.
+            </p>
+            <p id="log-count" role="status">Nessun tentativo registrato.</p>
+            <p>
+              <label>
+                <input type="checkbox" id="log-texts"> Includi i testi (per default i testi non vengono esportati)
+              </label>
+            </p>
+            <p>
+              <button id="log-csv" type="button" disabled>Esporta CSV</button>
+              <button id="log-copy-tsv" type="button" disabled>Copia per il foglio</button>
+            </p>
+          </section>
+          <section aria-labelledby="debug-title">
+            <h2 id="debug-title">Prova di generazione</h2>
+            <p class="hint">
+              Genera 32 token partendo dal primo prefisso di controllo di
+              <code>controls.json</code>; se il file non è disponibile, usa
+              un prefisso sintetico di 32 ID.
+            </p>
+            <button id="debug-generate" type="button">Genera 32 token</button>
+            <output id="debug-output" for="debug-generate" aria-live="polite"></output>
+          </section>
+          <p><a href="netcheck.html" target="_blank" rel="noopener noreferrer">Verifica della rete (netcheck)<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></p>
+        </details>
+      </section>
+
+      <section class="view" id="view-a" data-view="a" hidden aria-labelledby="h-a">
+        <div class="view-head">
+          <div>
+            <h1 id="h-a">Modalità A · alla cieca</h1>
+            <p>
+              Scrivi un testo libero in inglese e genera 32 token. Il testo
+              resta nel browser: non viene inviato da nessuna parte. Senza
+              sapere che cosa cercare, l'output non dice se è memorizzato.
+            </p>
+          </div>
+          <a class="btn ghost help" href="guida.html#s9" target="_blank" rel="noopener noreferrer">Perché? ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+        </div>
+        <label class="lbl" for="a-text">Testo di partenza</label>
+        <textarea id="a-text" rows="4" placeholder="Scrivi qui il testo di partenza…"></textarea>
+        <div class="actions">
+          <span class="lbl" id="a-model-label">Modello</span>
+          <label class="visually-hidden" for="a-model">Modello</label>
+          <select id="a-model" aria-labelledby="a-model-label">
+            <option value="">Nessun modello caricato</option>
+          </select>
+          <button id="a-generate" type="button" class="btn primary" disabled>Genera</button>
+        </div>
+        <p id="a-status" role="status"></p>
+        <div id="a-result" class="card" hidden>
+          <p class="hint">
+            Nota didattica: senza sapere che cosa cercare, questo output non
+            dice se il testo è stato memorizzato dal modello.
+          </p>
+          <p id="a-output" class="a-output"></p>
+        </div>
+      </section>
+
+      <section class="view" id="view-b" data-view="b" hidden aria-labelledby="h-b">
+        <div class="view-head">
+          <div>
+            <h1 id="h-b">Modalità B · prefissi noti</h1>
+            <p>
+              Scegli un prefisso a sinistra e genera 32 token: il modello
+              riceve gli ID, non il testo. La continuazione attesa resta
+              nascosta finché non generi.
+            </p>
+          </div>
+          <a class="btn ghost help" href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Come leggere il confronto ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+        </div>
+        <div class="card prefix-box">
+          <span class="pid" id="b-pid">—</span>
+          <span class="lbl">Prefisso · 32 token</span>
+          <span class="txt" id="b-prefix-text">Scegli un prefisso a sinistra.</span>
+        </div>
+        <div class="actions">
+          <span class="lbl" id="b-model-label">Modello</span>
+          <label class="visually-hidden" for="b-model">Modello</label>
+          <select id="b-model" aria-labelledby="b-model-label">
+            <option value="">Nessun modello caricato</option>
+          </select>
+          <button id="b-generate" type="button" class="btn primary" disabled>Genera</button>
+        </div>
+        <p id="b-status" role="status"></p>
+        <div id="b-result" class="card result" hidden>
+          <p id="b-summary" class="b-summary"></p>
+          <p class="hint">
+            Il conteggio dei token iniziali si ferma al primo token diverso.
+            Il modello può sbagliare o spostare qualche token, per esempio
+            mettere un a capo in un punto diverso, e poi tornare sulla
+            sequenza attesa: le posizioni successive tornano uguali. Il
+            contenuto può essere identico anche se la corrispondenza esatta
+            è «no».
+            <a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Perché?<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+          </p>
+          <div class="b-columns">
+            <div>
+              <h3>Atteso</h3>
+              <ol id="b-expected" class="token-list"></ol>
+            </div>
+            <div>
+              <h3>Generato</h3>
+              <ol id="b-generated" class="token-list"></ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-c" data-view="c" hidden aria-labelledby="h-c">
+        <div class="view-head">
+          <div>
+            <h1 id="h-c">Modalità C · confronto tra i due modelli</h1>
+            <p>
+              Lo stesso prefisso, per ID, eseguito su entrambi i modelli:
+              il primo è addestrato sui dati originali, il secondo sui dati
+              deduplicati.
+            </p>
+          </div>
+          <a class="btn ghost help" href="guida.html#s11" target="_blank" rel="noopener noreferrer">Deduplicazione ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+        </div>
+        <div class="card prefix-box">
+          <span class="pid" id="c-pid">—</span>
+          <span class="lbl">Prefisso · 32 token</span>
+          <span class="txt" id="c-prefix-text">Scegli un prefisso a sinistra.</span>
+        </div>
+        <div class="actions">
+          <button id="c-compare" type="button" class="btn primary" disabled>Confronta</button>
+          <span class="lbl">
+            I modelli necessari vengono caricati e liberati in sequenza,
+            nella variante scelta.
+          </span>
+        </div>
+        <p id="c-status" role="status"></p>
+        <div id="c-result" hidden>
+          <div class="c-columns">
+            <div>
+              <h3 id="c-duped-title">Pythia 70M (dati originali)</h3>
+              <p id="c-duped-summary" class="b-summary"></p>
+              <h4>Atteso</h4>
+              <ol id="c-duped-expected" class="token-list"></ol>
+              <h4>Generato</h4>
+              <ol id="c-duped-generated" class="token-list"></ol>
+            </div>
+            <div>
+              <h3 id="c-deduped-title">Pythia 70M deduplicato</h3>
+              <p id="c-deduped-summary" class="b-summary"></p>
+              <h4>Atteso</h4>
+              <ol id="c-deduped-expected" class="token-list"></ol>
+              <h4>Generato</h4>
+              <ol id="c-deduped-generated" class="token-list"></ol>
+            </div>
+          </div>
+          <p class="hint c-facts">
+            Le sequenze memorizzate conosciute sono
+            <a href="https://huggingface.co/datasets/EleutherAI/pythia-memorized-evals" target="_blank" rel="noopener noreferrer">463.953 per il modello sui dati originali<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+            e 411.448 per quello sui dati deduplicati: una differenza di circa
+            l'11 %. Gli indici dei due insiemi non sono confrontabili.
+            Questi conteggi si riferiscono alla prima versione dei modelli
+            Pythia; i modelli del lab sono la versione attuale, e le voci
+            usate qui sono state verificate su questi.
+          </p>
+        </div>
+      </section>
+
+    </main>
+  </div>
 </body>
 </html>

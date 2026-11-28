@@ -8,6 +8,7 @@
 // with FileReader and never leaves the browser.
 
 import * as models from './lib/models.js';
+import * as views from './lib/views.js';
 import * as ui from './lib/ui.js';
 import { validateEntries, mergeAndShuffle } from './lib/prefixes.js';
 import {
@@ -407,15 +408,27 @@ function updateModeControls() {
   updateCompareButton();
 }
 
-function setActiveMode(mode) {
-  for (const tab of document.querySelectorAll('.mode-tab')) {
-    const active = tab.dataset.mode === mode;
-    tab.setAttribute('aria-pressed', String(active));
+function setView(view, updateHash = true) {
+  const target = views.VIEWS.includes(view) ? view : views.initialView(loaded.size > 0);
+  document.getElementById('app').dataset.view = target;
+  for (const tab of document.querySelectorAll('.view-tab')) {
+    const active = tab.dataset.view === target;
     tab.classList.toggle('is-active', active);
+    if (active) {
+      tab.setAttribute('aria-current', 'page');
+    } else {
+      tab.removeAttribute('aria-current');
+    }
   }
-  document.getElementById('mode-a-section').hidden = mode !== 'a';
-  document.getElementById('mode-b-section').hidden = mode !== 'b';
-  document.getElementById('mode-c-section').hidden = mode !== 'c';
+  for (const name of views.VIEWS) {
+    document.getElementById(`view-${name}`).hidden = name !== target;
+  }
+  if (updateHash) {
+    const hash = views.hashForView(target);
+    if (hash !== null && window.location.hash !== hash) {
+      window.history.pushState(null, '', hash);
+    }
+  }
 }
 
 async function generateModeA() {
@@ -802,9 +815,18 @@ function init() {
   setTrainerToolsVisibility();
   document.getElementById('b-model').addEventListener('change', updateGenerateButton);
   document.getElementById('b-generate').addEventListener('click', generateModeB);
-  for (const tab of document.querySelectorAll('.mode-tab')) {
-    tab.addEventListener('click', () => setActiveMode(tab.dataset.mode));
+  for (const button of document.querySelectorAll('.view-tab, .modecard')) {
+    button.addEventListener('click', () => setView(button.dataset.view));
   }
+  window.addEventListener('popstate', () => {
+    const view = views.viewFromHash(window.location.hash);
+    if (view !== null) {
+      setView(view, false);
+    }
+  });
+  document.getElementById('pick-prefix-file').addEventListener('click', () => {
+    document.getElementById('prefix-file').click();
+  });
   document.getElementById('a-model').addEventListener('change', updateModeAButton);
   document.getElementById('a-text').addEventListener('input', updateModeAButton);
   document.getElementById('a-generate').addEventListener('click', generateModeA);
@@ -817,7 +839,9 @@ function init() {
       event.returnValue = '';
     }
   });
-  setActiveMode('b');
+  const initial = views.resolveView(window.location.hash, loaded.size > 0);
+  window.history.replaceState(null, '', views.hashForView(initial));
+  setView(initial, false);
   document.getElementById('batch-run').addEventListener('click', runBatch);
   document.getElementById('batch-stop').addEventListener('click', () => {
     batchAbort = true;
