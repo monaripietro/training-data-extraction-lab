@@ -23,12 +23,17 @@
       </nav>
       <span class="spacer"></span>
       <span class="adv-flag" hidden>Avanzata</span>
-      <div class="topbar-models">
-        <label class="visually-hidden" for="variant">Variante ONNX</label>
-        <select id="variant">
-          <option value="fp32" selected>fp32 · 282 MB per modello</option>
-          <option value="q8">q8 · 71 MB per modello</option>
-        </select>
+      <div class="models" role="group" aria-label="Stato dei modelli">
+        <button type="button" class="chip" id="chip-duped" data-state="idle" title="Clic per caricare il modello">
+          <span class="dot" aria-hidden="true"></span>Originale <span class="state num"></span><span class="bar" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="chip" id="chip-deduped" data-state="idle" title="Clic per caricare il modello">
+          <span class="dot" aria-hidden="true"></span>Deduplicato <span class="state num"></span><span class="bar" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="seg" id="variant-seg" role="group" aria-label="Variante del modello">
+        <button type="button" data-variant="fp32" aria-pressed="true">fp32 <small>282 MB</small></button>
+        <button type="button" data-variant="q8" aria-pressed="false">q8 <small>71 MB</small></button>
       </div>
       <a class="btn ghost" href="guida.html" target="_blank" rel="noopener noreferrer">Guida ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
     </header>

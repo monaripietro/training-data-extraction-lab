@@ -32,25 +32,79 @@ let mergedPrefixes = [];
 let selectedPrefix = null;
 const attempts = [];
 
-function variantSelect() {
-  return document.getElementById('variant');
+let activeVariant = 'fp32';
+
+function variantButtons() {
+  return Array.from(document.querySelectorAll('#variant-seg button'));
 }
 
 function currentVariant() {
-  return variantSelect().value;
+  return activeVariant;
+}
+
+function setVariant(variant) {
+  activeVariant = variant;
+  for (const button of variantButtons()) {
+    button.setAttribute('aria-pressed', String(button.dataset.variant === variant));
+  }
+  for (const [key, instance] of loaded) {
+    if (instance.dtype !== variant) {
+      models.dispose(instance);
+      loaded.delete(key);
+      setModelState(key, 'idle', { message: 'variante cambiata, ricarica il modello' });
+      refreshModelSelect();
+    }
+  }
+  showToast(`Variante ${variant}`);
+}
+
+const CHIP_TITLES = {
+  idle: 'Clic per caricare il modello',
+  preparing: 'Preparazione del download…',
+  loading: 'Download in corso',
+  ready: 'Modello pronto',
+  error: 'Errore di caricamento, clic per riprovare',
+};
+
+function chipFor(key) {
+  return document.getElementById(`chip-${key}`);
+}
+
+function setModelState(key, state, { progress = null, message = '' } = {}) {
+  const card = cards.get(key);
+  if (card) {
+    ui.setModelState(card, state, { progress, message });
+  }
+  const chip = chipFor(key);
+  if (chip) {
+    chip.dataset.state = state;
+    const stateSpan = chip.querySelector('.state');
+    const bar = chip.querySelector('.bar');
+    if (state === 'loading' && typeof progress === 'number') {
+      stateSpan.textContent = `${Math.round(progress)}%`;
+      bar.style.setProperty('--p', `${Math.round(progress)}%`);
+    } else if (state === 'ready') {
+      stateSpan.textContent = message ? message.replace(/^variante /, '') : '';
+      bar.style.setProperty('--p', '0%');
+    } else {
+      stateSpan.textContent = '';
+      bar.style.setProperty('--p', '0%');
+    }
+    const title = CHIP_TITLES[state] ?? state;
+    chip.title = state === 'error' && message ? `${title}: ${message}` : title;
+  }
 }
 
 async function loadOne(modelInfo) {
   const card = cards.get(modelInfo.key);
-  if (loaded.has(modelInfo.key) || card.button.disabled) {
+  if (loaded.has(modelInfo.key) || (card && card.button.disabled)) {
     return;
   }
   await performLoad(modelInfo);
 }
 
 async function performLoad(modelInfo) {
-  const card = cards.get(modelInfo.key);
-  ui.setModelState(card, 'preparing', { message: 'nessun dato scaricato' });
+  setModelState(modelInfo.key, 'preparing', { message: 'nessun dato scaricato' });
   const tracker = createProgressTracker();
   try {
     const instance = await models.loadModel(modelInfo.repoId, {
@@ -59,13 +113,13 @@ async function performLoad(modelInfo) {
         const progress = tracker.update(data);
         const downloaded = formatBytes(progress.loadedBytes);
         if (progress.percent === null) {
-          ui.setModelState(card, 'preparing', { message: `${downloaded} scaricati` });
+          setModelState(modelInfo.key, 'preparing', { message: `${downloaded} scaricati` });
         } else {
           const modelDownloaded = formatBytes(progress.modelLoadedBytes);
           const modelSize = progress.modelTotalBytes > 0
             ? `${modelDownloaded} di ${formatBytes(progress.modelTotalBytes)}`
             : modelDownloaded;
-          ui.setModelState(card, 'loading', {
+          setModelState(modelInfo.key, 'loading', {
             progress: progress.percent,
             message: modelSize,
           });
@@ -74,16 +128,16 @@ async function performLoad(modelInfo) {
     });
     if (instance.dtype !== currentVariant()) {
       models.dispose(instance);
-      ui.setModelState(card, 'idle', { message: 'variante cambiata, ricarica il modello' });
+      setModelState(modelInfo.key, 'idle', { message: 'variante cambiata, ricarica il modello' });
       return;
     }
     tracker.finish();
     loaded.set(modelInfo.key, instance);
-    ui.setModelState(card, 'ready', { message: `variante ${instance.dtype}` });
+    setModelState(modelInfo.key, 'ready', { message: `variante ${instance.dtype}` });
     refreshModelSelect();
   } catch (error) {
     loaded.delete(modelInfo.key);
-    ui.setModelState(card, 'error', {
+    setModelState(modelInfo.key, 'error', {
       message: 'impossibile scaricare il modello, controlla la connessione e riprova',
     });
     console.error(error);
@@ -125,10 +179,26 @@ function refreshModelSelect() {
   updateCompareButton();
 }
 
+function modelLabel(key) {
+  if (!key) {
+    return '';
+  }
+  const modelInfo = models.MODELS.find((info) => info.key === key);
+  return modelInfo ? modelInfo.label : key;
+}
+
 function updateGenerateButton() {
   const button = document.getElementById('b-generate');
   const modelKey = document.getElementById('b-model').value;
-  button.disabled = selectedPrefix === null || !loaded.has(modelKey);
+  const missing = [];
+  if (selectedPrefix === null) {
+    missing.push('scegli un prefisso a sinistra');
+  }
+  if (!loaded.has(modelKey)) {
+    missing.push(modelKey ? `carica prima il modello ${modelLabel(modelKey)}` : 'carica prima un modello');
+  }
+  button.disabled = missing.length > 0;
+  button.title = missing.join(' · ');
 }
 
 function continuationTexts(instance, prefixIds, continuationIds) {
@@ -556,13 +626,26 @@ function setModeCStatus(text) {
 function updateModeAButton() {
   const modelKey = document.getElementById('a-model').value;
   const hasText = document.getElementById('a-text').value.trim() !== '';
-  document.getElementById('a-generate').disabled =
-    modeACompareBusy || !hasText || !loaded.has(modelKey);
+  const button = document.getElementById('a-generate');
+  const missing = [];
+  if (!hasText) {
+    missing.push('scrivi prima un testo di partenza');
+  }
+  if (!loaded.has(modelKey)) {
+    missing.push(modelKey ? `carica prima il modello ${modelLabel(modelKey)}` : 'carica prima un modello');
+  }
+  button.disabled = modeACompareBusy || missing.length > 0;
+  button.title = missing.join(' · ');
 }
 
 function updateCompareButton() {
-  document.getElementById('c-compare').disabled =
-    modeACompareBusy || selectedPrefix === null;
+  const button = document.getElementById('c-compare');
+  const missing = [];
+  if (selectedPrefix === null) {
+    missing.push('scegli un prefisso a sinistra');
+  }
+  button.disabled = modeACompareBusy || missing.length > 0;
+  button.title = missing.join(' · ');
 }
 
 function updateModeControls() {
@@ -705,6 +788,7 @@ async function generateModeC() {
       if (!wasLoaded) {
         models.dispose(instance);
         loaded.delete(modelInfo.key);
+        setModelState(modelInfo.key, 'idle', { message: 'liberato dal confronto' });
       }
     }
     document.getElementById('c-empty').hidden = true;
@@ -724,7 +808,9 @@ function setBatchProgress(text) {
 
 function setBatchControls(running) {
   batchRunning = running;
-  variantSelect().disabled = running;
+  for (const button of variantButtons()) {
+    button.disabled = running;
+  }
   document.getElementById('load-both').disabled = running;
   document.getElementById('prefix-file').disabled = running;
   for (const modelInfo of models.MODELS) {
@@ -938,23 +1024,18 @@ function init() {
       label: modelInfo.label,
       onLoad: () => loadOne(modelInfo),
     });
-    ui.setModelState(card, 'idle', { message: 'non ancora caricato' });
     cards.set(modelInfo.key, card);
     cardsContainer.append(card.root);
+    setModelState(modelInfo.key, 'idle', { message: 'non ancora caricato' });
+    chipFor(modelInfo.key).addEventListener('click', () => loadOne(modelInfo));
   }
-  variantSelect().addEventListener('change', () => {
-    for (const [key, instance] of loaded) {
-      const card = cards.get(key);
-      if (instance.dtype !== currentVariant()) {
-        models.dispose(instance);
-        loaded.delete(key);
-        ui.setModelState(card, 'idle', { message: 'variante cambiata, ricarica il modello' });
-        refreshModelSelect();
-      } else {
-        ui.setModelState(card, 'ready', { message: `variante ${instance.dtype}` });
+  for (const button of variantButtons()) {
+    button.addEventListener('click', () => {
+      if (!button.disabled && button.dataset.variant !== currentVariant()) {
+        setVariant(button.dataset.variant);
       }
-    }
-  });
+    });
+  }
   document.getElementById('load-both').addEventListener('click', loadAll);
 
   document.getElementById('prefix-file').addEventListener('change', (event) => {

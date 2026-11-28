@@ -350,6 +350,21 @@ code {
   font-weight: 600;
 }
 
+.seg small {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.seg button:disabled {
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+.models {
+  display: flex;
+  gap: 6px;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
@@ -364,6 +379,50 @@ code {
   font-size: 13px;
   position: relative;
   overflow: hidden;
+}
+
+.chip:hover {
+  border-color: var(--border-strong);
+}
+
+.chip .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border-strong);
+  flex: none;
+}
+
+.chip[data-state="ready"] .dot {
+  background: var(--ok);
+}
+
+.chip[data-state="loading"] .dot,
+.chip[data-state="preparing"] .dot {
+  background: var(--accent);
+  animation: pulse 1s infinite var(--ease);
+}
+
+.chip[data-state="error"] .dot {
+  background: var(--warn);
+}
+
+.chip .bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  width: var(--p, 0%);
+  transition: width 300ms var(--ease);
+}
+
+.chip .state {
+  color: var(--text-3);
+}
+
+.chip[data-state="error"] {
+  color: var(--warn);
 }
 
 select,
@@ -1035,6 +1094,32 @@ label {
 .compare .pair {
   font-size: 12px;
   line-height: 1.25;
+}
+
+@keyframes pulse {
+  50% { opacity: .35; }
+}
+
+.model-card .progress {
+  display: block;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 0 0 0.5rem;
+}
+
+.model-card .progress[hidden] {
+  display: none;
+}
+
+.model-card .progress i {
+  display: block;
+  height: 100%;
+  width: var(--p, 0%);
+  background: var(--accent);
+  border-radius: 3px;
+  transition: width 300ms var(--ease);
 }
 
 @keyframes cellIn {
