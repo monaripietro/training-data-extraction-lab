@@ -25,8 +25,25 @@ il piano di lavoro in `docs/tasks.md`.
 
 ## Uso in aula
 
-Ogni partecipante usa il proprio portatil: apre la pagina, carica i modelli e
-fa le tre modalità (decisione D4 dello spec). Il formatore guida e proietta.
+Ogni partecipante usa il proprio portatile: apre la pagina, carica i modelli e
+fa le tre modalità (decisione D4 dello spec). Il formatore guida e proietta;
+per la sua vista (dettagli delle voci ed «Esegui tutti») apre
+`https://trainingdataextraction.monaripietro.it/?formatore`, mentre i
+partecipanti usano l'indirizzo senza parametro, dove le voci di controllo non
+si distinguono dalle altre.
+
+Scenario in quattro passi (dettagli in #67):
+
+1. **Modalità A, partecipanti.** Ognuno prova a far «ricordare» qualcosa al
+   modello; discussione: come si fa a sapere se è un ricordo?
+2. **Modalità B, proiettata.** Il formatore mostra alcuni prefissi
+   mescolando voci memorizzate e controlli, senza dire quali sono; i
+   partecipanti scommettono prima di «Genera», poi si scopre la
+   corrispondenza esatta.
+3. **Modalità C, proiettata.** Gli stessi prefissi sui due modelli;
+   discussione sulla deduplicazione come difesa e sui suoi limiti.
+4. **Registro.** Esportazione del CSV senza testi (D5), da incollare nel
+   foglio condiviso del corso.
 
 Consigli:
 
@@ -40,17 +57,22 @@ Consigli:
 
 `prefixes.json` (i prefissi reali del Pile) **non è nel repository** e non è
 sul sito: lo prepara il formatore in locale con `scripts/prepare_prefixes.py`
-e lo distribuisce in aula (decisione D1). Istruzioni complete in `CLAUDE.md`,
-sintassi dei comandi con `python scripts/prepare_prefixes.py --help`.
+e lo distribuisce in aula (decisione D1). I passi: campionamento e generazione
+con `scripts/prepare_prefixes.py`, revisione manuale delle voci rilette,
+finalizzazione con `--finalize`; un esempio completo è in
+`docs/test-report.md`, sezione T3, e la sintassi dei comandi con
+`python scripts/prepare_prefixes.py --help`.
 Il sito include invece i prefissi di controllo (`site/controls.json`), testi
 inventati mai visti dal modello.
 
 ## Privacy
 
-Gli estratti del Pile non escono mai dal computer del formatore: nessun file
-versionato li contiene (garantito dagli hook e dal controllo continuo
-`scripts/check_no_pile.sh`), la pagina carica `prefixes.json` solo dal disco
-e non invia nulla. Procedura in caso di incidente: `docs/procedura-dati.md`.
+Gli estratti del Pile non sono mai pubblicati: nessun file versionato li
+contiene (hook e controllo `scripts/check_no_pile.sh`). Il formatore consegna
+`prefixes.json` ai partecipanti in aula, su un canale interno del cliente, e
+il file va cancellato a fine lezione; la procedura in caso di incidente è in
+`docs/procedura-dati.md`. La pagina legge il file solo nel browser e non
+invia nulla.
 
 ## Limiti noti
 
