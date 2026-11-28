@@ -367,6 +367,13 @@
         può ricordarlo comunque, spesso nell’impaginazione più frequente (vedi
         <a href="#s7b">Leggere il confronto token per token</a>).
       </p>
+      <p>
+        È proprio il caso delle voci del lab: sono testi standard (licenze
+        software, intestazioni di articoli scientifici, testi fissi di siti
+        web) che si ripetono dentro moltissimi documenti diversi. Per questo
+        il modello deduplicato le ricorda quasi tutte: su testi rari l’effetto
+        della deduplicazione sarebbe probabilmente più forte.
+      </p>
       <p class="back"><a href="#sommario">Torna al sommario</a></p>
     </details>
 
@@ -471,6 +478,21 @@
         fenomeno in miniatura, senza i rischi di un modello vero.
       </p>
       <p>
+        Attenzione a che cosa mostra davvero. Un modello così piccolo
+        memorizza quasi solo ciò che ha visto moltissime volte: tutte le voci
+        del lab sono testi standard, come licenze software, intestazioni di
+        articoli scientifici e testi fissi di siti web. Anche quando il
+        prefisso contiene una frase unica, il modello riproduce la parte
+        standard che segue, non un contenuto raro.
+      </p>
+      <p>
+        Il lab mostra quindi il <strong>meccanismo</strong>: un testo ripetuto
+        viene memorizzato e, con l’inizio giusto, restituito parola per
+        parola. Non mostra l’estrazione di un dato raro o personale: quella è
+        documentata sui modelli grandi, che memorizzano anche testi visti
+        poche volte (Carlini e colleghi, 2021 e 2023).
+      </p>
+      <p>
         I prossimi livelli del corso trattano i casi più vicini alla
         pratica: segreti inseriti in un modello con un fine-tuning, e dati
         memorizzati da strumenti esterni o da sistemi RAG.
@@ -515,6 +537,7 @@
         <li>un solo thread nel browser: l’ambiente è più lento e limitato di un server;</li>
         <li>la quantizzazione cambia i risultati, come visto nella sezione sulla compressione;</li>
         <li>la corrispondenza esatta misura la forma: un ricordo con un a capo spostato conta come «no»;</li>
+        <li>le voci memorizzate sono tutte testi standard molto ripetuti (licenze, intestazioni, testi fissi di siti): il lab non contiene dati rari né personali, per scelta e perché un modello così piccolo memorizza soprattutto ciò che si ripete (vedi <a href="#s16">Dal lab ai casi reali</a>);</li>
         <li>il dataset di riferimento è stato calcolato su una versione precedente dei modelli: per questo nel lab usiamo solo voci verificate sui modelli attuali (<code>docs/test-report.md</code>, T3).</li>
       </ul>
       <p class="back"><a href="#sommario">Torna al sommario</a></p>
