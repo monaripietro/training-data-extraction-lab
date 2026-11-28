@@ -20,6 +20,17 @@ export function commonPrefixLength(expected, generated) {
   return count;
 }
 
+export function positionalMatches(expected, generated) {
+  let count = 0;
+  const length = Math.min(expected.length, generated.length);
+  for (let index = 0; index < length; index += 1) {
+    if (expected[index] === generated[index]) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 export function segments(expected, generated) {
   return expected.map((expectedId, index) => ({
     index,

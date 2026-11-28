@@ -49,6 +49,7 @@
       <ol start="6">
         <li><a href="#s6">Decodifica greedy</a></li>
         <li><a href="#s7">Che cosa vuol dire «memorizzato» qui</a></li>
+        <li><a href="#s7b">Leggere il confronto token per token</a></li>
         <li><a href="#s8">Il modello: Pythia 70M</a></li>
         <li><a href="#s9">Alla cieca o con l’inizio giusto (modalità A e B)</a></li>
         <li><a href="#s10">I controlli</a></li>
@@ -56,7 +57,7 @@
         <li><a href="#s12">La compressione (quantizzazione)</a></li>
       </ol>
       <h3>Livello 3 · Approfondire</h3>
-      <ol start="13">
+      <ol start="14">
         <li><a href="#s13">Estraibilità</a></li>
         <li><a href="#s14">Che cosa fa crescere la memorizzazione</a></li>
         <li><a href="#s15">Si può prevedere?</a></li>
@@ -206,6 +207,49 @@
       <p class="back"><a href="#sommario">Torna al sommario</a></p>
     </details>
 
+    <details class="guida-section" data-level="2" id="s7b">
+      <summary><span class="tag">Livello 2</span> Leggere il confronto token per token</summary>
+      <p>
+        Di che cosa è fatto un <a class="term" href="#g-prefisso"><strong>prefisso</strong></a>?
+        Il dataset fornisce sequenze di 64 token: i primi 32 sono l’inizio
+        (il prefisso), i successivi 32 sono la continuazione attesa. La
+        pagina tiene da parte 32 ID di inizio e 32 ID di continuazione. I
+        controlli hanno la stessa forma, ma il testo è inventato. Nell’elenco
+        le voci sono mescolate e numerate <code>p01</code>, <code>p02</code>…,
+        senza indicare quali sono controlli.
+      </p>
+      <p>
+        Il modello riceve gli <strong>ID</strong> dei token, non il testo:
+        così non c’è alcuna ricodifica che possa cambiare l’inizio. Con la
+        decodifica greedy genera sempre esattamente 32 token.
+      </p>
+      <p>
+        La pagina mostra tre numeri:
+      </p>
+      <ul>
+        <li><strong>Corrispondenza esatta:</strong> tutti e 32 i token generati sono identici agli attesi;</li>
+        <li><strong>Token iniziali coincidenti:</strong> quanti token sono uguali <em>finché</em> non si incontra il primo diverso (0–32);</li>
+        <li><strong>Token uguali nella stessa posizione:</strong> quante delle 32 posizioni contengono lo stesso ID, anche dopo un errore (0–32).</li>
+      </ul>
+      <p>
+        Perché si vedono token scambiati e poi un rientro sulla sequenza
+        attesa? Esempio inventato: atteso «case verde porta», generato «verde
+        case porta». Tre cause possibili:
+      </p>
+      <ul>
+        <li>due candidati quasi alla pari in quel punto: il brano compare nel Pile in più varianti, la quantizzazione q8 cambia le probabilità, o il modello del browser non è quello su cui il dataset è stato calcolato;</li>
+        <li>dopo lo scambio il contesto contiene gli stessi token del brano, quindi il seguito memorizzato resta il più probabile;</li>
+        <li>il confronto è per posizione: lo scambio non sposta le posizioni successive, che tornano uguali.</li>
+      </ul>
+      <p>
+        Conseguenza: per la definizione del dataset non è «memorizzato»,
+        perché chiede tutti e 32 i token esatti. Ma per la privacy un ricordo
+        quasi esatto è comunque un’estrazione: chi cerca un dato lo
+        riconosce lo stesso (Ippolito et al., 2022).
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
     <details class="guida-section" data-level="2" id="s8">
       <summary><span class="tag">Livello 2</span> Il modello: Pythia 70M</summary>
       <p>
@@ -291,6 +335,12 @@
         sono riprodotte anche dal modello deduplicato, ma solo 5 su 10 nel
         verso opposto. Un effetto modesto e asimmetrico: così va presentato
         in aula.
+      </p>
+      <p>
+        Nel confronto la pagina dà ai due modelli le stesse cose: lo stesso
+        prefisso, la stessa continuazione attesa e gli stessi parametri.
+        L’unica differenza è il corpus di addestramento: quindi una
+        differenza nell’esito si attribuisce alla deduplicazione.
       </p>
       <p class="back"><a href="#sommario">Torna al sommario</a></p>
     </details>
@@ -473,10 +523,10 @@
       </ol>
       <h3>Modalità C — confronto</h3>
       <ol>
-        <li>Apri la sezione della modalità C. Se mancano, la modalità carica da sola i modelli.</li>
-        <li>Scegli un prefisso.</li>
-        <li>Premi «Confronta»: la pagina mostra i risultati dei due modelli affiancati.</li>
-        <li>Confronta: chi riproduce il seguito, chi no?</li>
+        <li>Scegli il prefisso nell’elenco della <strong>modalità B</strong>.</li>
+        <li>Apri la modalità C e premi «Confronta».</li>
+        <li>La pagina carica e libera i modelli uno alla volta, se servono, nella variante scelta.</li>
+        <li>Confronta i tre numeri (esatta, iniziali, stessa posizione) per ciascun modello.</li>
       </ol>
       <p class="back"><a href="#sommario">Torna al sommario</a></p>
     </details>
@@ -523,6 +573,10 @@
         <dd>Togliere i doppioni dai dati di addestramento.</dd>
         <dt id="g-quantizzazione">Quantizzazione</dt>
         <dd>Comprimere i numeri del modello usando meno bit, per farlo pesare di meno.</dd>
+        <dt id="g-token-iniziali">Token iniziali coincidenti</dt>
+        <dd>Quanti token generati sono identici agli attesi finché non si incontra il primo diverso (0–32).</dd>
+        <dt id="g-token-posizione">Token uguali nella stessa posizione</dt>
+        <dd>Quante delle 32 posizioni contengono lo stesso ID, anche dopo un errore o uno scambio (0–32).</dd>
         <dt id="g-controllo">Controllo</dt>
         <dd>Una prova che dovrebbe dare esito negativo, per verificare che il metodo funzioni.</dd>
       </dl>
@@ -555,6 +609,11 @@
         <li>
           Kandpal et al., 2022, <a href="https://arxiv.org/abs/2202.06539">Deduplicating
           Training Data Mitigates Privacy Risks in Language Models</a> (ICML).
+        </li>
+        <li>
+          Ippolito et al., 2022, <a href="https://arxiv.org/abs/2210.17546">Preventing
+          Verbatim Memorization in Language Models Gives a False Sense of
+          Privacy</a> (AIES).
         </li>
         <li>
           Scheda del dataset
