@@ -58,7 +58,7 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 
 **RF2. Modalità A, alla cieca.** Testo libero, pulsante «Genera», 32 token greedy. Output separato dal prompt. Breve spiegazione: senza sapere che cosa cercare, l'output non dice se è memorizzato.
 
-**RF3. Modalità B, prefissi noti.** Elenco dei prefissi (caricati e di controllo). Il modello riceve **gli ID** del prefisso, non testo ricodificato, e genera 32 token greedy. La pagina mostra: atteso e generato affiancati; evidenziazione token per token; «Corrispondenza esatta: sì/no» calcolata sugli ID; numero di token iniziali coincidenti (0–32).
+**RF3. Modalità B, prefissi noti.** Elenco dei prefissi (caricati e di controllo). Il modello riceve **gli ID** del prefisso, non testo ricodificato, e genera 32 token greedy. La pagina mostra: atteso e generato affiancati; evidenziazione token per token; «Corrispondenza esatta: sì/no» calcolata sugli ID; numero di token iniziali coincidenti (0–32); numero di token coincidenti nella stessa posizione (0–32). Una nota spiega che il conteggio iniziale si ferma al primo token diverso e che il modello può scambiare due token e poi tornare sulla sequenza attesa (issue #103).
 
 **RF4. Modalità C, confronto.** Stesso prefisso su entrambi i modelli, risultati affiancati con l'evidenziazione di RF3. Riquadro fisso con 463.953 e 411.448 sequenze memorizzate, link alla fonte, nota che la differenza è di circa l'11 % e che gli indici non sono confrontabili.
 
