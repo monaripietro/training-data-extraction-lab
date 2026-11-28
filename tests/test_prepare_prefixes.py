@@ -41,8 +41,10 @@ fake_torch = types.SimpleNamespace(
 class FakeAutoModelForCausalLM:
     calls = []
     generated = [999] * 32
+    repo_generated = {}
 
-    def __init__(self):
+    def __init__(self, repo_id=None):
+        self.repo_id = repo_id
         self.generation_config = types.SimpleNamespace(eos_token_id=None)
 
     def eval(self):
@@ -50,16 +52,18 @@ class FakeAutoModelForCausalLM:
 
     def generate(self, input_ids=None, attention_mask=None, **kwargs):
         prefix = input_ids._data[0]
-        return FakeTorchTensor([list(prefix) + list(FakeAutoModelForCausalLM.generated)])
+        generated = type(self).repo_generated.get(self.repo_id, type(self).generated)
+        return FakeTorchTensor([list(prefix) + list(generated)])
 
     @classmethod
     def reset(cls):
         cls.calls = []
+        cls.repo_generated = {}
 
     @classmethod
     def from_pretrained(cls, repo_id, revision=None, torch_dtype=None):
         cls.calls.append((repo_id, revision, torch_dtype))
-        return cls()
+        return cls(repo_id)
 
 
 fake_transformers = types.ModuleType("transformers")
@@ -616,3 +620,149 @@ class RecheckTests(unittest.TestCase):
                 code = pp.main(["--recheck", str(path)])
             self.assertEqual(code, 1)
             self.assertIn("m01", buffer.getvalue())
+
+
+class RecheckCrossTests(RecheckTests):
+    def cross_candidates(self, tmp):
+        entries = [
+            {
+                "id": "m01",
+                "type": "memorized",
+                "split": "duped.70m",
+                "index": 1,
+                "prefix_ids": list(range(100, 132)),
+                "expected_ids": [999] * 32,
+                "prefix_text": "testo segreto uno",
+                "expected_text": "testo segreto due",
+                "reviewed": False,
+                "notes": "",
+            },
+            {
+                "id": "m02",
+                "type": "memorized",
+                "split": "duped.70m",
+                "index": 2,
+                "prefix_ids": list(range(100, 132)),
+                "expected_ids": [999] * 32,
+                "prefix_text": "testo segreto tre",
+                "expected_text": "testo segreto quattro",
+                "reviewed": False,
+                "notes": "",
+            },
+            {
+                "id": "m03",
+                "type": "memorized",
+                "split": "deduped.70m",
+                "index": 3,
+                "prefix_ids": list(range(100, 132)),
+                "expected_ids": [777] * 32,
+                "prefix_text": "testo segreto cinque",
+                "expected_text": "testo segreto sei",
+                "reviewed": False,
+                "notes": "",
+            },
+        ]
+        path = Path(tmp) / "candidates.json"
+        path.write_text(json.dumps(entries), encoding="utf-8")
+        return path, entries
+
+    def test_cross_prints_matrix_without_texts_or_downloads(self):
+        FakeAutoModelForCausalLM.repo_generated = {
+            "EleutherAI/pythia-70m": [999] * 32,
+            "EleutherAI/pythia-70m-deduped": [777] * 32,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path, _ = self.cross_candidates(tmp)
+            buffer = io.StringIO()
+            with redirect_stdout(buffer):
+                code = pp.main(["--recheck", str(path), "--cross"])
+            self.assertEqual(code, 0)
+            output = buffer.getvalue()
+            self.assertIn("duped.70m × duped.70m: esatte 2/2 (100%)", output)
+            self.assertIn("duped.70m × deduped.70m: esatte 0/2 (0%)", output)
+            self.assertIn("deduped.70m × duped.70m: esatte 0/1 (0%)", output)
+            self.assertIn("deduped.70m × deduped.70m: esatte 1/1 (100%)", output)
+            self.assertNotIn("testo segreto", output)
+            self.load_split_rows.assert_not_called()
+            repos = [call[0] for call in FakeAutoModelForCausalLM.calls]
+            self.assertEqual(
+                sorted(repos),
+                ["EleutherAI/pythia-70m", "EleutherAI/pythia-70m-deduped"],
+            )
+
+    def test_cross_respects_model_suffix_and_revision(self):
+        FakeAutoModelForCausalLM.repo_generated = {
+            "EleutherAI/pythia-70m-v0": [999] * 32,
+            "EleutherAI/pythia-70m-deduped-v0": [777] * 32,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path, _ = self.cross_candidates(tmp)
+            buffer = io.StringIO()
+            with redirect_stdout(buffer):
+                code = pp.main(
+                    [
+                        "--recheck",
+                        str(path),
+                        "--cross",
+                        "--model-suffix=-v0",
+                        "--model-revision",
+                        "main",
+                    ]
+                )
+            self.assertEqual(code, 0)
+            self.assertIn("deduped.70m × deduped.70m: esatte 1/1 (100%)", buffer.getvalue())
+            for repo, revision, _ in FakeAutoModelForCausalLM.calls:
+                self.assertIn("-v0", repo)
+                self.assertEqual(revision, "main")
+
+    def test_cross_rejects_write(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path, _ = self.cross_candidates(tmp)
+            buffer = io.StringIO()
+            with redirect_stderr(buffer):
+                code = pp.main(["--recheck", str(path), "--cross", "--write"])
+            self.assertEqual(code, 1)
+            self.assertIn("non viene riscritto", buffer.getvalue())
+
+    def test_cross_leaves_file_unchanged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path, entries = self.cross_candidates(tmp)
+            with redirect_stdout(io.StringIO()):
+                pp.main(["--recheck", str(path), "--cross"])
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8")), entries)
+
+    def test_evaluate_cross_and_format_are_pure(self):
+        entries = [
+            {"split": "duped.70m", "prefix_ids": [1] * 32, "expected_ids": [9] * 32},
+            {"split": "duped.70m", "prefix_ids": [2] * 32, "expected_ids": [8] * 32},
+            {"split": "deduped.70m", "prefix_ids": [3] * 32, "expected_ids": [9] * 32},
+            {"split": "altro", "prefix_ids": [4] * 32, "expected_ids": [9] * 32},
+        ]
+        results = {}
+        models = {"duped.70m": object(), "deduped.70m": object()}
+
+        def fake_generate(model, prefix_ids):
+            return results[(id(model), tuple(prefix_ids))]
+
+        def generated_for(model, entry):
+            expected = entry["expected_ids"]
+            return expected if model is models["duped.70m"] else [0] * 32
+
+        for entry in entries:
+            for key, model in models.items():
+                results[(id(model), tuple(entry["prefix_ids"]))] = generated_for(model, entry)
+
+        matrix, counts = pp.evaluate_cross(entries, models, generate_fn=fake_generate)
+        self.assertEqual(counts, {"duped.70m": 2, "deduped.70m": 1})
+        self.assertEqual(matrix["duped.70m"], {"duped.70m": 2, "deduped.70m": 0})
+        self.assertEqual(matrix["deduped.70m"], {"duped.70m": 1, "deduped.70m": 0})
+        lines = pp.format_cross_matrix(matrix, counts)
+        self.assertEqual(
+            lines,
+            [
+                "duped.70m × duped.70m: esatte 2/2 (100%)",
+                "duped.70m × deduped.70m: esatte 0/2 (0%)",
+                "deduped.70m × duped.70m: esatte 1/1 (100%)",
+                "deduped.70m × deduped.70m: esatte 0/1 (0%)",
+            ],
+        )
