@@ -619,6 +619,8 @@ def parse_args(argv):
 def main(argv=None):
     args = parse_args(argv)
     try:
+        if args.cross and not args.recheck:
+            raise PreparazioneError("--cross richiede --recheck")
         if args.recheck:
             run_recheck(args)
         elif args.finalize:

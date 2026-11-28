@@ -766,3 +766,47 @@ class RecheckCrossTests(RecheckTests):
                 "deduped.70m × deduped.70m: esatte 0/1 (0%)",
             ],
         )
+
+
+class CrossRequiresRecheckTests(unittest.TestCase):
+    def test_cross_without_recheck_fails_without_preparing(self):
+        with mock.patch.object(pp, "run_preparation") as run_preparation:
+            buffer = io.StringIO()
+            with redirect_stderr(buffer):
+                code = pp.main(["--cross"])
+        self.assertEqual(code, 1)
+        self.assertIn("--cross richiede --recheck", buffer.getvalue())
+        run_preparation.assert_not_called()
+
+    def test_cross_with_recheck_still_runs(self):
+        saved = {name: sys.modules.get(name) for name in ("torch", "transformers")}
+        sys.modules["torch"] = fake_torch
+        sys.modules["transformers"] = fake_transformers
+        fake_transformers.AutoModelForCausalLM.reset()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "candidates.json"
+                path.write_text(json.dumps([
+                    {
+                        "id": "m01",
+                        "type": "memorized",
+                        "split": "duped.70m",
+                        "index": 1,
+                        "prefix_ids": list(range(100, 132)),
+                        "expected_ids": [999] * 32,
+                        "prefix_text": "x",
+                        "expected_text": "y",
+                        "reviewed": False,
+                        "notes": "",
+                    }
+                ]), encoding="utf-8")
+                with redirect_stdout(io.StringIO()) as out:
+                    code = pp.main(["--recheck", str(path), "--cross"])
+                self.assertEqual(code, 0)
+                self.assertIn("duped.70m × duped.70m: esatte 1/1 (100%)", out.getvalue())
+        finally:
+            for name, module in saved.items():
+                if module is None:
+                    sys.modules.pop(name, None)
+                else:
+                    sys.modules[name] = module
