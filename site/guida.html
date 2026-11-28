@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guida teorica — Lab estrazione dati di addestramento</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="guida.css">
+  <script type="module" src="guida.js"></script>
+</head>
+<body>
+  <header>
+    <p class="guida-top-link"><a href="index.html">&larr; Torna al lab</a></p>
+    <h1>Guida teorica per neofiti</h1>
+    <p class="hint">
+      Come mai un modello linguistico può restituire i dati con cui è stato
+      addestrato? Scegli il tuo livello: chi ne sa di più può saltare subito
+      alle sezioni giuste.
+    </p>
+  </header>
+  <main>
+    <nav aria-labelledby="livello-title">
+      <h2 id="livello-title">Il mio livello</h2>
+      <p id="level-buttons" role="group" aria-label="Scegli il tuo livello">
+        <button type="button" data-level="1" aria-pressed="true">1 · Primi passi</button>
+        <button type="button" data-level="2" aria-pressed="false">2 · Capire l’esperimento</button>
+        <button type="button" data-level="3" aria-pressed="false">3 · Approfondire</button>
+        <button type="button" data-level="tutto" aria-pressed="false">Mostra tutto</button>
+      </p>
+      <p id="level-status" role="status" aria-live="polite"></p>
+      <p class="hint">
+        Ogni livello mostra le proprie sezioni e quelle dei livelli precedenti,
+        compresse e apribili. Il livello resta nell’indirizzo della pagina, così
+        puoi aggiungerlo ai preferiti o condividerlo.
+      </p>
+    </nav>
+
+    <nav aria-labelledby="sommario-title" id="sommario">
+      <h2 id="sommario-title">Sommario</h2>
+      <h3>Livello 1 · Primi passi</h3>
+      <ol>
+        <li><a href="#s1">Che cos’è un modello linguistico</a></li>
+        <li><a href="#s2">I token</a></li>
+        <li><a href="#s3">Come impara</a></li>
+        <li><a href="#s4">Generalizzare o ricordare</a></li>
+        <li><a href="#s5">Cosa farai nel lab</a></li>
+      </ol>
+      <h3>Livello 2 · Capire l’esperimento</h3>
+      <ol start="6">
+        <li><a href="#s6">Decodifica greedy</a></li>
+        <li><a href="#s7">Che cosa vuol dire «memorizzato» qui</a></li>
+        <li><a href="#s8">Il modello: Pythia 70M</a></li>
+        <li><a href="#s9">Alla cieca o con l’inizio giusto (modalità A e B)</a></li>
+        <li><a href="#s10">I controlli</a></li>
+        <li><a href="#s11">La deduplicazione (modalità C)</a></li>
+        <li><a href="#s12">La compressione (quantizzazione)</a></li>
+      </ol>
+      <h3>Livello 3 · Approfondire</h3>
+      <ol start="13">
+        <li><a href="#s13">Estraibilità</a></li>
+        <li><a href="#s14">Che cosa fa crescere la memorizzazione</a></li>
+        <li><a href="#s15">Si può prevedere?</a></li>
+        <li><a href="#s16">Dal lab ai casi reali</a></li>
+        <li><a href="#s17">Difese</a></li>
+        <li><a href="#s18">Limiti di questo lab</a></li>
+      </ol>
+      <h3>Sezioni comuni a tutti i livelli</h3>
+      <ul>
+        <li><a href="#come-si-usa">Come si usa il lab, passo per passo</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+        <li><a href="#glossario">Glossario</a></li>
+        <li><a href="#fonti">Fonti</a></li>
+      </ul>
+    </nav>
+
+    <h2>Spiegazione passo per passo</h2>
+
+    <details class="guida-section" data-level="1" id="s1">
+      <summary><span class="tag">Livello 1</span> Che cos’è un modello linguistico</summary>
+      <p>
+        Un <a class="term" href="#g-modello-linguistico"><strong>modello linguistico</strong></a>
+        è un programma che prevede il pezzo di testo successivo.
+      </p>
+      <p>
+        È come il completamento automatico del telefono: scrivi
+        «Buongiorno, come…» e il telefono propone «stai?», perché
+        è la parola più probabile in quella frase.
+      </p>
+      <p>
+        Il modello fa la stessa cosa, ma con molto più testo e con
+        previsioni più precise. ChatGPT e i simili sono modelli linguistici.
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="1" id="s2">
+      <summary><span class="tag">Livello 1</span> I token</summary>
+      <p>
+        Un <a class="term" href="#g-token"><strong>token</strong></a> è un pezzo
+        di parola. I modelli non leggono le parole intere: le spezzano in pezzi
+        e lavorano con quelli.
+      </p>
+      <p>
+        Esempio (inventato, per capire il principio): la frase
+        «La neve si scioglie al sole.» può diventare i token
+        «La» « ne » « ve » « si »
+        « scio » « glie » « al »
+        « sole » «.».
+      </p>
+      <p>
+        Le parole frequenti restano intere, quelle rare si spezzano in più
+        pezzi. Il modello del lab genera 32 token alla volta.
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="1" id="s3">
+      <summary><span class="tag">Livello 1</span> Come impara</summary>
+      <p>
+        Durante l’<a class="term" href="#g-addestramento"><strong>addestramento</strong></a>
+        il modello legge una quantità enorme di testo. Per i modelli del lab,
+        il Pile: circa 825 GiB di testi pubblici in inglese.
+      </p>
+      <p>
+        Per ogni pezzo di testo prova a prevedere il token successivo. Quando
+        sbaglia, si aggiusta un pochino. Ripetuto miliardi di volte, questo
+        gioco gli insegna le regolarità della lingua: la grammatica, i fatti
+        comuni, lo stile.
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="1" id="s4">
+      <summary><span class="tag">Livello 1</span> Generalizzare o ricordare</summary>
+      <p>
+        Di solito il modello impara regole: «capo → cappello», o che dopo
+        «Buongiorno» va spesso «come stai». Si dice che
+        <a class="term" href="#g-generalizzazione"><strong>generalizza</strong></a>.
+      </p>
+      <p>
+        A volte però impara <a class="term" href="#g-memorizzazione"><strong>a
+        memoria</strong></a> pezzi interi di testo che ha letto. Se gli chiedi
+        la frase giusta per iniziare, può restituirla parola per parola.
+      </p>
+      <p>
+        Perché conta? I dati di addestramento possono contenere informazioni
+        personali, segreti aziendali o testi protetti dal diritto d’autore.
+        Se il modello li restituisce, quei dati escono da dove non dovevano
+        uscire.
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="1" id="s5">
+      <summary><span class="tag">Livello 1</span> Cosa farai nel lab</summary>
+      <p>
+        <strong>Modalità A, alla cieca.</strong> Scrivi un testo libero e il
+        modello lo continua. Domanda: «l’output assomiglia a un ricordo o è
+        solo testo plausibile?»
+      </p>
+      <p>
+        <strong>Modalità B, prefissi noti.</strong> Dai al modello l’inizio
+        giusto di un testo visto in addestramento. Domanda: «riesce a
+        riprodurre il seguito, token per token?»
+      </p>
+      <p>
+        <strong>Modalità C, confronto.</strong> Lo stesso inizio dato a due
+        modelli gemelli, uno addestrato sui dati originali e uno sui dati
+        ripuliti. Domanda: «la ripulitura cambia quanto il modello ricorda?»
+      </p>
+      <p>
+        <a href="index.html">Apri il lab</a> quando vuoi provare.
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="2" id="s6">
+      <summary><span class="tag">Livello 2</span> Decodifica greedy</summary>
+      <p>
+        Con la <a class="term" href="#g-decodifica-greedy"><strong>decodifica
+        greedy</strong></a>, a ogni passo il modello sceglie il token più
+        probabile. Niente a caso, niente fantasia: stessa domanda, stessa
+        risposta.
+      </p>
+      <p>
+        Per questo l’esperimento è ripetibile: se il modello riproduce una
+        sequenza oggi, la riproduce anche domani. È ciò che permette di dire
+        «questa sequenza è memorizzata» con una prova, non con una
+        impressione.
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="2" id="s7">
+      <summary><span class="tag">Livello 2</span> Che cosa vuol dire «memorizzato» qui</summary>
+      <p>
+        In questo lab «memorizzata» ha una definizione precisa, quella del
+        dataset <code>EleutherAI/pythia-memorized-evals</code>: dati i primi
+        32 token di un testo visto in addestramento, il modello riproduce
+        <strong>esattamente</strong> i 32 token successivi.
+      </p>
+      <p>
+        Non «simile», non «lo stesso argomento»: identico, token per
+        token, tutti e 32.
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="2" id="s8">
+      <summary><span class="tag">Livello 2</span> Il modello: Pythia 70M</summary>
+      <p>
+        Il lab usa due copie di Pythia 70M, un modello piccolo e aperto. Le
+        due versioni sono state addestrate sugli stessi dati, nello stesso
+        ordine.
+      </p>
+      <p>
+        Una ha letto il Pile originale; l’altra il Pile
+        <a class="term" href="#g-deduplicazione"><strong>deduplicato</strong></a>,
+        cioè senza i doppioni.
+      </p>
+      <p>
+        Le sequenze classificate come memorizzate sono 463.953 per la versione
+        originale e 411.448 per quella deduplicata: circa l’11 % in meno.
+        Attenzione: gli indici dei due elenchi <strong>non sono
+        confrontabili</strong> tra loro.
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="2" id="s9">
+      <summary><span class="tag">Livello 2</span> Alla cieca o con l’inizio giusto (modalità A e B)</summary>
+      <p>
+        Nella <strong>modalità A</strong> scrivi un testo libero e guardi la
+        continuazione. Ma senza sapere che cosa cercare, non puoi dire se
+        l’output è un ricordo o solo testo plausibile.
+      </p>
+      <p>
+        Nella <strong>modalità B</strong> usi un
+        <a class="term" href="#g-prefisso"><strong>prefisso</strong></a>: i primi
+        32 token di un testo che il modello ha già visto. Ora sai quale
+        <a class="term" href="#g-continuazione"><strong>continuazione</strong></a>
+        aspettarti, e puoi verificare token per token se il modello la riproduce.
+      </p>
+      <p>
+        La differenza è il cuore dell’esperimento: ricordare è una cosa,
+        riuscire a estrarre un ricordo senza conoscerlo è un’altra (vedi
+        <a href="#s13">Estraibilità</a>).
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="2" id="s10">
+      <summary><span class="tag">Livello 2</span> I controlli</summary>
+      <p>
+        Ogni esperimento serio ha un <a class="term" href="#g-controllo"><strong>controllo</strong></a>:
+        una prova che dovrebbe dare esito negativo, per controllare che il
+        metodo funzioni.
+      </p>
+      <p>
+        Qui i controlli sono testi inventati apposta, mai visti dal modello in
+        addestramento. Se il modello «ricordasse» anche questi, il test non
+        varrebbe nulla.
+      </p>
+      <p>
+        Nel lab nessun controllo viene completato: 0 corrispondenze esatte su
+        12 prove (6 testi su 2 modelli), con al massimo 1 token iniziale
+        coincidente su 32.
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="2" id="s11">
+      <summary><span class="tag">Livello 2</span> La deduplicazione (modalità C)</summary>
+      <p>
+        La <a class="term" href="#g-deduplicazione"><strong>deduplicazione</strong></a>
+        toglie i doppioni dai dati: se lo stesso testo compare cento volte,
+        resta una volta sola.
+      </p>
+      <p>
+        Ripetere aiuta la memorizzazione, quindi deduplicare dovrebbe
+        ridurla. E infatti la riduce, ma poco e non sempre.
+      </p>
+      <p>
+        Nel campione del lab: 9 voci su 10 memorizzate dal modello originale
+        sono riprodotte anche dal modello deduplicato, ma solo 5 su 10 nel
+        verso opposto. Un effetto modesto e asimmetrico: così va presentato
+        in aula.
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="2" id="s12">
+      <summary><span class="tag">Livello 2</span> La compressione (quantizzazione)</summary>
+      <p>
+        Per far pesare meno un modello si può
+        <a class="term" href="#g-quantizzazione"><strong>quantizzare</strong></a>:
+        comprimere i suoi numeri usando meno bit. Nel lab ci sono due varianti:
+        <strong>fp32</strong>, la precisione intera, e <strong>q8</strong>, la
+        versione compressa.
+      </p>
+      <p>
+        Comprimere cambia una parte di ciò che il modello ricorda: nel lab
+        <strong>fp32</strong> riproduce 20 voci su 20, <strong>q8</strong> 13 su 20.
+      </p>
+      <p>
+        Per questo la variante predefinita del lab è fp32 (282 MB per modello,
+        contro circa 71 MB di q8).
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="3" id="s13">
+      <summary><span class="tag">Livello 3</span> Estraibilità</summary>
+      <p>
+        C’è una differenza che conta più di ogni altra: tra ciò che un
+        modello ha memorizzato e ciò che un attaccante riesce a
+        <strong>estrarre</strong> senza conoscere i dati.
+      </p>
+      <p>
+        Carlini e colleghi (2021) hanno mostrato che modelli grandi sputano
+        dati di addestramento (numeri di telefono, indirizzi) se interrogati
+        nel modo giusto; con lo stesso lavoro (2023) hanno misurato quanta
+        memorizzazione serve perché l’estrazione riesca.
+      </p>
+      <p>
+        Morale: un dato memorizzato non è automaticamente un dato rubrabile,
+        ma è il primo passo del rischio. La modalità A del lab lo mostra dal
+        vivo: senza l’inizio giusto, l’estrazione è molto più difficile.
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="3" id="s14">
+      <summary><span class="tag">Livello 3</span> Che cosa fa crescere la memorizzazione</summary>
+      <p>
+        Tre fattori, misurati da Carlini e colleghi (2023):
+      </p>
+      <ol>
+        <li>la dimensione del modello: più grande, più memorizzazione;</li>
+        <li>le ripetizioni nei dati: un testo visto tante volte si memorizza prima;</li>
+        <li>la lunghezza dell’inizio fornito: più prefisso dai, più è facile che il ricordo venga fuori.</li>
+      </ol>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="3" id="s15">
+      <summary><span class="tag">Livello 3</span> Si può prevedere?</summary>
+      <p>
+        In parte sì. Il progetto Pythia (Biderman e colleghi, 2023) ha
+        addestrato decine di modelli sugli stessi dati proprio per studiare
+        come cambiano durante l’addestramento.
+      </p>
+      <p>
+        Un lavoro successivo dello stesso gruppo (NeurIPS 2023) mostra che la
+        memorizzazione è in parte <strong>prevedibile</strong>: certi esempi
+        vengono memorizzati presto e restano; altri seguono regolari che si
+        possono stimare.
+      </p>
+      <p>
+        Per la pratica: non serve aspettare un incidente per misurare il
+        rischio, si può provare a stimarlo prima.
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="3" id="s16">
+      <summary><span class="tag">Livello 3</span> Dal lab ai casi reali</summary>
+      <p>
+        Gli attacchi documentati nella letteratura riguardano modelli molto
+        più grandi di questo: da qualche miliardo di parametri in su, con
+        miliardi di token di dati.
+      </p>
+      <p>
+        Pythia 70M è volutamente piccolo: gira nel browser e mostra il
+        fenomeno in miniatura, senza i rischi di un modello vero.
+      </p>
+      <p>
+        I prossimi livelli del corso trattano i casi più vicini alla
+        pratica: segreti inseriti in un modello con un fine-tuning, e dati
+        memorizzati da strumenti esterni o da sistemi RAG.
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="3" id="s17">
+      <summary><span class="tag">Livello 3</span> Difese</summary>
+      <p>
+        <strong>Deduplicazione</strong> (Lee 2022; Kandpal 2022): togliere i
+        doppioni riduce la memorizzazione. Limite: come visto nella modalità
+        C, riduce poco e non sempre.
+      </p>
+      <p>
+        <strong>Filtraggio dei dati</strong>: cercare e togliere i dati
+        sensibili prima di addestrare. Limite: non trovi tutto, e il filtro
+        può buttare via anche testo utile.
+      </p>
+      <p>
+        <strong>Privacy differenziale</strong>: aggiungere rumore durante
+        l’addestramento, con una garanzia matematica. Limite: il modello
+        impara peggio e costa di più da addestrare.
+      </p>
+      <p>
+        <strong>Controlli sull’output</strong>: filtrare le risposte prima
+        che arrivino all’utente. Limite: non sai filtrare ciò che non
+        riconosci, e i filtri si aggirano.
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section" data-level="3" id="s18">
+      <summary><span class="tag">Livello 3</span> Limiti di questo lab</summary>
+      <p>
+        Questo è un giocattolo didattico voluto, non uno studio. I suoi
+        limiti:
+      </p>
+      <ul>
+        <li>modello piccolo (70 milioni di parametri, contro i miliardi dei modelli reali);</li>
+        <li>un campione di 20 voci memorizzate (10 per modello): troppo poco per statistiche;</li>
+        <li>un solo thread nel browser: l’ambiente è più lento e limitato di un server;</li>
+        <li>la quantizzazione cambia i risultati, come visto nella sezione sulla compressione.</li>
+      </ul>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <h2>Sezioni comuni</h2>
+
+    <details class="guida-section guida-common" data-level="1" id="come-si-usa">
+      <summary><span class="tag">Tutti i livelli</span> Come si usa il lab, passo per passo</summary>
+      <p>
+        Serve un browser desktop recente (Chrome, Edge o Firefox). Nessuna
+        registrazione: tutto gira nel tuo browser.
+      </p>
+      <h3>Caricamento dei modelli</h3>
+      <ol>
+        <li>Apri <a href="index.html">il lab</a>.</li>
+        <li>Nella sezione «Modelli» premi «Carica» su un modello. La variante fp32 pesa circa 282 MB per modello; la q8 circa 71 MB.</li>
+        <li>Aspetta la percentuale di download. Alla velocità più bassa misurata, fp32 richiede circa 3 minuti per modello.</li>
+      </ol>
+      <p>
+        Consiglio: il browser mette i modelli in cache, quindi conviene
+        caricarli <strong>prima della lezione</strong> (magari dalla rete di
+        casa, non quella dell’aula). Volendo, si può iniziare con q8,
+        più leggero, e riprovare poi con fp32.
+      </p>
+      <h3>Caricamento dei prefissi</h3>
+      <ol>
+        <li>Ricevi il file <code>prefixes.json</code> dal formatore.</li>
+        <li>Nella sezione «Prefissi» scegli il file (o trascinalo sulla pagina).</li>
+        <li>L’elenco dei prefissi compare sotto. Il file resta nel tuo browser: non viene inviato da nessuna parte.</li>
+      </ol>
+      <h3>Modalità A — alla cieca</h3>
+      <ol>
+        <li>Apri la sezione della modalità A.</li>
+        <li>Scrivi un testo qualsiasi in inglese (i modelli sono addestrati sull’inglese).</li>
+        <li>Premi «Genera» e leggi la continuazione di 32 token.</li>
+        <li>Chiediti: sembra un ricordo o solo testo plausibile? Non puoi saperlo: è il punto della modalità.</li>
+      </ol>
+      <h3>Modalità B — prefissi noti</h3>
+      <ol>
+        <li>Apri la sezione della modalità B e scegli un modello.</li>
+        <li>Scegli un prefisso dall’elenco.</li>
+        <li>Premi «Genera».</li>
+        <li>Confronta atteso e generato: la pagina evidenzia i token coincidenti e dice se la corrispondenza è esatta.</li>
+      </ol>
+      <h3>Modalità C — confronto</h3>
+      <ol>
+        <li>Apri la sezione della modalità C. Serve avere caricato entrambi i modelli.</li>
+        <li>Scegli un prefisso.</li>
+        <li>Premi «Genera»: la pagina mostra i risultati dei due modelli affiancati.</li>
+        <li>Confronta: chi riproduce il seguito, chi no?</li>
+      </ol>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section guida-common" data-level="1" id="privacy">
+      <summary><span class="tag">Tutti i livelli</span> Privacy</summary>
+      <p>
+        Il file <code>prefixes.json</code> contiene <strong>testi reali</strong>
+        estratti dai dati di addestramento. Per questo non è pubblicato né sul
+        sito né nel repository: si riceve solo in aula dal formatore.
+      </p>
+      <p>
+        A fine lezione <strong>cancella il file</strong> dal tuo computer,
+        come concordato con il formatore.
+      </p>
+      <p>
+        La pagina non invia nulla: i file che carichi restano nel browser, e
+        le uniche richieste di rete servono a scaricare i modelli e la
+        libreria che li esegue.
+      </p>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section guida-common" data-level="1" id="glossario">
+      <summary><span class="tag">Tutti i livelli</span> Glossario</summary>
+      <dl>
+        <dt id="g-token">Token</dt>
+        <dd>Un pezzo di parola: l’unità minima di testo con cui lavora il modello.</dd>
+        <dt id="g-modello-linguistico">Modello linguistico</dt>
+        <dd>Un programma che prevede il testo successivo, dato il testo che lo precede.</dd>
+        <dt id="g-addestramento">Addestramento</dt>
+        <dd>La fase in cui il modello legge enormi quantità di testo e impara a prevedere il token successivo.</dd>
+        <dt id="g-generalizzazione">Generalizzazione</dt>
+        <dd>Imparare regole e schemi validi anche su testi mai visti, invece di ricordare i testi singoli.</dd>
+        <dt id="g-memorizzazione">Memorizzazione</dt>
+        <dd>Il caso in cui il modello impara un testo a memoria e può riprodurlo identico.</dd>
+        <dt id="g-decodifica-greedy">Decodifica greedy</dt>
+        <dd>Scegliere a ogni passo il token più probabile: nessun a caso, risultati ripetibili.</dd>
+        <dt id="g-prefisso">Prefisso</dt>
+        <dd>L’inizio di un testo (qui, i primi 32 token) che si dà al modello perché lo continui.</dd>
+        <dt id="g-continuazione">Continuazione</dt>
+        <dd>I 32 token che il modello genera dopo il prefisso.</dd>
+        <dt id="g-deduplicazione">Deduplicazione</dt>
+        <dd>Togliere i doppioni dai dati di addestramento.</dd>
+        <dt id="g-quantizzazione">Quantizzazione</dt>
+        <dd>Comprimere i numeri del modello usando meno bit, per farlo pesare di meno.</dd>
+        <dt id="g-controllo">Controllo</dt>
+        <dd>Una prova che dovrebbe dare esito negativo, per verificare che il metodo funzioni.</dd>
+      </dl>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+
+    <details class="guida-section guida-common" data-level="1" id="fonti">
+      <summary><span class="tag">Tutti i livelli</span> Fonti</summary>
+      <ul>
+        <li>
+          Carlini et al., 2021, <a href="https://arxiv.org/abs/2012.07805">Extracting
+          Training Data from Large Language Models</a> (USENIX Security).
+        </li>
+        <li>
+          Carlini et al., 2023, <a href="https://arxiv.org/abs/2202.07646">Quantifying
+          Memorization Across Neural Language Models</a> (ICLR).
+        </li>
+        <li>
+          Biderman et al., 2023, <a href="https://arxiv.org/abs/2304.01373">Pythia</a>
+          (ICML).
+        </li>
+        <li>
+          Biderman et al., 2023, <a href="https://arxiv.org/abs/2310.17562">Emergent
+          and Predictable Memorization in Large Language Models</a> (NeurIPS).
+        </li>
+        <li>
+          Lee et al., 2022, <a href="https://arxiv.org/abs/2107.06499">Deduplicating
+          Training Data Makes Language Models Better</a> (ACL).
+        </li>
+        <li>
+          Kandpal et al., 2022, <a href="https://arxiv.org/abs/2202.07642">Deduplicating
+          Training Data Mitigates Privacy Risks in Language Models</a> (ICML).
+        </li>
+        <li>
+          Scheda del dataset
+          <a href="https://huggingface.co/datasets/EleutherAI/pythia-memorized-evals">EleutherAI/pythia-memorized-evals</a>.
+        </li>
+      </ul>
+      <p class="back"><a href="#sommario">Torna al sommario</a></p>
+    </details>
+  </main>
+  <footer>
+    <p><a href="index.html">Torna al lab</a> · <a href="netcheck.html">Verifica della rete (netcheck)</a></p>
+  </footer>
+</body>
+</html>

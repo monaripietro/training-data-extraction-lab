@@ -1,0 +1,103 @@
+/* Stili aggiuntivi della guida. Riusa le variabili e la base di style.css. */
+
+#level-buttons button {
+  margin-right: 0.5rem;
+}
+
+#level-buttons button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.guida-section {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  margin-top: 1rem;
+  background: var(--surface);
+}
+
+.guida-section > summary {
+  cursor: pointer;
+  font-weight: bold;
+  padding: 0.25rem 0;
+}
+
+.guida-section > summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.guida-section[hidden] {
+  display: none;
+}
+
+.tag {
+  display: inline-block;
+  font-weight: normal;
+  font-size: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  padding: 0 0.4rem;
+  margin-right: 0.5rem;
+  background: var(--background);
+}
+
+.guida-section h3 {
+  margin-top: 1.5rem;
+  font-size: 1rem;
+}
+
+.guida-section dl dt {
+  font-weight: bold;
+  margin-top: 0.75rem;
+}
+
+.guida-section dl dd {
+  margin: 0.15rem 0 0 0;
+}
+
+a.term {
+  color: var(--accent);
+}
+
+.back {
+  margin-bottom: 0;
+}
+
+.guida-top-link {
+  margin-bottom: 0.5rem;
+}
+
+#sommario h3 {
+  margin-top: 1rem;
+  font-size: 1rem;
+}
+
+#sommario ol,
+#sommario ul {
+  margin: 0.25rem 0 0.5rem 1.5rem;
+  padding: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: light dark;
+    --text: #f0f0f0;
+    --muted: #c4c4c4;
+    --background: #121212;
+    --surface: #1e1e1e;
+    --accent: #8ec7ff;
+    --border: #9a9a9a;
+  }
+
+  #level-buttons button[aria-pressed='true'] {
+    color: #121212;
+  }
+
+  .tag {
+    background: var(--surface);
+  }
+}
