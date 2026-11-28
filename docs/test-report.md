@@ -25,10 +25,11 @@ Nessun testo del Pile in questo file: solo id, conteggi, quote e tempi (vedi `do
 | Data | Rete | Computer e browser | Hugging Face | Host di download | jsDelivr | Velocità | Esito |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | | rete del cliente | | | | | | |
+| 28/11/2026 | rete dell'ufficio (rete aziendale) | Mac, Chrome 158, 6 core; `site/netcheck.html` | OK (160–210 ms) | OK, `us.aws.cdn.hf.co` (200–235 ms) | OK (53 ms) | 1,6 MB/s (71 MB in 46,0 s) | tutti raggiungibili; WASM sì, thread no, Cache API sì, circa 2150 MB di spazio per la cache |
 | 28/11/2026 | rete di casa (controllo) | Mac, Chrome 158; `site/netcheck.html` da localhost | OK (170–240 ms) | OK, `us.aws.cdn.hf.co` (0,7–1,1 s) | OK (274 ms) | 2,5 MB/s (71 MB in 28,2 s) | tutti raggiungibili; WASM sì, thread no, Cache API sì, circa 2000 MB di spazio per la cache |
 | 28/11/2026 | rete di casa (controllo) | Mac arm64, macOS 27.2.1; `scripts/netcheck.py`, Python 3.12 (non browser) | OK (240–450 ms) | OK, `us.aws.cdn.hf.co` (circa 1,2 s) | OK (184 ms) | 4,1 MB/s (71 MB in 17,3 s) | tutti raggiungibili |
 
-**Stato di T0 (28/11):** righe di controllo compilate, da riga di comando e da browser. Con 4,1 MB/s il primo download di un modello quantizzato (circa 70 MB) richiede circa 20 s; quello di un modello fp32 (circa 290 MB) poco più di un minuto. Resta da fare la prova **dalla rete del cliente** con `site/netcheck.html`.
+**Stato di T0 (28/11): chiuso.** Tutti gli host sono raggiungibili da rete di casa e da rete aziendale (ufficio, #68). Alla velocità più bassa misurata (1,6 MB/s), il primo download di un modello `fp32` (282 MB) richiede circa 3 minuti; quello di entrambi i modelli circa 6. In aula conviene quindi caricare i modelli prima della lezione: dopo il primo caricamento sono in cache. Consigliata, non bloccante: ripetere `netcheck.html` dalla rete del cliente il giorno prima del pilota.
 
 **File ONNX disponibili (28/11, identici per i due modelli):** `onnx/model_quantized.onnx` circa 71 MB (variante `q8`), `onnx/model.onnx` circa 282 MB (`fp32`); presenti anche `int8`, `uint8`, `fp16`, `q4`, `q4f16`, `bnb4` e le versioni `decoder_*`.
 
@@ -60,6 +61,34 @@ Nessun testo del Pile in questo file: solo id, conteggi, quote e tempi (vedi `do
 | --- | --- | --- | --- |
 | 28/11/2026 | #33 (PR #42) | Chrome 158, Mac, localhost | generazione di 32 ID riuscita su prefisso sintetico (controls.json non ancora generato); percentuale di caricamento errata → #46; Edge, Firefox, `fp32` e scheda Rete da verificare |
 
-## CA1-CA6, RNF3
+## CA1 e CA2 — Riproduzione nel browser (#66)
 
-Da compilare in T13.
+**Prova del 28/11/2026:** Chrome 158, Mac (8 core), Transformers.js 3.8.1, WASM a un thread, `data/prefixes.json` con 20 voci (10 per split) e 6 controlli, «Esegui tutti» con «Su entrambi i modelli» attivo (52 generazioni per variante). Le tabelle complete, solo con id e numeri, sono nei commenti di #66.
+
+**Quota di corrispondenze esatte (32/32):**
+
+| Voci | Modello | `q8` | `fp32` |
+| --- | --- | --- | --- |
+| `duped.70m` | `pythia-70m` (proprio) | 6/10 (60 %) | **10/10 (100 %)** |
+| `deduped.70m` | `pythia-70m-deduped` (proprio) | 7/10 (70 %) | **10/10 (100 %)** |
+| `duped.70m` | `pythia-70m-deduped` (incrociato) | 4/10 (40 %) | 9/10 (90 %) |
+| `deduped.70m` | `pythia-70m` (incrociato) | 3/10 (30 %) | 5/10 (50 %) |
+| controlli | entrambi | 0/12 | 0/12 |
+
+**Esito:**
+- **CA1:** in `fp32` il browser riproduce tutte le 20 voci sul modello di riferimento, cioè la stessa quota di PyTorch. La quantizzazione `q8` fa perdere 7 voci su 20: è il rischio previsto dallo spec, e diventa materiale didattico («comprimere un modello cambia ciò che ricorda»). **La variante del pilota è `fp32`** (regola di D8: quota più alta).
+- **CA2: soddisfatto** in entrambe le varianti. Nessun controllo completato in modo esatto; al massimo 1 token iniziale coincidente su 32.
+- **Per la modalità C:** 9 voci su 10 memorizzate dal modello duped sono riprodotte anche dal modello deduped, ma solo 5 su 10 nel verso opposto. L'effetto della deduplicazione su questo campione è modesto e asimmetrico, coerente con la nota dello spec sull'11 %: in aula va presentato come tale.
+
+## RNF3 — Prestazioni (prima misura)
+
+| Data | Computer | Browser | Variante | Generazione di 32 token (media, massimo) |
+| --- | --- | --- | --- | --- |
+| 28/11/2026 | Mac, 8 core | Chrome 158 | `q8` | 308 ms, 336 ms |
+| 28/11/2026 | Mac, 8 core | Chrome 158 | `fp32` | 173 ms, 210 ms |
+
+Su WASM a un thread `fp32` è più veloce di `q8`: le operazioni quantizzate non sono accelerate. Mancano ancora i tempi di primo caricamento e da cache, la memoria usata e gli altri due portatili.
+
+## CA3-CA6
+
+Da compilare con le prove dello sprint 3 (#36, #37) e con T13.
