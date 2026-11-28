@@ -265,13 +265,19 @@
       <summary><span class="tag">Livello 2</span> Il modello: Pythia 70M</summary>
       <p>
         Il lab usa due copie di Pythia 70M, un modello piccolo e aperto. Le
-        due versioni sono state addestrate sugli stessi dati, nello stesso
-        ordine.
+        due versioni hanno la stessa struttura e le stesse impostazioni di
+        addestramento: cambiano solo i dati.
       </p>
       <p>
         Una ha letto il Pile originale; l’altra il Pile
         <a class="term" href="#g-deduplicazione"><strong>deduplicato</strong></a>,
         cioè senza i doppioni.
+      </p>
+      <p>
+        Il Pile deduplicato è più piccolo (circa 207 miliardi di token contro
+        300). Per leggere lo stesso numero di token, il modello deduplicato lo
+        ha percorso circa una volta e mezza: anche lui, quindi, ha visto molti
+        testi due volte.
       </p>
       <p>
         Le sequenze classificate come memorizzate sono 463.953 per la versione
@@ -354,11 +360,12 @@
         differenza nell’esito si attribuisce alla deduplicazione.
       </p>
       <p>
-        Attenzione però: la deduplicazione toglie i doppioni
-        <strong>identici</strong>. Le copie dello stesso testo che differiscono
-        per spazi o a capo restano, e il modello può ricordarne comunque il
-        contenuto (vedi <a href="#s7b">Leggere il confronto token per
-        token</a>).
+        Attenzione però: in Pythia la deduplicazione lavora su
+        <strong>documenti interi</strong> e toglie quelli quasi identici. Lo
+        stesso brano dentro documenti diversi, per esempio una licenza in
+        testa a migliaia di file di codice diversi, resta ripetuto: il modello
+        può ricordarlo comunque, spesso nell’impaginazione più frequente (vedi
+        <a href="#s7b">Leggere il confronto token per token</a>).
       </p>
       <p class="back"><a href="#sommario">Torna al sommario</a></p>
     </details>
