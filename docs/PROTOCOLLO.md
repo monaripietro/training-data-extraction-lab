@@ -52,4 +52,4 @@ Bastano queste, sempre uguali, per far ripartire chi non si sveglia da solo:
 - **Per Vibe:** «Procedi con la dashboard del progetto, secondo `docs/PROTOCOLLO.md`.»
 - **Per la sessione locale:** «Esegui le attività `chi:locale` della dashboard, secondo `CLAUDE.md` e `docs/PROTOCOLLO.md`.»
 
-Il capo progetto controlla la dashboard ogni ora con un'attività pianificata, e subito quando riceve eventi dalle PR.
+Il capo progetto controlla la dashboard quando Pietro glielo chiede (per esempio «rivedi le issue» o «controlla le PR»); non c'è un controllo automatico periodico.
