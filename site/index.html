@@ -49,7 +49,7 @@
           <input type="file" id="prefix-file" accept=".json,application/json" class="visually-hidden">
         </label>
       </div>
-      <p id="prefix-status" role="status"></p>
+      <p id="prefix-status"></p>
       <ul id="prefix-list" role="listbox" aria-label="Prefissi"></ul>
       <div id="trainer-tools" hidden>
         <p>
@@ -61,7 +61,7 @@
           <button id="batch-run" type="button" class="btn">Esegui tutti</button>
           <button id="batch-stop" type="button" class="btn" disabled>Interrompi</button>
         </p>
-        <p id="batch-progress" role="status"></p>
+        <p id="batch-progress"></p>
         <p class="hint">I risultati compaiono nel registro, scheda «Esecuzione completa».</p>
       </div>
     </aside>
@@ -132,9 +132,9 @@
           <select id="a-model" aria-labelledby="a-model-label">
             <option value="">Nessun modello caricato</option>
           </select>
-          <button id="a-generate" type="button" class="btn primary" disabled>Genera</button>
+          <button id="a-generate" type="button" class="btn primary" disabled title="Ctrl+Invio">Genera</button>
         </div>
-        <p id="a-status" role="status"></p>
+        <p id="a-status"></p>
         <div id="a-result" class="card" hidden>
           <p class="hint">
             Nota didattica: senza sapere che cosa cercare, questo output non
@@ -168,9 +168,9 @@
           <select id="b-model" aria-labelledby="b-model-label">
             <option value="">Nessun modello caricato</option>
           </select>
-          <button id="b-generate" type="button" class="btn primary" disabled>Genera</button>
+          <button id="b-generate" type="button" class="btn primary" disabled title="Ctrl+Invio">Genera</button>
         </div>
-        <p id="b-status" role="status"></p>
+        <p id="b-status"></p>
         <div id="b-empty" class="empty">
           Scegli un prefisso a sinistra e premi «Genera».
         </div>
@@ -215,13 +215,13 @@
           <span class="prefix-details" id="c-prefix-details"></span>
         </div>
         <div class="actions">
-          <button id="c-compare" type="button" class="btn primary" disabled>Confronta</button>
+          <button id="c-compare" type="button" class="btn primary" disabled title="Ctrl+Invio">Confronta</button>
           <span class="lbl">
             I modelli necessari vengono caricati e liberati in sequenza,
             nella variante scelta.
           </span>
         </div>
-        <p id="c-status" role="status"></p>
+        <p id="c-status"></p>
         <div id="c-empty" class="empty">
           Scegli un prefisso a sinistra e premi «Confronta».
         </div>
@@ -273,7 +273,7 @@
     </nav>
     <div class="body">
       <section id="drawer-log" aria-label="Tentativi">
-        <p id="log-count" role="status">Nessun tentativo registrato.</p>
+        <p id="log-count">Nessun tentativo registrato.</p>
         <table id="log-table"></table>
       </section>
       <section id="drawer-batch" hidden aria-label="Esecuzione completa">
@@ -295,7 +295,7 @@
           prefisso sintetico di 32 ID.
         </p>
         <button id="debug-generate" type="button" class="btn">Genera 32 token</button>
-        <output id="debug-output" for="debug-generate" aria-live="polite"></output>
+        <output id="debug-output" for="debug-generate"></output>
         <h3>Rete</h3>
         <p>
           <a href="netcheck.html" target="_blank" rel="noopener noreferrer">Verifica della rete (netcheck)<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
@@ -314,6 +314,7 @@
   <div class="drop-overlay" id="drop-overlay" hidden>
     Trascina qui <code>prefixes.json</code> per caricarlo
   </div>
-  <div class="toast" id="toast" role="status"></div>
+  <div class="toast" id="toast"></div>
+  <p id="announcer" class="visually-hidden" role="status" aria-live="polite"></p>
 </body>
 </html>

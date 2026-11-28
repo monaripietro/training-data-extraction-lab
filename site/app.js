@@ -56,6 +56,7 @@ function setVariant(variant) {
     }
   }
   showToast(`Variante ${variant}`);
+  announce(`Variante ${variant}`);
 }
 
 const CHIP_TITLES = {
@@ -150,8 +151,19 @@ async function loadAll() {
   }
 }
 
+function announce(text) {
+  if (text) {
+    document.getElementById('announcer').textContent = text;
+  }
+}
+
+function reducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 function setModeBStatus(text) {
   document.getElementById('b-status').textContent = text;
+  announce(text);
 }
 
 function populateModelSelect(selectId) {
@@ -206,18 +218,33 @@ function continuationTexts(instance, prefixIds, continuationIds) {
   return decodePerToken([...prefixIds, ...continuationIds], decode).slice(prefixIds.length);
 }
 
-function metricBox(label, value, variant, swatch) {
+function metricBox(label, value, variant, swatch, countFrom = null) {
   const key = ui.el('div', { class: 'k' });
   if (swatch !== null) {
     key.append(ui.el('span', { class: `swatch ${swatch}` }));
   }
   key.append(label);
-  return ui.el(
-    'div',
-    { class: `metric ${variant}` },
-    key,
-    ui.el('div', { class: 'v', text: value })
-  );
+  const v = ui.el('div', { class: 'v', text: value });
+  if (countFrom !== null) {
+    animateMetric(v, countFrom, value);
+  }
+  return ui.el('div', { class: `metric ${variant}` }, key, v);
+}
+
+function animateMetric(valueEl, count, suffix) {
+  if (reducedMotion()) {
+    valueEl.textContent = `${count}${suffix}`;
+    return;
+  }
+  const started = performance.now();
+  function frame(now) {
+    const progress = Math.min(1, (now - started) / 400);
+    valueEl.textContent = `${Math.round(count * progress)}${suffix}`;
+    if (progress < 1) {
+      window.requestAnimationFrame(frame);
+    }
+  }
+  window.requestAnimationFrame(frame);
 }
 
 function renderMetrics(container, { exact, common, positional }, compact) {
@@ -227,8 +254,8 @@ function renderMetrics(container, { exact, common, positional }, compact) {
     : ['Corrispondenza esatta', 'Token iniziali uguali', 'Uguali nella stessa posizione'];
   container.append(
     metricBox(labels[0], exact ? '✓ sì' : '✗ no', exact ? 'yes' : 'no', null),
-    metricBox(labels[1], `${common}/32`, 'run', 'run'),
-    metricBox(labels[2], `${positional}/32`, 'same', 'same')
+    metricBox(labels[1], `${common}/32`, 'run', 'run', common),
+    metricBox(labels[2], `${positional}/32`, 'same', 'same', positional)
   );
 }
 
@@ -294,6 +321,7 @@ function renderModeBResult(entry, generatedIds, instance) {
 }
 
 async function generateModeB() {
+  setBusyButton('b-generate', true, 'Genero…');
   if (selectedPrefix === null) {
     setModeBStatus('Scegli prima un prefisso dall\u2019elenco.');
     return;
@@ -324,6 +352,7 @@ async function generateModeB() {
   } catch (error) {
     setModeBStatus(`Generazione non riuscita: ${error.message}`);
   }
+  setBusyButton('b-generate', false);
   updateGenerateButton();
 }
 
@@ -339,6 +368,7 @@ function firstLoaded() {
 
 function setPrefixStatus(text) {
   document.getElementById('prefix-status').textContent = text;
+  announce(text);
 }
 
 let toastTimer = null;
@@ -408,6 +438,7 @@ function setTrainerToolsVisibility() {
 
 function setAdvancedMode(active) {
   advancedMode = active;
+  announce(active ? 'Modalità avanzata attiva' : 'Modalità avanzata disattivata');
   setTrainerToolsVisibility();
   renderPrefixList();
   updatePrefixBoxes();
@@ -636,10 +667,27 @@ let modeACompareBusy = false;
 
 function setModeAStatus(text) {
   document.getElementById('a-status').textContent = text;
+  announce(text);
+}
+
+function setBusyButton(id, busy, busyText) {
+  const button = document.getElementById(id);
+  if (busy) {
+    button.dataset.label = button.textContent;
+    button.textContent = busyText;
+    button.setAttribute('aria-busy', 'true');
+    button.classList.add('is-busy');
+    button.disabled = true;
+  } else {
+    button.textContent = button.dataset.label ?? button.textContent;
+    button.removeAttribute('aria-busy');
+    button.classList.remove('is-busy');
+  }
 }
 
 function setModeCStatus(text) {
   document.getElementById('c-status').textContent = text;
+  announce(text);
 }
 
 function updateModeAButton() {
@@ -673,8 +721,7 @@ function updateModeControls() {
   updateCompareButton();
 }
 
-function setView(view, updateHash = true) {
-  const target = views.VIEWS.includes(view) ? view : views.initialView(loaded.size > 0);
+function applyViewDom(target) {
   document.getElementById('app').dataset.view = target;
   for (const tab of document.querySelectorAll('.view-tab')) {
     const active = tab.dataset.view === target;
@@ -688,6 +735,22 @@ function setView(view, updateHash = true) {
   for (const name of views.VIEWS) {
     document.getElementById(`view-${name}`).hidden = name !== target;
   }
+}
+
+function setView(view, updateHash = true) {
+  const target = views.VIEWS.includes(view) ? view : views.initialView(loaded.size > 0);
+  const section = document.getElementById(`view-${target}`);
+  if (document.startViewTransition && !reducedMotion()) {
+    document.startViewTransition(() => applyViewDom(target));
+  } else {
+    applyViewDom(target);
+    if (!reducedMotion() && section) {
+      section.classList.remove('enter');
+      void section.offsetWidth;
+      section.classList.add('enter');
+      section.addEventListener('animationend', () => section.classList.remove('enter'), { once: true });
+    }
+  }
   if (updateHash) {
     const hash = views.hashForView(target);
     if (hash !== null && window.location.hash !== hash) {
@@ -697,6 +760,7 @@ function setView(view, updateHash = true) {
 }
 
 async function generateModeA() {
+  setBusyButton('a-generate', true, 'Genero…');
   const modelKey = document.getElementById('a-model').value;
   const instance = loaded.get(modelKey);
   const text = document.getElementById('a-text').value;
@@ -737,6 +801,7 @@ async function generateModeA() {
   } catch (error) {
     setModeAStatus(`Generazione non riuscita: ${error.message}`);
   }
+  setBusyButton('a-generate', false);
   modeACompareBusy = false;
   updateModeControls();
 }
@@ -763,6 +828,7 @@ function renderModeCSide(prefix, generatedIds, instance, suffix) {
 }
 
 async function generateModeC() {
+  setBusyButton('c-compare', true, 'Confronto…');
   if (selectedPrefix === null) {
     setModeCStatus('Scegli prima un prefisso dalla modalità B.');
     return;
@@ -817,6 +883,7 @@ async function generateModeC() {
   } catch (error) {
     setModeCStatus(`Confronto non riuscito: ${error.message}`);
   }
+  setBusyButton('c-compare', false);
   refreshModelSelect();
   modeACompareBusy = false;
   updateModeControls();
@@ -1195,6 +1262,26 @@ function init() {
     if (event.ctrlKey && event.altKey && (event.key === 'a' || event.key === 'A')) {
       event.preventDefault();
       setAdvancedMode(!advancedMode);
+      return;
+    }
+    const typing = event.target instanceof HTMLElement && (
+      event.target.tagName === 'INPUT'
+      || event.target.tagName === 'TEXTAREA'
+      || event.target.tagName === 'SELECT'
+      || event.target.isContentEditable
+    );
+    if (!event.ctrlKey && !event.altKey && !event.metaKey && ['1', '2', '3'].includes(event.key) && !typing) {
+      const map = { 1: 'a', 2: 'b', 3: 'c' };
+      setView(map[event.key]);
+      return;
+    }
+    if (event.ctrlKey && event.key === 'Enter') {
+      const view = document.getElementById('app').dataset.view;
+      const map = { a: 'a-generate', b: 'b-generate', c: 'c-compare' };
+      const button = document.getElementById(map[view]);
+      if (button && !button.disabled) {
+        button.click();
+      }
     }
   });
   setupLogDrawer();
