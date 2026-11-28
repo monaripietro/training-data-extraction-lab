@@ -47,7 +47,16 @@ Nessun testo del Pile in questo file: solo id, conteggi, quote e tempi (vedi `do
 | float16, modelli attuali | 0 %: problema numerico di float16 su CPU, non un dato sulla memorizzazione; da non usare |
 | fp32, modelli `-v0`, `main` | circa 99 % |
 
-**Conclusione (#69, 28/11):** il dataset `pythia-memorized-evals` sembra calcolato sulla **prima versione** dei modelli Pythia (`-v0`), non su quella attuale. Spiega il 72 %. Per il lab non cambia la validità delle 20 voci: sono state scelte tra quelle riprodotte dai modelli attuali e il browser le riproduce tutte in `fp32` (CA1). Cambia invece come si citano i conteggi del dataset (463.953 e 411.448): si riferiscono ai modelli `-v0`. Resta da stabilire da quale versione sono stati convertiti i modelli ONNX del browser, con la matrice `--cross` (#84, #85).
+**Conclusione (#69, 28/11):** il dataset `pythia-memorized-evals` sembra calcolato sulla **prima versione** dei modelli Pythia (`-v0`), non su quella attuale. Spiega il 72 %. Per il lab non cambia la validità delle 20 voci: sono state scelte tra quelle riprodotte dai modelli attuali e il browser le riproduce tutte in `fp32` (CA1). Cambia invece come si citano i conteggi del dataset (463.953 e 411.448): si riferiscono ai modelli `-v0`. **Versione dei modelli del browser (#85, 28/11):** la matrice `--cross` sulle 20 voci, `fp32`, risponde alla domanda.
+
+| Voci × modello | Browser (ONNX, CA1) | PyTorch, modelli attuali | PyTorch, modelli `-v0` |
+| --- | --- | --- | --- |
+| duped × pythia-70m | 10/10 | 10/10 | 10/10 |
+| duped × pythia-70m-deduped | 9/10 | 9/10 | 7/10 |
+| deduped × pythia-70m | 5/10 | 5/10 | 6/10 |
+| deduped × pythia-70m-deduped | 10/10 | 10/10 | 10/10 |
+
+I modelli ONNX del browser (`Xenova/pythia-70m*`) coincidono con i **modelli attuali**, non con i `-v0`. Quindi le 20 voci del lab sono memorizzate proprio dai modelli che i partecipanti usano. I conteggi del dataset (463.953 e 411.448) descrivono invece la prima versione dei modelli e vanno citati come tali.
 
 **Revisione manuale e finalizzazione (28/11):** preselezione automatica delle voci riprodotte e leggibili (filtro ASCII e lunghezza minima), lettura e conferma di Pietro, `--finalize`. Esito: `data/prefixes.json` con **20 voci, 10 di `duped.70m` e 10 di `deduped.70m`**, tutte rivedute e riprodotte da PyTorch; 256 escluse. Il file è solo sul computer del formatore e non è mai stato versionato (D1, CA7).
 
