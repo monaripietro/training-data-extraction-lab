@@ -82,24 +82,11 @@ a.term {
   padding: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: light dark;
-    --text: #f0f0f0;
-    --muted: #c4c4c4;
-    --background: #121212;
-    --surface: #1e1e1e;
-    --accent: #8ec7ff;
-    --border: #9a9a9a;
-  }
-
-  #level-buttons button[aria-pressed='true'] {
-    color: #121212;
-  }
-
-  .tag {
-    background: var(--surface);
-  }
+/* Alias delle variabili legacy usate da questa pagina: i valori veri
+   sono i token condivisi di tokens.css (importato da style.css). */
+:root {
+  --muted: var(--text-2);
+  --background: var(--bg);
 }
 
 /* Text for screen readers only (e.g. "opens in a new window"). */
