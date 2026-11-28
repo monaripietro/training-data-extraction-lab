@@ -32,7 +32,7 @@ Lo script Python **non** è parte della webapp e non è richiesto ai partecipant
 Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026.
 
 - Pythia 70M: duped e deduped, stessi dati nello stesso ordine, checkpoint finale `step143000`, Apache-2.0.
-- `EleutherAI/pythia-memorized-evals`: split `duped.70m` (463.953 righe) e `deduped.70m` (411.448). Ogni riga ha `index` (indice nella sequenza di addestramento) e `tokens` (64 token). «Memorizzata» = dati i primi 32 token, la continuazione greedy riproduce esattamente i 32 successivi. Gli `index` dei due split **non sono confrontabili**.
+- `EleutherAI/pythia-memorized-evals`: split `duped.70m` (463.953 righe) e `deduped.70m` (411.448). Ogni riga ha `index` (indice nella sequenza di addestramento) e `tokens` (64 token). «Memorizzata» = dati i primi 32 token, la continuazione greedy riproduce esattamente i 32 successivi. **Nota (28/11, #69):** il dataset risulta calcolato sui modelli Pythia `-v0`; con i modelli attuali (`step143000`) i candidati riprodotti sono il 72 %, con i `-v0` circa il 99 %. Gli `index` dei due split **non sono confrontabili**.
 - Transformers.js esegue modelli ONNX nel browser con ONNX Runtime Web; greedy con `do_sample: false`, `num_beams: 1`.
 - GitHub Pages non permette header COOP/COEP: ONNX Runtime gira su **un solo thread** (28/11).
 - Rete di casa (28/11): `huggingface.co`, `us.aws.cdn.hf.co` (file grandi) e `cdn.jsdelivr.net` raggiungibili; 4,1 MB/s.

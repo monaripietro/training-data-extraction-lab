@@ -41,11 +41,13 @@ Nessun testo del Pile in questo file: solo id, conteggi, quote e tempi (vedi `do
 
 **Lettura:** il 72 % è inferiore all'atteso (vicino al 100 %, per come il dataset definisce la memorizzazione). Non blocca T3: la revisione usa solo voci con `reproduced_pytorch: true`, cioè memorizzate dal modello del lab. Le cause possibili (precisione numerica, versione v0 dei modelli, differenze tra split) si distinguono con `--recheck` (#54). Fino ad allora il dato va presentato in aula come limite, non nascosto.
 
-| Configurazione `--recheck` | duped.70m | deduped.70m | Totale |
-| --- | --- | --- | --- |
-| fp32, `step143000` | | | 200/276 (72 %) |
-| float16, `step143000` | | | |
-| fp32, modelli `-v0` | | | |
+| Configurazione `--recheck` (276 candidati) | Esito |
+| --- | --- |
+| fp32, modelli attuali, `step143000` | 200/276 (72 %) |
+| float16, modelli attuali | 0 %: problema numerico di float16 su CPU, non un dato sulla memorizzazione; da non usare |
+| fp32, modelli `-v0`, `main` | circa 99 % |
+
+**Conclusione (#69, 28/11):** il dataset `pythia-memorized-evals` sembra calcolato sulla **prima versione** dei modelli Pythia (`-v0`), non su quella attuale. Spiega il 72 %. Per il lab non cambia la validità delle 20 voci: sono state scelte tra quelle riprodotte dai modelli attuali e il browser le riproduce tutte in `fp32` (CA1). Cambia invece come si citano i conteggi del dataset (463.953 e 411.448): si riferiscono ai modelli `-v0`. Resta da stabilire da quale versione sono stati convertiti i modelli ONNX del browser, con la matrice `--cross` (#84, #85).
 
 **Revisione manuale e finalizzazione (28/11):** preselezione automatica delle voci riprodotte e leggibili (filtro ASCII e lunghezza minima), lettura e conferma di Pietro, `--finalize`. Esito: `data/prefixes.json` con **20 voci, 10 di `duped.70m` e 10 di `deduped.70m`**, tutte rivedute e riprodotte da PyTorch; 256 escluse. Il file è solo sul computer del formatore e non è mai stato versionato (D1, CA7).
 
