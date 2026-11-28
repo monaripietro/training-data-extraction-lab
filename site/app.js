@@ -783,6 +783,7 @@ function init() {
   });
   if (!ui.trainerModeEnabled(location.search)) {
     document.getElementById('trainer-toggle-wrap').hidden = true;
+    document.getElementById('trainer-view').checked = false;
   }
   document.getElementById('trainer-view').addEventListener('change', () => {
     setTrainerToolsVisibility();
