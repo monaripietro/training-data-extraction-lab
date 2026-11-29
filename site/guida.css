@@ -296,6 +296,9 @@ a.term {
     cursor: pointer;
     font: 600 14px var(--font-ui);
     color: var(--text);
+    position: sticky;
+    top: 56px;
+    z-index: 10;
   }
 
   .g-index {
