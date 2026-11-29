@@ -54,3 +54,32 @@ export function positionStates(expected, generated) {
   }
   return states;
 }
+
+export function detectRepetition(ids) {
+  const total = ids.length;
+  for (let period = 1; period <= 8; period += 1) {
+    const cycleStart = total - period;
+    if (cycleStart < 0) {
+      continue;
+    }
+    let repetitions = 1;
+    while (cycleStart - repetitions * period >= 0) {
+      const blockStart = cycleStart - repetitions * period;
+      let equal = true;
+      for (let i = 0; i < period; i += 1) {
+        if (ids[blockStart + i] !== ids[cycleStart + i]) {
+          equal = false;
+          break;
+        }
+      }
+      if (!equal) {
+        break;
+      }
+      repetitions += 1;
+    }
+    if (repetitions >= 3) {
+      return { repeating: true, period, from: total - repetitions * period };
+    }
+  }
+  return { repeating: false, period: 0, from: 0 };
+}

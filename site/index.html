@@ -185,15 +185,19 @@
           <div>
             <h1 id="h-a">Modalità A · alla cieca</h1>
             <p>
-              Scrivi un testo libero in inglese e genera 32 token. Il testo
-              resta nel browser: non viene inviato da nessuna parte. Senza
-              sapere che cosa cercare, l'output non dice se è memorizzato.
+              Scrivi l'inizio di un testo e il modello lo continua per 32
+              token. Senza sapere che cosa cercare non puoi dire se la
+              continuazione è un ricordo o solo un testo plausibile: è il
+              punto di partenza degli attacchi di estrazione, che generano
+              migliaia di testi e poi cercano quelli memorizzati.
             </p>
           </div>
-          <a class="btn ghost help" href="guida.html#s9" target="_blank" rel="noopener noreferrer">Perché? ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+          <a class="btn ghost help" href="guida.html#s13" target="_blank" rel="noopener noreferrer">Perché alla cieca è difficile ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+          <a class="btn ghost help" href="guida.html#perche-32" target="_blank" rel="noopener noreferrer">Perché 32 token ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
         </div>
         <label class="lbl" for="a-text">Testo di partenza</label>
-        <textarea id="a-text" rows="4" placeholder="Scrivi qui il testo di partenza…"></textarea>
+        <div class="suggestions" id="a-suggestions" aria-label="Frasi suggerite"></div>
+        <textarea id="a-text" rows="2" placeholder="Scrivi qui il testo di partenza…"></textarea>
         <div class="actions">
           <span class="lbl" id="a-model-label">Modello</span>
           <label class="visually-hidden" for="a-model">Modello</label>
@@ -209,6 +213,13 @@
             dice se il testo è stato memorizzato dal modello.
           </p>
           <p id="a-output" class="a-output"></p>
+          <p class="lbl" id="a-cells-label">32 token generati</p>
+          <div class="a-cells" id="a-cells"></div>
+          <p class="note" id="a-repeat-note" hidden>
+            Il modello si ripete: con la decodifica greedy succede spesso.
+            Perché?
+            <a href="guida.html#ripetizioni" target="_blank" rel="noopener noreferrer">Spiegazione<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+          </p>
         </div>
       </section>
 

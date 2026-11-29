@@ -7,6 +7,7 @@ import {
   positionalMatches,
   positionStates,
   segments,
+  detectRepetition,
 } from '../../site/lib/compare.js';
 
 const IDENTICAL = Array.from({ length: 32 }, (_, index) => 100 + index);
@@ -128,4 +129,20 @@ test('run count is the common prefix, run plus same is positional matches', () =
     states.filter((state) => state !== 'diff').length,
     positionalMatches(expected, generated)
   );
+});
+
+test('detectRepetition trova un ciclo di un token', () => {
+  const result = detectRepetition([7, 5, 5, 5]);
+  assert.deepEqual(result, { repeating: true, period: 1, from: 1 });
+});
+
+test('detectRepetition trova un ciclo di quattro token', () => {
+  const cycle = [1, 2, 3, 4];
+  const result = detectRepetition([...cycle, ...cycle, ...cycle]);
+  assert.deepEqual(result, { repeating: true, period: 4, from: 0 });
+});
+
+test('detectRepetition restituisce false senza ciclo', () => {
+  const result = detectRepetition([10, 20, 30, 40, 50, 60, 70, 80]);
+  assert.deepEqual(result, { repeating: false, period: 0, from: 0 });
 });
