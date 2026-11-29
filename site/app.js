@@ -17,7 +17,9 @@ import {
   commonPrefixLength,
   positionalMatches,
   positionStates,
+  detectRepetition,
 } from './lib/compare.js?v=dev';
+import { SUGGESTIONS } from './lib/suggestions.js?v=dev';
 import { decodePerToken, visibleWhitespace, visibleTokenText } from './lib/tokens.js?v=dev';
 import { createProgressTracker, formatBytes } from './lib/progress.js?v=dev';
 import * as batch from './lib/batch.js?v=dev';
@@ -1170,6 +1172,48 @@ function setView(view, updateHash = true) {
   }
 }
 
+function renderSuggestions() {
+  const container = document.getElementById('a-suggestions');
+  container.textContent = '';
+  for (const suggestion of SUGGESTIONS) {
+    const button = ui.el('button', {
+      type: 'button',
+      class: 'pill',
+      text: suggestion.text,
+      title: suggestion.note,
+    });
+    button.addEventListener('click', () => {
+      const textarea = document.getElementById('a-text');
+      textarea.value = suggestion.text;
+      updateModeAButton();
+      textarea.focus();
+    });
+    container.append(button);
+  }
+}
+
+function renderModeACells(generatedTexts, repetition) {
+  const container = document.getElementById('a-cells');
+  container.textContent = '';
+  generatedTexts.forEach((tokenText, index) => {
+    const cell = ui.el('div', {
+      class: 'a-cell',
+      title: `posizione ${index + 1}`,
+    });
+    if (repetition.repeating && index >= repetition.from) {
+      cell.classList.add('is-repeat');
+    }
+    cell.style.setProperty('--i', String(index));
+    cell.append(
+      ui.el('span', { class: 'n', text: String(index + 1) }),
+      ui.el('span', { class: 't', text: visibleTokenText(tokenText) })
+    );
+    container.append(cell);
+  });
+  document.getElementById('a-cells-label').hidden = false;
+  document.getElementById('a-repeat-note').hidden = !repetition.repeating;
+}
+
 async function generateModeA() {
   setBusyButton('a-generate', true, 'Genero…');
   const modelKey = document.getElementById('a-model').value;
@@ -1193,7 +1237,13 @@ async function generateModeA() {
     const output = generatedTexts
       .map((tokenText) => visibleTokenText(tokenText))
       .join('');
-    document.getElementById('a-output').textContent = output;
+    const outputElement = document.getElementById('a-output');
+    outputElement.textContent = '';
+    outputElement.append(
+      ui.el('span', { class: 'ws', text: text }),
+      document.createTextNode(output)
+    );
+    renderModeACells(generatedTexts, detectRepetition(generatedIds));
     document.getElementById('a-result').hidden = false;
     recordAttempt({
       time: new Date().toISOString(),
@@ -1726,6 +1776,7 @@ function init() {
     document.getElementById('prefix-file').click();
   });
   document.getElementById('a-model').addEventListener('change', updateModeAButton);
+  renderSuggestions();
   document.getElementById('a-text').addEventListener('input', updateModeAButton);
   document.getElementById('a-generate').addEventListener('click', generateModeA);
   document.getElementById('c-compare').addEventListener('click', generateModeC);

@@ -26,7 +26,7 @@ export const TOUR_STEPS = [
     targetId: 'view-tabs',
     view: 'inizio',
     title: 'Le modalità',
-    text: 'A è alla cieca, B usa i prefissi noti, C confronta i due modelli sulla stessa sequenza.',
+    text: 'A è alla cieca, con frasi suggerite e 32 token generati; B usa i prefissi noti, C confronta i due modelli sulla stessa sequenza.',
     guide: 'guida.html#s7b',
   },
   {
