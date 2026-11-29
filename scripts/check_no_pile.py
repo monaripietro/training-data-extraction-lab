@@ -34,6 +34,7 @@ EXEMPT_PREFIX = "tests/fixtures/"
 MAX_MARKED_BLOCK = 200
 PUBLIC_FILE = "site/prefixes-public.json"
 PUBLIC_DIGEST_FILE = "scripts/public_prefixes.sha256"
+ALERTS_FILE = "scripts/prefix_alerts.json"
 
 
 def git(*args: str) -> str:
@@ -115,9 +116,10 @@ def check_file(path: str, content: bytes | None, where: str, digest_ref: str | N
     label = f'"{path}"{where}'
     if path == "data" or path.startswith("data/"):
         return [f"{label} sta sotto data/: gli estratti del Pile non entrano nel repository (D1)"]
+    if content is None:
+        return errors
+    text = content.decode("utf-8", errors="replace")
     if path == PUBLIC_FILE:
-        if content is None:
-            return errors
         digest_blob = git_blob(digest_ref) if digest_ref else None
         if digest_blob is None:
             return [f"{label} esiste senza l'impronta in {PUBLIC_DIGEST_FILE}: unica eccezione CA8 non autorizzata (D11)"]
@@ -125,14 +127,15 @@ def check_file(path: str, content: bytes | None, where: str, digest_ref: str | N
         stored = digest_blob.decode("utf-8", errors="replace").strip()
         if actual != stored:
             return [f"{label} ha impronta SHA-256 {actual} diversa da quella registrata in {PUBLIC_DIGEST_FILE} (D11)"]
+        alerts_blob = git_blob(digest_ref.replace(PUBLIC_DIGEST_FILE, ALERTS_FILE)) if digest_ref else None
+        if alerts_blob is None:
+            return [f"{label} esiste senza {ALERTS_FILE}: eccezione CA8 non verificabile (D11)"]
+        errors += public_file_content_errors(path, text, alerts_blob.decode("utf-8", errors="replace"), where)
         return errors
     exempt = path.startswith(EXEMPT_PREFIX)
     lower = path.lower()
     if not exempt and lower.endswith((".csv", ".tsv")):
         errors.append(f"{label} è un file CSV/TSV: le esportazioni del registro contengono output del modello (D1)")
-    if content is None:
-        return errors
-    text = content.decode("utf-8", errors="replace")
     if not exempt and lower.endswith((".json", ".jsonl")) and json_has_memorized(path, text):
         errors.append(f'{label} contiene una voce con type "memorized": è un estratto del Pile (D1)')
     if path.startswith("docs/"):
@@ -143,6 +146,29 @@ def check_file(path: str, content: bytes | None, where: str, digest_ref: str | N
                     f"(limite {MAX_MARKED_BLOCK}) (K3)"
                 )
     return errors
+
+
+def public_file_content_errors(path: str, text: str, alerts_text: str, where: str) -> list[str]:
+    label = f'"{path}"{where}'
+    try:
+        entries = json.loads(text)
+    except json.JSONDecodeError:
+        return [f"{label} non è un JSON valido (D11)"]
+    if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+        return [f"{label} non è un elenco di voci (D11)"]
+    try:
+        alerts = json.loads(alerts_text)
+    except json.JSONDecodeError:
+        return [f'"{ALERTS_FILE}"{where} non è un JSON valido (D11)']
+    public = alerts.get("public") if isinstance(alerts, dict) else None
+    if not isinstance(public, list):
+        return [f'"{ALERTS_FILE}"{where} non contiene l’elenco public (D11)']
+    ids = sorted(e.get("id") for e in entries)
+    if ids != sorted(public):
+        return [f"{label} contiene id diversi dall’elenco public di {ALERTS_FILE} (D11)"]
+    if any(e.get("type") != "memorized" for e in entries):
+        return [f"{label} contiene voci con type diverso da memorized (D11)"]
+    return []
 
 
 def staged() -> list[str]:
