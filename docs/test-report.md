@@ -145,3 +145,22 @@ Difetti trovati in revisione e corretti prima del merge:
 - pulsante di netcheck invisibile per variabili CSS circolari.
 
 **Non verificabile qui, da provare con i modelli veri:** lo stato «Genero…» del pulsante durante la generazione (il modello finto risponde in 150 ms), oltre a CA10 e #99.
+
+## Licenze dei prefissi (29/11, per D11)
+
+Fonti consultate dal capo progetto tramite ricerca web. Le pagine di Hugging Face non erano raggiungibili da quell'ambiente: per Hugging Face valgono i metadati riportati dai motori di ricerca.
+
+| Oggetto | Che cosa dice la fonte | Fonte |
+| --- | --- | --- |
+| `EleutherAI/pythia-memorized-evals` | metadati: licenza MIT; sequenze di addestramento memorizzate, come ID di token | https://huggingface.co/datasets/EleutherAI/pythia-memorized-evals |
+| The Pile su Hugging Face | licenza «other»; «Please refer to the specific license depending on the subset you use» | https://huggingface.co/datasets/EleutherAI/pile |
+| The Pile, articolo | uso di testi protetti ritenuto *fair use* secondo il diritto USA, per un uso non commerciale (§7.1) | https://arxiv.org/pdf/2101.00027 |
+| Books3 e copie del Pile | rimossi nel luglio 2023 dopo avvisi DMCA di Rights Alliance | https://en.wikipedia.org/wiki/The_Pile_(dataset) |
+| Diritto UE | niente *fair use*; eccezioni tassative, per l'estrazione di testi e dati gli articoli 3 e 4 della Direttiva 2019/790 | https://legalblogs.wolterskluwer.com/copyright-blog/the-new-copyright-directive-text-and-data-mining-articles-3-and-4/ |
+
+Composizione delle 20 voci, già registrata sopra: licenze 11, preambolo LaTeX 5, testi fissi di siti 4. D11 pubblica le prime 16 e lascia in aula le 4 dei siti. È una scelta di prudenza, non un parere legale.
+
+**Scheda del dataset letta direttamente (29/11, dopo l'abilitazione di `huggingface.co`):**
+- `pythia-memorized-evals`: licenza MIT nei metadati; nessun avviso su diritti o uso.
+- La scheda dice che le split principali «use the final checkpoint (step 143,000)», ma non indica se si tratti dei modelli `-v0` o di quelli attuali. La nostra misura (T3 e #85: circa 99 % riprodotto con i `-v0`, 72 % con i modelli attuali) resta il dato sperimentale; la frase della scheda non la smentisce né la conferma.
+- La scheda del Pile: licenza «other», «Please refer to the specific license depending on the subset you use», con un link MIT per PubMed Central che porta al repository del codice di preparazione.

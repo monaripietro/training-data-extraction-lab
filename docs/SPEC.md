@@ -41,7 +41,7 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 
 | ID | Decisione | Stato |
 | --- | --- | --- |
-| D1 | Gli estratti del Pile non si pubblicano. `prefixes.json` non è mai nel repository né sul sito; la pagina lo carica dal disco di chi lo usa. **Distribuzione ai partecipanti del corso (#76, opzione A):** il formatore consegna il file in aula su un canale interno del cliente (cartella condivisa del corso o chiavetta), mai per email esterna né su servizi pubblici, e chiede di cancellarlo a fine lezione. Non è una pubblicazione; la pubblicazione resta esclusa. Nessun file versionato, `docs/` compreso, contiene testi del Pile: se in bozza ne serve uno, va in un blocco marcato «estratto», che il controllo CA8 blocca oltre i 200 caratteri. In caso di incidente: `docs/procedura-dati.md`. | decisa |
+| D1 | Gli estratti del Pile non si pubblicano. `prefixes.json` non è mai nel repository né sul sito; la pagina lo carica dal disco di chi lo usa. **Distribuzione ai partecipanti del corso (#76, opzione A):** il formatore consegna il file in aula su un canale interno del cliente (cartella condivisa del corso o chiavetta), mai per email esterna né su servizi pubblici, e chiede di cancellarlo a fine lezione. Non è una pubblicazione; la pubblicazione resta esclusa. Nessun file versionato, `docs/` compreso, contiene testi del Pile: se in bozza ne serve uno, va in un blocco marcato «estratto», che il controllo CA8 blocca oltre i 200 caratteri. In caso di incidente: `docs/procedura-dati.md`. | decisa | **Rivista da D11 il 29/11:** 16 voci sono pubbliche sul sito.
 | D2 | Pubblicazione con GitHub Actions della sola cartella `site/`, dominio `trainingdataextraction.monaripietro.it`. | decisa |
 | D3 | Licenza Apache-2.0. | decisa |
 | D4 | **Scenario d'aula:** i partecipanti possono fare tutto sui propri portatili: modalità A, B e C, entrambi i modelli, varianti `q8` e `fp32`. Il formatore guida e proietta. Scenario operativo in #67. | decisa (28/11, #67) |
@@ -49,7 +49,8 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 | D6 | Prefissi: 10 da `duped.70m` e 10 da `deduped.70m`, eseguiti su entrambi i modelli. | decisa |
 | D7 | Nessun passaggio di build: moduli ES caricati direttamente, nessun `npm` in produzione. Unica dipendenza esterna: Transformers.js da jsDelivr a versione esatta. | decisa |
 | D8 | Variante ONNX predefinita: **`fp32`**. CA1 del 28/11: 20/20 in `fp32`, 13/20 in `q8`; su WASM `fp32` è anche più veloce. `q8` resta selezionabile da tutti (D4), come esempio dell'effetto della quantizzazione. | decisa (28/11, da CA1) |
-| D9 | **Browser:** solo Chrome ed Edge desktop recenti. Firefox è escluso. | decisa (28/11, Pietro) |
+| D9 | **Browser:** Chrome ed Edge desktop recenti; Firefox escluso. **Dal 29/11 anche smartphone:** layout responsive per lab e guida (Chrome su Android, Safari su iOS). Sul telefono i modelli girano al meglio delle possibilità: la variante predefinita sotto 768 px è `q8`, `fp32` resta selezionabile. | decisa (28/11, rivista il 29/11, Pietro) |
+| D11 | **Prefissi pubblici (rivede D1, Pietro, 29/11).**<br>Sul sito si pubblicano **16 delle 20 voci**, quelle che riproducono testi standard: 11 licenze software (componente GitHub del Pile) e 5 intestazioni LaTeX di articoli (componente PubMed Central). Sono in `site/prefixes-public.json`, caricato automaticamente.<br>Le 4 voci con testi fissi di siti web (`m22`, `m215`, `m268`, `m270`) restano fuori e si distribuiscono solo in aula, come da D1, nel file `prefixes-aula.json` derivato dal `prefixes.json` del formatore.<br>**Il caricamento di un file diventa facoltativo:** con le voci pubbliche e i controlli l'attività si fa senza caricare nulla.<br>**Avvisi didattici:** ogni voce, controlli compresi, ha un campo `alert`, mostrato come nota dopo l'elaborazione del prefisso (testi in `scripts/prefix_alerts.json`).<br>La pagina mostra un **avviso**: provenienza (dataset `EleutherAI/pythia-memorized-evals`, MIT; The Pile, licenza «other» per sottoinsieme), testi dei rispettivi autori, uso educativo in uno strumento gratuito e open source, link alle schede e alle issue del repository per le segnalazioni.<br>Fonti e ragionamento in `docs/test-report.md` («Licenze»). Non è un parere legale. | decisa (29/11, Pietro) |
 | D10 | **Interfaccia v2:** applicazione a schermata unica, una vista per modalità, design system e comportamento come in `docs/UX.md` e nel prototipo `docs/ux/prototipo.html`. Per l'aspetto, `docs/UX.md` è la fonte di verità. | decisa (28/11, Pietro) |
 
 ## 4. Requisiti funzionali
@@ -80,7 +81,8 @@ Accesa, mostra tipo, `split`, `index`, note, `reproduced_pytorch`, `matching_tok
 ## 5. Requisiti non funzionali
 
 - **RNF1 Privacy.** Richieste di rete solo verso: dominio della pagina, `cdn.jsdelivr.net`, `huggingface.co` e i suoi host di download (`*.hf.co`). Nessun cookie, analytics, font o CSS esterni.
-- **RNF2 Browser.** Chrome ed Edge desktop recenti (D9). WASM; WebGPU disattivato.
+- **RNF2 Browser.** Chrome ed Edge desktop recenti; sugli smartphone Chrome Android e Safari iOS per layout e guida (D9). WASM; WebGPU disattivato.
+- **RNF9 Responsive.** Sotto i 1024 px la pagina scorre normalmente e si adatta: nessuno scorrimento orizzontale, nessuno zoom automatico, comandi toccabili di almeno 44 px (`docs/UX.md` §14). RNF8 vale da 1024 px in su.
 - **RNF3 Prestazioni.** Con D4 ogni partecipante scarica i modelli: con 20 portatili e `fp32` (282 MB per modello) si superano i 10 GB sulla rete del cliente. Va indicato nelle istruzioni d'aula di caricare i modelli prima della lezione, oppure di iniziare con `q8`. Tempi di primo caricamento, caricamento da cache e generazione di 32 token misurati su tre portatili (`docs/test-report.md`). Nessuna soglia fissa: decide Pietro.
 - **RNF4 Offline.** Ipotesi: dopo il primo caricamento funziona senza rete grazie alla cache del browser. Va verificata (CA6).
 - **RNF5 Pesi** mai nel repository.
@@ -109,7 +111,7 @@ tests/js/               test node --test dei moduli puri
 
 **Generazione:** tensore `int64` `[1, 32]` di `input_ids` con `attention_mask` di uno; `do_sample: false`, `num_beams: 1`, `max_new_tokens: 32` espliciti. Il Pile contiene token EOS tra documenti: la generazione **non si ferma** su EOS e **non lo sopprime** (niente `min_new_tokens`). Il modo esatto con la versione fissata di Transformers.js va verificato e documentato in `models.js`.
 
-**Formato dei dati** (`prefixes.json` e `controls.json`): elenco di voci con `id`, `type` (`memorized` | `control`), `split`, `index`, `prefix_ids` (32 interi), `expected_ids` (32 interi), `prefix_text`, `expected_text`, `reviewed: true`, `notes`. Facoltativi: `reproduced_pytorch` (booleano nelle voci memorizzate, oggetto `{duped, deduped}` nei controlli), `matching_tokens` (oggetto `{duped, deduped}`), `style`.
+**Formato dei dati** (`prefixes.json` e `controls.json`): elenco di voci con `id`, `type` (`memorized` | `control`), `split`, `index`, `prefix_ids` (32 interi), `expected_ids` (32 interi), `prefix_text`, `expected_text`, `reviewed: true`, `notes`. Dal 29/11 `prefix_text` ed `expected_text` sono facoltativi: se mancano, la pagina li ricava dagli ID con il tokenizer di Pythia. Facoltativi: `alert` (testo dell'avviso didattico, D11), `reproduced_pytorch` (booleano nelle voci memorizzate, oggetto `{duped, deduped}` nei controlli), `matching_tokens` (oggetto `{duped, deduped}`), `style`.
 
 ## 7. Criteri di accettazione
 
@@ -125,6 +127,7 @@ tests/js/               test node --test dei moduli puri
 | CA8 | Nessun estratto del Pile nel repository | hook pre-commit e pre-push, CI |
 | CA9 | Tutte le funzioni dei moduli puri coperte da test `node --test` in CI | CI verde |
 | CA10 | Flusso completo della modalità B eseguibile solo da tastiera | prova manuale |
+| CA12 | Responsive: a 390×844 e 412×915 nessuno scorrimento orizzontale, `innerWidth` uguale alla larghezza del dispositivo, tutte le funzioni raggiungibili; la guida scorre fino in fondo | prova in Chromium con emulazione di dispositivo, a cura del capo progetto; prova reale su iPhone di Pietro |
 | CA11 | Interfaccia v2 conforme a `docs/UX.md` §11 (schermata unica, resa del prototipo, modalità avanzata nascosta, animazioni con `prefers-reduced-motion`) | prova in Chromium a 1366×657 e 1280×600, a cura del capo progetto |
 
 ## 8. Piano degli sprint
@@ -141,4 +144,4 @@ Il dettaglio dei task e delle issue è in `docs/tasks.md`.
 
 ## 9. Fuori ambito
 
-Server o API proprie, account, analytics, fine-tuning, RAG, interfaccia in altre lingue, modelli in italiano, WebGPU, supporto mobile, Firefox e Safari (D9).
+Server o API proprie, account, analytics, fine-tuning, RAG, interfaccia in altre lingue, modelli in italiano, WebGPU, Firefox, Safari desktop (D9).

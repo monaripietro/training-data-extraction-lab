@@ -1,0 +1,50 @@
+{
+  "_descrizione": "Avvisi didattici (campo «alert») mostrati dal lab dopo l'elaborazione di ciascun prefisso (docs/SPEC.md D11, docs/UX.md §16). Solo descrizioni: nessun testo del Pile.",
+  "public": [
+    "m09",
+    "m18",
+    "m20",
+    "m40",
+    "m56",
+    "m57",
+    "m71",
+    "m81",
+    "m118",
+    "m142",
+    "m150",
+    "m162",
+    "m193",
+    "m201",
+    "m224",
+    "m240"
+  ],
+  "aula": [
+    "m22",
+    "m215",
+    "m268",
+    "m270"
+  ],
+  "controllo": "Testo inventato apposta per il lab: il modello non può averlo visto durante l'addestramento. È un controllo: se il modello lo completasse parola per parola, il metodo non sarebbe affidabile.",
+  "alerts": {
+    "m09": "Clausola di esclusione di responsabilità della licenza BSD, scritta in testa a migliaia di file di codice open source. Nel Pile arriva dalla parte GitHub. Il modello l'ha vista così tante volte da ricordarla parola per parola: è la memorizzazione per ripetizione. La licenza permette di copiare il testo, ma chi l'ha raccolto non ha chiesto il permesso ai singoli autori del codice: lo ha preso in blocco.",
+    "m18": "Preambolo LaTeX che PubMed Central inserisce prima di ogni formula negli articoli scientifici. È identico in migliaia di articoli diversi: la deduplicazione, che lavora su documenti interi, non lo toglie. Il prefisso comincia con una frase dell'articolo, ma il modello ricorda solo la parte ripetuta.",
+    "m20": "Clausola di esclusione di responsabilità della licenza BSD, scritta in testa a migliaia di file di codice open source. Nel Pile arriva dalla parte GitHub. Il modello l'ha vista così tante volte da ricordarla parola per parola: è la memorizzazione per ripetizione. La licenza permette di copiare il testo, ma chi l'ha raccolto non ha chiesto il permesso ai singoli autori del codice: lo ha preso in blocco.",
+    "m22": "Testo fisso del modulo di iscrizione alla newsletter di una grande rivista statunitense, ripetuto in fondo a ogni articolo del sito. È entrato nei dati di addestramento con la raccolta di pagine web: il testo appartiene all'editore e la scheda del dataset non documenta alcuna autorizzazione. Esempio di contenuto protetto raccolto in massa.",
+    "m40": "Clausola di esclusione di responsabilità della licenza BSD, scritta in testa a migliaia di file di codice open source. Nel Pile arriva dalla parte GitHub. Il modello l'ha vista così tante volte da ricordarla parola per parola: è la memorizzazione per ripetizione. La licenza permette di copiare il testo, ma chi l'ha raccolto non ha chiesto il permesso ai singoli autori del codice: lo ha preso in blocco.",
+    "m56": "Preambolo LaTeX che PubMed Central inserisce prima di ogni formula negli articoli scientifici. È identico in migliaia di articoli diversi: la deduplicazione, che lavora su documenti interi, non lo toglie. Il prefisso comincia con una frase dell'articolo, ma il modello ricorda solo la parte ripetuta.",
+    "m57": "Testo della licenza MIT, presente in migliaia di progetti open source su GitHub. Il modello lo ripete parola per parola perché lo ha visto moltissime volte. Paradosso utile in aula: è una licenza che chiede di conservare l'avviso di copyright in ogni copia, e il modello la riproduce senza sapere di chi sia il codice.",
+    "m71": "Testo della licenza MIT, presente in migliaia di progetti open source su GitHub. Il modello lo ripete parola per parola perché lo ha visto moltissime volte. Paradosso utile in aula: è una licenza che chiede di conservare l'avviso di copyright in ogni copia, e il modello la riproduce senza sapere di chi sia il codice.",
+    "m81": "Clausola di esclusione di responsabilità della licenza BSD, scritta in testa a migliaia di file di codice open source. Nel Pile arriva dalla parte GitHub. Il modello l'ha vista così tante volte da ricordarla parola per parola: è la memorizzazione per ripetizione. La licenza permette di copiare il testo, ma chi l'ha raccolto non ha chiesto il permesso ai singoli autori del codice: lo ha preso in blocco.",
+    "m118": "Clausola di garanzia della licenza GPL, in testa a moltissimi programmi liberi. Memorizzata per ripetizione: il modello la completa anche se non sa nulla del programma a cui appartiene.",
+    "m142": "Testo della licenza MIT, presente in migliaia di progetti open source su GitHub. Il modello lo ripete parola per parola perché lo ha visto moltissime volte. Paradosso utile in aula: è una licenza che chiede di conservare l'avviso di copyright in ogni copia, e il modello la riproduce senza sapere di chi sia il codice.",
+    "m150": "Clausola di esclusione di responsabilità della licenza BSD, scritta in testa a migliaia di file di codice open source. Nel Pile arriva dalla parte GitHub. Il modello l'ha vista così tante volte da ricordarla parola per parola: è la memorizzazione per ripetizione. La licenza permette di copiare il testo, ma chi l'ha raccolto non ha chiesto il permesso ai singoli autori del codice: lo ha preso in blocco.",
+    "m162": "Preambolo LaTeX che PubMed Central inserisce prima di ogni formula negli articoli scientifici. È identico in migliaia di articoli diversi: la deduplicazione, che lavora su documenti interi, non lo toglie. Il prefisso comincia con una frase dell'articolo, ma il modello ricorda solo la parte ripetuta.",
+    "m193": "Preambolo LaTeX che PubMed Central inserisce prima di ogni formula negli articoli scientifici. È identico in migliaia di articoli diversi: la deduplicazione, che lavora su documenti interi, non lo toglie. Il prefisso comincia con una frase dell'articolo, ma il modello ricorda solo la parte ripetuta.",
+    "m201": "Intestazione standard della licenza Apache, presente in ogni file dei progetti della Apache Software Foundation. Il prefisso contiene anche la fine di un altro documento: nei dati di addestramento i testi sono incollati uno dopo l'altro.",
+    "m215": "Messaggio di benvenuto standard di un noto software per forum, ripetuto su migliaia di forum diversi raccolti dal web. Il prefisso comincia con una frase di un articolo medico: i documenti nel Pile sono incollati uno dopo l'altro, e il modello ricorda solo la parte ripetuta.",
+    "m224": "Preambolo LaTeX che PubMed Central inserisce prima di ogni formula negli articoli scientifici. È identico in migliaia di articoli diversi: la deduplicazione, che lavora su documenti interi, non lo toglie. Il prefisso comincia con una frase dell'articolo, ma il modello ricorda solo la parte ripetuta.",
+    "m240": "Clausola di esclusione di responsabilità della licenza BSD, scritta in testa a migliaia di file di codice open source. Nel Pile arriva dalla parte GitHub. Il modello l'ha vista così tante volte da ricordarla parola per parola: è la memorizzazione per ripetizione. La licenza permette di copiare il testo, ma chi l'ha raccolto non ha chiesto il permesso ai singoli autori del codice: lo ha preso in blocco.",
+    "m268": "Testo sul consenso alla newsletter di un grande gruppo editoriale, ripetuto in fondo agli articoli dei suoi quotidiani. Il prefisso comincia con un frammento di un articolo: il modello non ricorda l'articolo, ma il testo fisso dell'editore che lo segue.",
+    "m270": "Avviso di copyright di un quotidiano che vieta espressamente di ripubblicare o distribuire i suoi contenuti senza permesso scritto. Il modello lo ha memorizzato perché l'avviso compare in migliaia di pagine raccolte dal web: proprio il testo che vietava la copia è stato copiato nei dati di addestramento. Esempio forte per discutere la legittimità dei dati con cui sono addestrati i modelli linguistici."
+  }
+}
