@@ -1,6 +1,5 @@
 // Logica dei livelli della guida (guida.html). Modulo puro: niente DOM.
-// Il livello attivo si conserva solo nell'indirizzo (#livello-2, #tutto),
-// mai in localStorage (RNF1).
+// Il livello attivo vive nel parametro ?livello=N dell'indirizzo (RNF1).
 
 export const LEVELS = [1, 2, 3];
 
@@ -12,22 +11,33 @@ export const LEVEL_NAMES = {
   3: 'Approfondire',
 };
 
-export function levelFromHash(hash) {
+export function defaultLevel() {
+  return SHOW_ALL;
+}
+
+export function levelFromSearch(search) {
+  if (typeof search !== 'string') return null;
+  const params = new URLSearchParams(
+    search.startsWith('?') ? search.slice(1) : search
+  );
+  const raw = params.get('livello');
+  if (raw === null || raw === '' || raw === 'tutto') return null;
+  if (!LEVELS.includes(Number(raw))) return null;
+  return Number(raw);
+}
+
+export function searchForLevel(level) {
+  if (level === SHOW_ALL) return '';
+  if (LEVELS.includes(level)) return `?livello=${level}`;
+  return null;
+}
+
+export function legacyLevelFromHash(hash) {
   if (typeof hash !== 'string') return null;
   if (hash === '#tutto' || hash === 'tutto') return SHOW_ALL;
   const match = /^#livello-([123])$/.exec(hash);
   if (!match) return null;
   return Number(match[1]);
-}
-
-export function hashForLevel(level) {
-  if (level === SHOW_ALL) return '#tutto';
-  if (LEVELS.includes(level)) return `#livello-${level}`;
-  return null;
-}
-
-export function defaultLevel() {
-  return 1;
 }
 
 export function sectionIsVisible(sectionLevel, active) {
@@ -37,10 +47,10 @@ export function sectionIsVisible(sectionLevel, active) {
     && sectionLevel <= active;
 }
 
-export function sectionIsOpen(sectionLevel, active) {
-  if (!sectionIsVisible(sectionLevel, active)) return false;
-  if (active === SHOW_ALL) return true;
-  return sectionLevel === active;
+export function filterForTarget(targetLevel, activeLevel) {
+  if (targetLevel === null) return activeLevel;
+  if (sectionIsVisible(targetLevel, activeLevel)) return activeLevel;
+  return SHOW_ALL;
 }
 
 export function levelLabel(level) {
@@ -50,7 +60,7 @@ export function levelLabel(level) {
 
 export function describeLevel(active) {
   if (active === SHOW_ALL) {
-    return 'Mostra tutto: tutte le sezioni sono aperte.';
+    return 'Tutti i livelli: tutte le sezioni sono visibili.';
   }
-  return `Livello ${active} aperto; le sezioni dei livelli precedenti sono compresse e apribili.`;
+  return `Livello ${active}: si vedono le sezioni dei livelli da 1 a ${active}.`;
 }
