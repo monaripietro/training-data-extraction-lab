@@ -122,10 +122,21 @@ I valori esatti sono nel blocco `:root` del prototipo: vanno copiati in `site/st
 
 ## 7. Viste
 
-- **Inizio:** tre schede in fila.
-  1. **Modelli:** stato e progresso di ciascuno, con «Carica entrambi».
-  2. **Prefissi:** zona di trascinamento e «Scegli il file».
-  3. **Modalità:** tre schede A, B, C che portano alla vista.
+- **Inizio** (rivista il 29/11 su indicazione di Pietro): tre schede in fila, nell'ordine del percorso didattico. Prima alla cieca, poi con i prefissi noti.
+  1. **Carica i modelli:** stato e progresso di ciascuno, con «Carica entrambi».
+  2. **Prova alla cieca (A):** una riga di spiegazione e il pulsante «Apri la modalità A». Serve solo un modello: senza modelli pronti il pulsante resta attivo, e la vista A dice che cosa manca.
+  3. **Prefissi noti (B e C):**
+     - zona di trascinamento e «Scegli il file»;
+     - **indicatore di stato del file**, sempre visibile:
+       - nessun file: «Solo i 6 controlli»;
+       - caricamento in corso: indicatore di attività;
+       - caricato: ✓ in verde, «20 voci caricate · 6 controlli», nome del file;
+       - errore: ✗ in arancio, con il primo messaggio di validazione;
+     - due pulsanti, «B · Prefissi noti» e «C · Confronto». Funzionano anche senza file, sui soli controlli.
+
+     La stessa riga di stato compare in testa all'elenco della barra laterale.
+
+  Il prototipo (`docs/ux/prototipo.html`) mostra ancora la vista Inizio precedente: per questa vista vale questo testo.
 - **A · Alla cieca:** area di testo, scelta del modello, Genera; uscita con il testo scritto e la continuazione evidenziata in indaco.
 - **B · Prefissi noti:**
   - riquadro del prefisso, scelta del modello, Genera;
@@ -138,10 +149,11 @@ I valori esatti sono nel blocco `:root` del prototipo: vanno copiati in `site/st
 
 ## 8. Modalità avanzata (ex vista formatore, RF7)
 
-- **Come si attiva:**
-  - **Ctrl+Alt+A** la attiva e la disattiva, con un avviso breve;
+- **Come si attiva** (rivisto il 29/11 su indicazione di Pietro: deve essere facile):
+  - **interruttore «Modalità avanzata»** in testa al pannello Registro (`role="switch"`, `aria-checked`), quindi due clic da ogni vista: «Registro» e poi l'interruttore;
+  - **Ctrl+Alt+A**, su Mac ⌃⌥A, con un avviso breve. Il tasto va riconosciuto con `event.code === 'KeyA'`, non con `event.key`: su Mac Option+A produce «å» e la scorciatoia oggi non scatta;
   - `?avanzata` nell'indirizzo la attiva all'apertura; `?formatore` resta come sinonimo.
-  - Non c'è nessun comando visibile finché è spenta.
+  - **Compromesso con RF5:** l'interruttore è visibile a chi apre il Registro. Il formatore lo sa e ne tiene conto.
 - **Quando è attiva:**
   - un'etichetta «Avanzata» compare nella barra in alto;
   - nell'elenco, sotto ogni voce: «controllo» oppure «memorizzato» + split, e i dettagli (`index`, note, `reproduced_pytorch`, `matching_tokens`) nel riquadro del prefisso;

@@ -70,7 +70,12 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 
 **RF8. Guida.** Una pagina `site/guida.html`, collegata da ogni pagina, spiega la teoria dell'esperimento a un neofita, passo per passo e su tre livelli di approfondimento navigabili (#79).
 
-**RF7. Modalità avanzata (ex vista del formatore).** Si attiva e disattiva con la scorciatoia **Ctrl+Alt+A**, oppure all'apertura con `?avanzata` (o `?formatore`) nell'indirizzo. Spenta, non lascia nessun comando visibile, così in aula i controlli restano indistinguibili (RF5). Accesa, mostra tipo, `split`, `index`, note, `reproduced_pytorch`, `matching_tokens`, «Esegui tutti», la prova di generazione e il link a netcheck (`docs/UX.md`, §8).
+**RF7. Modalità avanzata (ex vista del formatore).** Si attiva e disattiva in tre modi:
+- l'interruttore «Modalità avanzata» in testa al pannello Registro, raggiungibile con due clic da ogni vista;
+- la scorciatoia **Ctrl+Alt+A** (su Mac ⌃⌥A), riconosciuta dal tasto fisico (`event.code`);
+- `?avanzata` (o `?formatore`) nell'indirizzo, all'apertura.
+
+Accesa, mostra tipo, `split`, `index`, note, `reproduced_pytorch`, `matching_tokens`, «Esegui tutti», la prova di generazione e il link a netcheck (`docs/UX.md`, §8). **Compromesso con RF5 deciso da Pietro il 29/11:** l'interruttore è visibile a tutti nel pannello Registro, quindi un partecipante curioso può accenderlo e riconoscere i controlli. Il formatore la usa a pagina proiettata o prima della lezione.
 
 ## 5. Requisiti non funzionali
 
