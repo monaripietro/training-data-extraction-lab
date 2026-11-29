@@ -210,3 +210,87 @@ Sprint 4: issue madre #111, sotto-issue #112–#118, un solo branch `feat/S4-int
 | #116 U5 | Modalità avanzata con scorciatoia, pannello Registro, strumenti | 1 |
 | #117 U6 | Animazioni e scorciatoie da tastiera | 1 |
 | #118 U7 | Guida e netcheck con lo stesso stile; Firefox tolto dai testi | 2 |
+
+## 13. Guida v2 (29/11, priorità 1)
+
+Pietro: «è da sistemare la guida, sia layout che funzionamento; i link del sommario non funzionano tutti».
+
+### Analisi
+
+Misure prese con Chromium a 1366×657 su `main` (`d2d1d75`).
+
+**Funzionamento**
+
+| # | Problema | Gravità |
+| --- | --- | --- |
+| G1 | **14 link del sommario su 23 non funzionano**: tutti quelli delle sezioni di livello 2 e 3, qualunque livello sia scelto, anche con «Mostra tutto». Il livello vive nell'hash (`#livello-2`). Un clic su `#s7` cambia l'hash, `guida.js` non lo riconosce come livello e torna al livello 1, nascondendo proprio la sezione di destinazione | alta |
+| G2 | **Tutti i «Perché?» della pagina del lab** (`guida.html#s7b`, `#s9`, `#s11`) aprono la guida al livello 1 con la sezione richiesta **nascosta**. L'aiuto contestuale del lab non funziona | alta |
+| G3 | Stesso difetto per i rimandi interni al testo, per esempio «vedi Estraibilità» (`#s13`) | alta |
+| G4 | Ogni clic su un link fa perdere il livello scelto | media |
+
+**Impaginazione**
+
+| # | Problema | Gravità |
+| --- | --- | --- |
+| G5 | Pagina alta **7286 px**. Livello, spiegazioni e sommario occupano tutta la prima schermata: il contenuto inizia sotto la piega | alta |
+| G6 | Nessuna navigazione persistente: scorrendo si perde il sommario. I 23 link «Torna al sommario» sono il segno del problema | alta |
+| G7 | Sezioni chiuse (`details`) presentate come una pila di barre grigie identiche; il contenuto si legge a scatti | media |
+| G8 | Pulsanti dei livelli e intestazioni nello stile vecchio, diversi dal lab; manca la barra in alto del lab | media |
+| G9 | Le sezioni comuni (Come si usa, Privacy, Glossario, Fonti) sono in coda, dopo circa 5000 px | media |
+
+### Progetto
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ■ Lab estrazione dati · Guida                          [Apri il lab ↗]       │ 56 px
+├──────────────────┬───────────────────────────────────────────────────────────┤
+│ Livello          │  Guida teorica per neofiti                                 │
+│ [Tutto│1│2│3]    │  Come mai un modello può restituire i dati…               │
+│                  │                                                            │
+│ PRIMI PASSI      │  ┌─ L1 ─ Che cos'è un modello linguistico ──────────────┐ │
+│  Modello ling.   │  │ testo, max 70ch                                       │ │
+│  I token         │  └───────────────────────────────────────────────────────┘ │
+│ ▌Come impara     │  ┌─ L1 ─ I token ────────────────────────────────────────┐ │
+│ CAPIRE           │  …                                                         │
+│  …               │                                                            │
+│ APPROFONDIRE     │                                                            │
+│  …               │                                                            │
+│ USO DEL LAB      │                                                            │
+│  Come si usa…    │                                                            │
+│  Glossario       │                                                            │
+└──────────────────┴───────────────────────────────────────────────────────────┘
+ 260 px, fissa,     colonna di lettura, scorre la pagina
+ scorre dentro
+```
+
+- **Stessa barra in alto del lab** (`tokens.css`): marchio, «Guida» e «Apri il lab ↗» in una nuova finestra.
+- **Sommario fisso a sinistra**, largo 260 px, con scorrimento interno:
+  - voci raggruppate per livello e una sezione «Uso del lab» (Come si usa, Privacy, Glossario, Fonti);
+  - la voce della sezione visibile è evidenziata mentre si scorre (`IntersectionObserver`), con la stessa barra d'accento dell'elenco prefissi del lab;
+  - i link «Torna al sommario» si eliminano.
+- **Contenuto:**
+  - colonna di lettura larga al massimo 70 caratteri, sezioni come `<section>` sempre aperte (non più `details`);
+  - titolo `h2` con un piccolo badge «Livello N»;
+  - le parole del glossario restano link.
+- **Livelli come filtro di lettura, non come stato nascosto:**
+  - interruttore segmentato «Tutto · 1 · 2 · 3» in testa al sommario;
+  - «1» mostra solo il livello 1, «2» i livelli 1 e 2, e così via;
+  - **valore predefinito «Tutto»**, così nessun link porta a una sezione nascosta;
+  - il livello sta nel parametro `?livello=2` dell'indirizzo, **mai nell'hash**: l'hash serve solo alle ancore;
+  - le sezioni comuni sono sempre visibili.
+- **Regola delle ancore (risolve G1–G4).** Quando l'indirizzo o un clic portano a `#id`:
+  1. se la sezione di destinazione, o la sezione che contiene la destinazione (per esempio una voce del glossario), è esclusa dal filtro, il filtro passa a «Tutto» con un avviso breve «Mostro tutti i livelli per aprire “…”»;
+  2. scorrimento morbido fino alla sezione, con un margine pari all'altezza della barra in alto (`scroll-margin-top`);
+  3. la sezione lampeggia una volta con lo sfondo d'accento tenue (800 ms; nessun effetto con `prefers-reduced-motion`);
+  4. il tasto Indietro del browser torna alla posizione precedente.
+
+  La scelta della sezione da mostrare e del filtro va in `site/lib/guide.js`, come funzioni pure con test.
+- **Tema scuro e caratteri** da `tokens.css`, come nel lab.
+
+### Criteri di accettazione
+
+1. **Sommario:** tutti i 23 link portano alla sezione, visibile e in cima alla vista, con ogni filtro di partenza (Tutto, 1, 2, 3).
+2. **Link dal lab:** `guida.html#s7b`, `#s9`, `#s11` e `#s12`, aperti da zero, mostrano subito la sezione richiesta.
+3. **Livello:** `?livello=2` mostra solo i livelli 1–2 e sopravvive ai clic sulle ancore; Indietro e Avanti funzionano.
+4. **Sommario sempre visibile:** a 1366×657 resta visibile mentre la pagina scorre; la voce corrente è evidenziata.
+5. **Test** dei moduli puri verdi, nessun errore in console, tema chiaro e scuro coerenti con il lab.
