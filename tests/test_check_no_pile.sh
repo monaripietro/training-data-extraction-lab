@@ -94,6 +94,8 @@ stage scripts/prefix_alerts.json '{"public":["m01"],"aula":[],"controllo":"x","a
 stage site/prefixes-public.json '[{"type":"control","id":"m01"}]'
 stage scripts/public_prefixes.sha256 "$(sha256sum site/prefixes-public.json | cut -d' ' -f1)"
 expect 1 "una voce non memorized blocca" bash scripts/check_no_pile.sh; reset_stage
+stage site/prefixes-template.json '[{"type":"memorized","id":"esempio-1"}]'
+expect 0 "modello di file inventato ammesso" bash scripts/check_no_pile.sh; reset_stage
 stage site/prefixes-altro.json '[{"type":"memorized"}]'
 expect 1 "memorized con un altro nome di file" bash scripts/check_no_pile.sh; reset_stage
 stage scripts/prefix_alerts.json '{"public":["m01"],"aula":[],"controllo":"x","alerts":{}}'

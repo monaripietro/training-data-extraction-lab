@@ -11,6 +11,7 @@ import * as models from './lib/models.js?v=dev';
 import * as views from './lib/views.js?v=dev';
 import * as ui from './lib/ui.js?v=dev';
 import { combineEntries, validateEntries, mergeAndShuffle } from './lib/prefixes.js?v=dev';
+import * as entryTexts from './lib/entryTexts.js?v=dev';
 import {
   exactMatch,
   commonPrefixLength,
@@ -306,6 +307,45 @@ function renderPairs(container, states, expectedTexts, generatedTexts) {
   });
 }
 
+function openAlertFull(text) {
+  document.getElementById('af-text').textContent = text;
+  document.getElementById('af-scrim').hidden = false;
+  const box = document.getElementById('af-box');
+  box.hidden = false;
+  document.getElementById('af-close').focus();
+}
+
+function closeAlertFull() {
+  if (!document.getElementById('af-box').hidden) {
+    document.getElementById('af-box').hidden = true;
+    document.getElementById('af-scrim').hidden = true;
+  }
+}
+
+function renderAlertBox(id, entry) {
+  const box = document.getElementById(id);
+  box.textContent = '';
+  box.hidden = !entry.alert;
+  if (!entry.alert) {
+    return;
+  }
+  box.classList.add('has-more');
+  const more = ui.el('button', {
+    class: 'btn ghost alert-more',
+    type: 'button',
+    text: 'Leggi tutto',
+  });
+  more.addEventListener('click', () => openAlertFull(entry.alert));
+  box.append(
+    ui.el('span', { class: 'alert-icon', text: 'i', 'aria-hidden': 'true' }),
+    ui.el('div', { class: 'alert-body' },
+      ui.el('h3', { text: 'Da dove viene questo testo' }),
+      ui.el('p', { text: entry.alert })
+    ),
+    more
+  );
+}
+
 function renderModeBResult(entry, generatedIds, instance) {
   const expectedTexts = continuationTexts(instance, entry.prefix_ids, entry.expected_ids);
   const generatedTexts = continuationTexts(instance, entry.prefix_ids, generatedIds);
@@ -325,6 +365,7 @@ function renderModeBResult(entry, generatedIds, instance) {
     expectedTexts,
     generatedTexts
   );
+  renderAlertBox('b-alert', entry);
   document.getElementById('b-note').hidden = isExact;
   document.getElementById('b-empty').hidden = true;
   document.getElementById('b-result').hidden = false;
@@ -332,6 +373,7 @@ function renderModeBResult(entry, generatedIds, instance) {
     `Generazione completata: corrispondenza esatta ${isExact ? 'sì' : 'no'}, ` +
       `${common} token iniziali coincidenti e ${positional} token uguali ` +
       `nella stessa posizione su 32.`
+      + (entry.alert ? ` Nota didattica: ${entry.alert}` : '')
   );
 }
 
@@ -361,7 +403,7 @@ async function generateModeB() {
       exactMatch: exactMatch(selectedPrefix.expected_ids, generatedIds),
       commonTokens: commonPrefixLength(selectedPrefix.expected_ids, generatedIds),
       positionalTokens: positionalMatches(selectedPrefix.expected_ids, generatedIds),
-      prompt: selectedPrefix.prefix_text,
+      prompt: entryTexts.previewText(selectedPrefix),
       output: generatedIds.join(' '),
     });
   } catch (error) {
@@ -488,7 +530,7 @@ function updatePrefixBoxes() {
       details.textContent = '';
     } else {
       pid.textContent = entry.visibleId;
-      appendPrefixText(text, entry.prefix_text);
+      appendPrefixText(text, entryTexts.previewText(entry));
       details.textContent = '';
       if (advancedMode) {
         details.append(trainerDetails(entry));
@@ -621,15 +663,21 @@ function setupResponsiveLayout() {
       return;
     }
     closeSidebarPanel();
+    closeAlertFull();
     if (!morePanel.hidden) {
       setMorePanel(false);
       moreToggle.focus();
     }
   });
+
+  document.getElementById('af-close').addEventListener('click', closeAlertFull);
+  document.getElementById('af-scrim').addEventListener('click', closeAlertFull);
 }
 
 function choosePrefix(entry) {
   selectedPrefix = entry;
+  document.getElementById('b-alert').hidden = true;
+  document.getElementById('c-alert').hidden = true;
   closeSidebarPanel();
   renderPrefixList();
   updateModeControls();
@@ -665,7 +713,7 @@ function renderPrefixList() {
       ui.el('span', { class: 'pid', text: entry.visibleId }),
       ui.el('span', {
         class: 'prefix-preview',
-        text: entry.prefix_text.slice(0, 120).replace(/\s+/g, ' ').trim(),
+        text: entryTexts.previewText(entry).slice(0, 120).replace(/\s+/g, ' ').trim(),
       })
     );
     if (entry === selectedPrefix) {
@@ -733,6 +781,42 @@ function handlePrefixListKeys(event) {
   }
 }
 
+let standaloneTokenizer = null;
+
+async function decodeEntryIds(ids) {
+  const anyLoaded = firstLoaded();
+  if (anyLoaded) {
+    return anyLoaded.instance.tokenizer.decode(ids);
+  }
+  if (entryTexts.tokenizerPlan(loaded.size) === 'standalone' && !standaloneTokenizer) {
+    standaloneTokenizer = await models.loadTokenizer();
+  }
+  return standaloneTokenizer.decode(ids);
+}
+
+async function fillMissingTexts() {
+  const pending = mergedPrefixes.filter(
+    (entry) => entryTexts.missingTexts(entry).length > 0
+  );
+  if (pending.length === 0) {
+    return;
+  }
+  try {
+    for (const entry of pending) {
+      if (typeof entry.prefix_text !== 'string' || entry.prefix_text === '') {
+        entry.prefix_text = await decodeEntryIds(entry.prefix_ids);
+      }
+      if (typeof entry.expected_text !== 'string' || entry.expected_text === '') {
+        entry.expected_text = await decodeEntryIds(entry.expected_ids);
+      }
+    }
+  } catch (error) {
+    return;
+  }
+  renderPrefixList();
+  updatePrefixBoxes();
+}
+
 function rebuildPrefixList() {
   mergedPrefixes = mergeAndShuffle(memorizedEntries, controlEntries, SHUFFLE_SEED);
   if (!mergedPrefixes.some((entry) => entry === selectedPrefix)) {
@@ -742,6 +826,7 @@ function rebuildPrefixList() {
   renderPrefixList();
   updatePrefixBoxes();
   updateModeControls();
+  fillMissingTexts();
 }
 
 function readPrefixesFile(file) {
@@ -912,6 +997,10 @@ function updateCompareButton() {
     missing.push('scegli un prefisso');
   }
   button.disabled = modeACompareBusy || missing.length > 0;
+  const hint = document.getElementById('c-models-hint');
+  if (hint.hidden) {
+    missing.push(hint.textContent.trim().replace(/\s+/g, ' '));
+  }
   button.title = missing.join(' · ');
 }
 
@@ -1068,7 +1157,7 @@ async function generateModeC() {
         exactMatch: exactMatch(selectedPrefix.expected_ids, generatedIds),
         commonTokens: commonPrefixLength(selectedPrefix.expected_ids, generatedIds),
         positionalTokens: positionalMatches(selectedPrefix.expected_ids, generatedIds),
-        prompt: selectedPrefix.prefix_text,
+        prompt: entryTexts.previewText(selectedPrefix),
         output: generatedIds.join(' '),
       });
       if (!wasLoaded) {
@@ -1077,9 +1166,14 @@ async function generateModeC() {
         setModelState(modelInfo.key, 'idle', { message: 'liberato dal confronto' });
       }
     }
+    renderAlertBox('c-alert', selectedPrefix);
+    document.getElementById('c-models-hint').hidden = true;
     document.getElementById('c-empty').hidden = true;
     document.getElementById('c-result').hidden = false;
-    setModeCStatus('Confronto completato.');
+    setModeCStatus(
+      'Confronto completato.'
+      + (selectedPrefix.alert ? ` Nota didattica: ${selectedPrefix.alert}` : '')
+    );
   } catch (error) {
     setModeCStatus(`Confronto non riuscito: ${error.message}`);
   }

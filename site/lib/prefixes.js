@@ -64,8 +64,14 @@ function validateEntry(raw, position) {
   if (raw.reviewed !== true) {
     errors.push(`${label}: la voce non è riveduta (reviewed diverso da true)`);
   }
-  if (typeof raw.prefix_text !== 'string' || typeof raw.expected_text !== 'string') {
-    errors.push(`${label}: manca il testo del prefisso o della continuazione`);
+  if ('prefix_text' in raw && typeof raw.prefix_text !== 'string') {
+    errors.push(`${label}: prefix_text, se presente, deve essere una stringa`);
+  }
+  if ('expected_text' in raw && typeof raw.expected_text !== 'string') {
+    errors.push(`${label}: expected_text, se presente, deve essere una stringa`);
+  }
+  if ('alert' in raw && typeof raw.alert !== 'string') {
+    errors.push(`${label}: alert, se presente, deve essere una stringa`);
   }
   if ('reproduced_pytorch' in raw && !isReproducedPytorch(raw.reproduced_pytorch)) {
     errors.push(
