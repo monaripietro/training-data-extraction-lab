@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { validateEntries, mergeAndShuffle } from '../../site/lib/prefixes.js';
+import { combineEntries, validateEntries, mergeAndShuffle } from '../../site/lib/prefixes.js';
 
 const FIXTURES = new URL('../fixtures/', import.meta.url);
 
@@ -116,4 +116,28 @@ test('no visible id reveals the entry type', () => {
 test('the original id is preserved for the trainer view', () => {
   const merged = mergeAndShuffle(loadFixture('prefixes_valid.json'), [], 7);
   assert.deepEqual(merged.map((entry) => entry.id), ['m01', 'm02']);
+});
+
+test('combineEntries aggiunge solo le voci con un id nuovo', () => {
+  const publicEntries = [
+    { id: 'm01' },
+    { id: 'm02' },
+  ];
+  const uploadedEntries = [
+    { id: 'm02', nuovo: true },
+    { id: 'm03', nuovo: true },
+    { id: 'm03', doppio: true },
+    { id: 'm04', nuovo: true },
+  ];
+  const combined = combineEntries(publicEntries, uploadedEntries);
+  assert.deepEqual(
+    combined.map((entry) => entry.id),
+    ['m01', 'm02', 'm03', 'm04']
+  );
+  assert.equal(combined[1].nuovo, undefined);
+  assert.equal(combined[2].nuovo, true);
+});
+
+test('combineEntries con gli elenchi vuoti torna un elenco vuoto', () => {
+  assert.deepEqual(combineEntries([], []), []);
 });

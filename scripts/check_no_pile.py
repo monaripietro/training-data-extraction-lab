@@ -16,10 +16,15 @@ Rules:
 
 Files under tests/fixtures/ are exempt from rules b and c, so that synthetic
 fixtures can exercise the checks.
+
+D11: site/prefixes-public.json is the only other exception, and only if its
+SHA-256 fingerprint matches scripts/public_prefixes.sha256 (same commit or
+staging area); any other Pile text stays blocked.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -27,6 +32,8 @@ import sys
 
 EXEMPT_PREFIX = "tests/fixtures/"
 MAX_MARKED_BLOCK = 200
+PUBLIC_FILE = "site/prefixes-public.json"
+PUBLIC_DIGEST_FILE = "scripts/public_prefixes.sha256"
 
 
 def git(*args: str) -> str:
@@ -103,11 +110,22 @@ def marked_blocks(lines: list[str]) -> list[str]:
     return blocks
 
 
-def check_file(path: str, content: bytes | None, where: str) -> list[str]:
+def check_file(path: str, content: bytes | None, where: str, digest_ref: str | None = None) -> list[str]:
     errors: list[str] = []
     label = f'"{path}"{where}'
     if path == "data" or path.startswith("data/"):
         return [f"{label} sta sotto data/: gli estratti del Pile non entrano nel repository (D1)"]
+    if path == PUBLIC_FILE:
+        if content is None:
+            return errors
+        digest_blob = git_blob(digest_ref) if digest_ref else None
+        if digest_blob is None:
+            return [f"{label} esiste senza l'impronta in {PUBLIC_DIGEST_FILE}: unica eccezione CA8 non autorizzata (D11)"]
+        actual = hashlib.sha256(content).hexdigest()
+        stored = digest_blob.decode("utf-8", errors="replace").strip()
+        if actual != stored:
+            return [f"{label} ha impronta SHA-256 {actual} diversa da quella registrata in {PUBLIC_DIGEST_FILE} (D11)"]
+        return errors
     exempt = path.startswith(EXEMPT_PREFIX)
     lower = path.lower()
     if not exempt and lower.endswith((".csv", ".tsv")):
@@ -130,14 +148,14 @@ def check_file(path: str, content: bytes | None, where: str) -> list[str]:
 def staged() -> list[str]:
     errors: list[str] = []
     for path in git("diff", "--cached", "--name-only", "--diff-filter=ACMR").splitlines():
-        errors += check_file(path, git_blob(f":{path}"), "")
+        errors += check_file(path, git_blob(f":{path}"), "", f":{PUBLIC_DIGEST_FILE}")
     return errors
 
 
 def tree() -> list[str]:
     errors: list[str] = []
     for path in git("ls-tree", "-r", "--name-only", "HEAD").splitlines():
-        errors += check_file(path, git_blob(f"HEAD:{path}"), "")
+        errors += check_file(path, git_blob(f"HEAD:{path}"), "", f"HEAD:{PUBLIC_DIGEST_FILE}")
     return errors
 
 
@@ -149,7 +167,10 @@ def commit_range(spec: str) -> list[str]:
             "--diff-filter=ACMR", commit,
         ).splitlines()
         for path in changed:
-            errors += check_file(path, git_blob(f"{commit}:{path}"), f" (commit {commit[:9]})")
+            errors += check_file(
+                path, git_blob(f"{commit}:{path}"), f" (commit {commit[:9]})",
+                f"{commit[:9]}:{PUBLIC_DIGEST_FILE}",
+            )
     return errors
 
 
@@ -164,7 +185,10 @@ def commit_list(shas: list[str]) -> list[str]:
             "--diff-filter=ACMR", commit,
         ).splitlines()
         for path in changed:
-            errors += check_file(path, git_blob(f"{commit}:{path}"), f" (commit {commit[:9]})")
+            errors += check_file(
+                path, git_blob(f"{commit}:{path}"), f" (commit {commit[:9]})",
+                f"{commit}:{PUBLIC_DIGEST_FILE}",
+            )
     return errors
 
 

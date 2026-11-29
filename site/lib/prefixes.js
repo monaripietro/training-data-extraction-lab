@@ -96,6 +96,18 @@ function mulberry32(seedValue) {
   };
 }
 
+export function combineEntries(publicEntries, uploadedEntries) {
+  const known = new Set(publicEntries.map((entry) => entry.id));
+  const combined = [...publicEntries];
+  for (const entry of uploadedEntries) {
+    if (!known.has(entry.id)) {
+      known.add(entry.id);
+      combined.push(entry);
+    }
+  }
+  return combined;
+}
+
 export function mergeAndShuffle(memorized, controls, seed) {
   const combined = [...memorized, ...controls];
   const random = mulberry32(hashSeed(seed));

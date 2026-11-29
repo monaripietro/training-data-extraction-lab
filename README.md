@@ -63,12 +63,22 @@ finalizzazione con `--finalize`; un esempio completo è in
 `docs/test-report.md`, sezione T3, e la sintassi dei comandi con
 `python scripts/prepare_prefixes.py --help`.
 Il sito include invece i prefissi di controllo (`site/controls.json`), testi
-inventati mai visti dal modello.
+inventati mai visti dal modello, e da D11 un piccolo insieme di prefissi
+pubblici (`site/prefixes-public.json`, 16 voci scelte tra licenze software e
+intestazioni di articoli scientifici): lo genera il formatore con
+`scripts/prepare_prefixes.py --public`, che registra l'impronta SHA-256 in
+`scripts/public_prefixes.sha256`. Il controllo CA8 accetta solo quel file e
+solo se l'impronta coincide; un `prefixes.json` caricato dal disco aggiunge
+le voci non già presenti, confrontando gli id. Provenienza e licenze dei
+prefissi pubblici sono nella guida, sezione
+«Provenienza dei prefissi e licenze».
 
 ## Privacy
 
 Gli estratti del Pile non sono mai pubblicati: nessun file versionato li
-contiene (hook e controllo `scripts/check_no_pile.sh`). Il formatore consegna
+contiene (hook e controllo `scripts/check_no_pile.sh`), con l'unica eccezione
+autorizzata da D11: `site/prefixes-public.json`, accettato solo se la sua
+impronta SHA-256 coincide con `scripts/public_prefixes.sha256`. Il formatore consegna
 `prefixes.json` ai partecipanti in aula, su un canale interno del cliente, e
 il file va cancellato a fine lezione; la procedura in caso di incidente è in
 `docs/procedura-dati.md`. La pagina legge il file solo nel browser e non

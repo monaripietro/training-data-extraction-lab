@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import hashlib
 import json
 import random
 import re
@@ -372,6 +373,39 @@ def check_recheck_entry(entry):
             )
 
 
+def run_public(args):
+    try:
+        ids_text = Path(args.public_ids).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise PreparazioneError(f"il file degli id pubblici non esiste: {args.public_ids}")
+    ids = sorted({line.strip() for line in ids_text.splitlines() if line.strip()})
+    if not ids:
+        raise PreparazioneError(f"nessun id in {args.public_ids}")
+    entries = read_json(args.public_in)
+    if not isinstance(entries, list):
+        raise PreparazioneError(f"il file {args.public_in} non contiene un elenco di voci")
+    by_id = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("id"), str):
+            raise PreparazioneError(f"una voce di {args.public_in} non ha un id valido")
+        by_id[entry["id"]] = entry
+    selected = []
+    for entry_id in ids:
+        if entry_id not in by_id:
+            raise PreparazioneError(f"l'id {entry_id} non esiste in {args.public_in}")
+        entry = by_id[entry_id]
+        if entry.get("reviewed") is not True:
+            raise PreparazioneError(
+                f"la voce {entry_id} non è riveduta (reviewed diverso da true)"
+            )
+        selected.append(entry)
+    write_json(args.public_out, selected)
+    digest = hashlib.sha256(Path(args.public_out).read_bytes()).hexdigest()
+    Path(args.public_digest_out).write_text(digest + "\n", encoding="utf-8")
+    print(f"Scritte {len(selected)} voci pubbliche in {args.public_out}")
+    print(f"Impronta SHA-256 registrata in {args.public_digest_out}")
+
+
 def run_recheck(args):
     if args.cross:
         run_recheck_cross(args)
@@ -568,6 +602,31 @@ def parse_args(argv):
         default="data/prefixes.json",
         help="file dei prefissi scritto da --finalize",
     )
+    parser.add_argument(
+        "--public",
+        action="store_true",
+        help="estrae le voci pubbliche rivedute (D11) e ne registra l'impronta SHA-256",
+    )
+    parser.add_argument(
+        "--public-ids",
+        default="scripts/public_ids.txt",
+        help="file con gli id delle voci pubbliche, uno per riga",
+    )
+    parser.add_argument(
+        "--public-in",
+        default="data/prefixes.json",
+        help="file dei prefissi riveduti letto da --public",
+    )
+    parser.add_argument(
+        "--public-out",
+        default="site/prefixes-public.json",
+        help="output delle voci pubbliche",
+    )
+    parser.add_argument(
+        "--public-digest-out",
+        default="scripts/public_prefixes.sha256",
+        help="file dell'impronta SHA-256 delle voci pubbliche",
+    )
     parser.add_argument("--controls", help="file sorgente dei controlli (T4)")
     parser.add_argument("--controls-out", default="site/controls.json", help="output dei controlli")
     parser.add_argument(
@@ -623,6 +682,8 @@ def main(argv=None):
             raise PreparazioneError("--cross richiede --recheck")
         if args.recheck:
             run_recheck(args)
+        elif args.public:
+            run_public(args)
         elif args.finalize:
             run_finalize(args)
         elif args.controls:

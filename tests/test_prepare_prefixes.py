@@ -810,3 +810,64 @@ class CrossRequiresRecheckTests(unittest.TestCase):
                     sys.modules.pop(name, None)
                 else:
                     sys.modules[name] = module
+
+
+class PublicTest(unittest.TestCase):
+    def entry(self, entry_id, reviewed=True):
+        return {
+            "id": entry_id,
+            "type": "memorized",
+            "reviewed": reviewed,
+            "prefix_ids": list(range(32)),
+            "expected_ids": list(range(32, 64)),
+            "prefix_text": "testo",
+            "expected_text": "atteso",
+        }
+
+    def run_public(self, tmp, entries, ids):
+        import argparse
+
+        data = Path(tmp) / "data"
+        data.mkdir(parents=True)
+        (data / "prefixes.json").write_text(json.dumps(entries), encoding="utf-8")
+        ids_file = Path(tmp) / "ids.txt"
+        ids_file.write_text("\n".join(ids) + "\n", encoding="utf-8")
+        out = Path(tmp) / "site" / "prefixes-public.json"
+        digest = Path(tmp) / "public_prefixes.sha256"
+        args = argparse.Namespace(
+            public=True,
+            public_ids=str(ids_file),
+            public_in=str(data / "prefixes.json"),
+            public_out=str(out),
+            public_digest_out=str(digest),
+        )
+        pp.run_public(args)
+        return out, digest
+
+    def test_public_selects_sorts_and_records_digest(self):
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as tmp:
+            entries = [
+                self.entry("m09"),
+                self.entry("m01"),
+                self.entry("zz", reviewed=False),
+                self.entry("altro"),
+            ]
+            out, digest = self.run_public(tmp, entries, ["m09", "m01"])
+            written = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual([e["id"] for e in written], ["m01", "m09"])
+            expected = hashlib.sha256(out.read_bytes()).hexdigest()
+            self.assertEqual(digest.read_text(encoding="utf-8").strip(), expected)
+
+    def test_public_rejects_missing_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(pp.PreparazioneError) as ctx:
+                self.run_public(tmp, [self.entry("m01")], ["m02"])
+            self.assertIn("m02", str(ctx.exception))
+
+    def test_public_rejects_entry_not_reviewed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(pp.PreparazioneError) as ctx:
+                self.run_public(tmp, [self.entry("m01", reviewed=False)], ["m01"])
+            self.assertIn("reviewed", str(ctx.exception))
