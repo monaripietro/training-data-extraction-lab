@@ -799,6 +799,63 @@ label {
   color: var(--text-3);
 }
 
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.suggestions .pill {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.suggestions .pill:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.a-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.a-cell {
+  display: grid;
+  grid-template-rows: 11px auto;
+  gap: 0;
+  padding: 2px 5px 3px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.35;
+  background: var(--accent-soft);
+  animation: cellIn 260ms var(--ease) backwards;
+  animation-delay: calc(var(--i) * 14ms);
+}
+
+.a-cell .n {
+  font: 10px var(--font-ui);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.a-cell .t {
+  color: var(--text);
+  white-space: pre;
+}
+
+.a-cell.is-repeat {
+  border: 1px dashed var(--accent);
+}
+
 .prefix-box .txt {
   grid-column: 2;
   font-family: var(--font-mono);
