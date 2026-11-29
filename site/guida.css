@@ -65,9 +65,10 @@ code {
 .g-index {
   position: sticky;
   top: 56px;
-  max-height: calc(100dvh - 56px);
-  overflow-y: auto;
-  padding: 14px 10px 24px 14px;
+  height: calc(100dvh - 56px);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 10px 14px 14px;
   border-right: 1px solid var(--border);
   background: var(--surface);
 }
@@ -106,6 +107,13 @@ code {
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow);
+}
+
+.g-toc {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 10px;
 }
 
 .g-toc h3 {
@@ -167,7 +175,9 @@ code {
 
 .g-main {
   padding: 20px 28px 40px;
-  max-width: calc(70ch + 40px);
+  max-width: calc(70ch + 56px);
+  margin: 0 auto;
+  width: 100%;
 }
 
 .g-main h1 {
@@ -229,9 +239,11 @@ a.term {
 
 .g-footer {
   grid-column: 2;
-  padding: 16px 28px 32px;
+  max-width: calc(70ch + 56px);
+  margin: 8px auto 0;
+  width: 100%;
+  padding: 16px 0 32px;
   border-top: 1px solid var(--border);
-  margin-top: 8px;
 }
 
 .g-footer p {
@@ -263,9 +275,14 @@ a.term {
 
   .g-index {
     position: static;
-    max-height: none;
+    height: auto;
     border-right: 0;
     border-bottom: 1px solid var(--border);
+  }
+
+  .g-toc {
+    overflow-y: visible;
+    flex: none;
   }
 
   .g-footer {
