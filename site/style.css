@@ -1280,6 +1280,7 @@ label {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
+}
 
 @media (max-width: 1340px) {
   .brand small,
@@ -1431,6 +1432,46 @@ label {
 
   .alert-box.has-more .alert-more {
     display: inline-flex;
+  }
+}
+
+@media (min-width: 1024px) {
+  .view {
+    padding-top: 10px;
+    padding-bottom: 18px;
+    gap: 8px;
+  }
+
+  .prefix-box {
+    padding: 8px 14px;
+  }
+
+  .result {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .metric {
+    padding: 6px 10px;
+  }
+
+  .metric .v {
+    font-size: 19px;
+  }
+
+  .strip-axis {
+    margin-top: 0;
+  }
+
+  .alert-box {
+    gap: 8px;
+    padding: 4px 10px;
+  }
+
+  .alert-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 11px;
   }
 }
 
