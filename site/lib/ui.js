@@ -35,14 +35,17 @@ export function createModelCard({ key, label, onLoad }) {
     text: `Carica ${label}`,
   });
   button.addEventListener('click', onLoad);
+  const bar = el('span', { class: 'progress', 'aria-hidden': 'true' });
+  bar.append(el('i'));
   const root = el(
     'article',
     { class: 'model-card' },
     el('h3', { text: label }),
     status,
+    bar,
     button
   );
-  return { key, root, status, button };
+  return { key, root, status, button, bar };
 }
 
 export function setModelState(card, state, { progress = null, message = '' } = {}) {
@@ -58,6 +61,15 @@ export function setModelState(card, state, { progress = null, message = '' } = {
   card.status.classList.toggle('is-error', state === 'error');
   card.button.disabled =
     state === 'loading' || state === 'preparing' || state === 'ready';
+  if (card.bar) {
+    const fill = card.bar.firstChild;
+    if (state === 'loading' && typeof progress === 'number') {
+      fill.style.setProperty('--p', `${Math.round(progress)}%`);
+      card.bar.hidden = false;
+    } else {
+      card.bar.hidden = true;
+    }
+  }
 }
 
 export function trainerToolsHidden(trainerViewActive) {
@@ -65,6 +77,7 @@ export function trainerToolsHidden(trainerViewActive) {
 }
 
 
-export function trainerModeEnabled(search) {
-  return new URLSearchParams(search).has('formatore');
+export function advancedModeEnabled(search) {
+  const params = new URLSearchParams(search);
+  return params.has('avanzata') || params.has('formatore');
 }

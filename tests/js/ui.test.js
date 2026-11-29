@@ -1,16 +1,21 @@
-import test from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { trainerToolsHidden, trainerModeEnabled } from '../../site/lib/ui.js';
+import {
+  trainerToolsHidden,
+  advancedModeEnabled,
+} from '../../site/lib/ui.js';
 
-test('the trainer tools are hidden unless the trainer view is active', () => {
+test('the advanced tools are hidden unless the advanced mode is active', () => {
   assert.equal(trainerToolsHidden(true), false);
   assert.equal(trainerToolsHidden(false), true);
 });
 
-test('the trainer view is enabled only with the formatore parameter', () => {
-  assert.equal(trainerModeEnabled(''), false);
-  assert.equal(trainerModeEnabled('?formatore'), true);
-  assert.equal(trainerModeEnabled('?x=1&formatore'), true);
-  assert.equal(trainerModeEnabled('?formazione'), false);
+test('advancedModeEnabled accepts avanzata and formatore', () => {
+  assert.equal(advancedModeEnabled(''), false);
+  assert.equal(advancedModeEnabled('?formatore'), true);
+  assert.equal(advancedModeEnabled('?avanzata'), true);
+  assert.equal(advancedModeEnabled('?x=1&avanzata'), true);
+  assert.equal(advancedModeEnabled('?avanzata=0'), true);
+  assert.equal(advancedModeEnabled('?formazione'), false);
 });

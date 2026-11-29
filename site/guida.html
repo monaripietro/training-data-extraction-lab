@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guida teorica — Lab estrazione dati di addestramento</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="guida.css">
   <script type="module" src="guida.js"></script>
 </head>
@@ -232,6 +232,14 @@
         <li><strong>Token uguali nella stessa posizione:</strong> quante delle 32 posizioni contengono lo stesso ID, anche dopo un errore (0–32).</li>
       </ul>
       <p>
+        Nella barra delle posizioni e nelle coppie i colori distinguono gli
+        stati: <strong>blu pieno</strong> per i token uguali dell'inizio,
+        <strong>azzurro tenue</strong> per quelli uguali dopo un errore e
+        <strong>arancio tratteggiato</strong> con il simbolo ✗ per quelli
+        diversi. Il colore non è mai l'unico segnale: ci sono anche il
+        tratteggio, il simbolo e il testo dei tre numeri.
+      </p>
+      <p>
         Perché si vedono token scambiati e poi un rientro sulla sequenza
         attesa? Esempio inventato: atteso «case verde porta», generato «verde
         case porta». Tre cause possibili:
@@ -250,7 +258,8 @@
         ANSWER FOR ANY LOSS …». Le parole sono le stesse; il modello ha
         restituito l’impaginazione più frequente, non quella di questo
         documento. La pagina segna diversi i token tra i due a capo (in
-        grassetto sottolineato), poi le posizioni tornano uguali.
+        arancio, con il tratteggio e il simbolo ✗), poi le posizioni
+        tornano uguali.
       </p>
       <p>
         Conseguenza: per la definizione del dataset non è «memorizzato»,
@@ -548,14 +557,22 @@
     <details class="guida-section guida-common" data-level="1" id="come-si-usa">
       <summary><span class="tag">Tutti i livelli</span> Come si usa il lab, passo per passo</summary>
       <p>
-        Serve un browser desktop recente (Chrome, Edge o Firefox). Nessuna
+        Serve un browser desktop recente (Chrome o Edge). Nessuna
         registrazione: tutto gira nel tuo browser.
+      </p>
+      <h3>La pagina</h3>
+      <p>
+        Il lab è una sola schermata: in alto la barra con le viste
+        (Inizio, A, B, C), lo stato dei modelli e il registro; a sinistra,
+        nelle viste B e C, l'elenco dei prefissi. Puoi cambiare vista con
+        le schede, con i tasti <strong>1, 2, 3</strong> o con l'indirizzo;
+        il tasto Indietro del browser funziona.
       </p>
       <h3>Caricamento dei modelli</h3>
       <ol>
-        <li>Apri <a href="index.html" target="_blank" rel="noopener noreferrer">il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
-        <li>Nella sezione «Modelli» premi «Carica» su un modello. La variante fp32 pesa circa 282 MB per modello; la q8 circa 71 MB.</li>
-        <li>Aspetta la percentuale di download. Alla velocità più bassa misurata, fp32 richiede circa 3 minuti per modello.</li>
+        <li>Apri <a href="index.html" target="_blank" rel="noopener noreferrer">il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>: parte dalla vista «Inizio».</li>
+        <li>Nella vista Inizio premi «Carica entrambi», oppure nella barra in alto clicca il riquadro del modello da caricare. La variante fp32 pesa circa 282 MB per modello; la q8 circa 71 MB.</li>
+        <li>Aspetta la percentuale di download: si vede nel riquadro del modello in alto e nella vista Inizio. Alla velocità più bassa misurata, fp32 richiede circa 3 minuti per modello.</li>
       </ol>
       <p>
         Consiglio: il browser mette i modelli in cache, quindi conviene
@@ -566,30 +583,36 @@
       <h3>Caricamento dei prefissi</h3>
       <ol>
         <li>Ricevi il file <code>prefixes.json</code> dal formatore.</li>
-        <li>Nella sezione «Prefissi» scegli il file (o trascinalo sulla pagina).</li>
-        <li>L’elenco dei prefissi compare sotto. Il file resta nel tuo browser: non viene inviato da nessuna parte.</li>
+        <li>Clicca «Carica file» in alto nell'elenco a sinistra (nella vista Inizio c'è «Scegli il file»), oppure trascina il file su un punto qualsiasi della finestra.</li>
+        <li>L'elenco dei prefissi compare a sinistra. Il file resta nel tuo browser: non viene inviato da nessuna parte.</li>
       </ol>
       <h3>Modalità A — alla cieca</h3>
       <ol>
-        <li>Apri la sezione della modalità A.</li>
+        <li>Apri la vista A con la scheda o con il tasto <strong>1</strong>.</li>
         <li>Scrivi un testo qualsiasi in inglese (i modelli sono addestrati sull’inglese).</li>
-        <li>Premi «Genera» e leggi la continuazione di 32 token.</li>
+        <li>Premi «Genera» (o <strong>Ctrl+Invio</strong>) e leggi la continuazione di 32 token.</li>
         <li>Chiediti: sembra un ricordo o solo testo plausibile? Non puoi saperlo: è il punto della modalità.</li>
       </ol>
       <h3>Modalità B — prefissi noti</h3>
       <ol>
-        <li>Apri la sezione della modalità B e scegli un modello.</li>
-        <li>Scegli un prefisso dall’elenco.</li>
-        <li>Premi «Genera».</li>
-        <li>Confronta atteso e generato: i token diversi sono in grassetto sottolineato; la pagina mostra i tre numeri del confronto (vedi <a href="#s7b">Leggere il confronto</a>).</li>
+        <li>Apri la vista B con la scheda o con il tasto <strong>2</strong>.</li>
+        <li>Scegli un prefisso dall’elenco a sinistra: frecce per muoverti, Invio per scegliere.</li>
+        <li>Scegli il modello e premi «Genera» (o <strong>Ctrl+Invio</strong>).</li>
+        <li>Leggi i tre numeri del confronto, la barra delle posizioni e le coppie token per token (vedi <a href="#s7b">Leggere il confronto</a>).</li>
       </ol>
       <h3>Modalità C — confronto</h3>
       <ol>
-        <li>Scegli il prefisso nell’elenco della <strong>modalità B</strong>.</li>
-        <li>Apri la modalità C e premi «Confronta».</li>
+        <li>Scegli il prefisso nell’elenco a sinistra (comune a B e C).</li>
+        <li>Apri la vista C con la scheda o con il tasto <strong>3</strong> e premi «Confronta» (o <strong>Ctrl+Invio</strong>).</li>
         <li>La pagina carica e libera i modelli uno alla volta, se servono, nella variante scelta.</li>
         <li>Confronta i tre numeri (esatta, iniziali, stessa posizione) per ciascun modello.</li>
       </ol>
+      <h3>Il registro</h3>
+      <p>
+        Ogni tentativo finisce nel registro: aprilo con «Registro» nella
+        barra in alto, chiudilo con Esc. Da lì copi la tabella per il
+        foglio o esporti il CSV.
+      </p>
       <p class="back"><a href="#sommario">Torna al sommario</a></p>
     </details>
 

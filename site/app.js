@@ -8,13 +8,14 @@
 // with FileReader and never leaves the browser.
 
 import * as models from './lib/models.js';
+import * as views from './lib/views.js';
 import * as ui from './lib/ui.js';
 import { validateEntries, mergeAndShuffle } from './lib/prefixes.js';
 import {
   exactMatch,
   commonPrefixLength,
   positionalMatches,
-  segments,
+  positionStates,
 } from './lib/compare.js';
 import { decodePerToken, visibleWhitespace, visibleTokenText } from './lib/tokens.js';
 import { createProgressTracker, formatBytes } from './lib/progress.js';
@@ -31,25 +32,89 @@ let mergedPrefixes = [];
 let selectedPrefix = null;
 const attempts = [];
 
-function variantSelect() {
-  return document.getElementById('variant');
+let activeVariant = 'fp32';
+
+function variantButtons() {
+  return Array.from(document.querySelectorAll('#variant-seg button'));
 }
 
 function currentVariant() {
-  return variantSelect().value;
+  return activeVariant;
+}
+
+function setVariant(variant) {
+  activeVariant = variant;
+  for (const button of variantButtons()) {
+    button.setAttribute('aria-pressed', String(button.dataset.variant === variant));
+  }
+  for (const [key, instance] of loaded) {
+    if (instance.dtype !== variant) {
+      models.dispose(instance);
+      loaded.delete(key);
+      setModelState(key, 'idle', { message: 'variante cambiata, ricarica il modello' });
+      refreshModelSelect();
+    }
+  }
+  showToast(`Variante ${variant}`);
+  announce(`Variante ${variant}`);
+}
+
+const VARIANT_SIZE = {
+  fp32: '282 MB',
+  q8: '71 MB',
+};
+
+const CHIP_TITLES = {
+  idle: 'Clic per caricare il modello',
+  preparing: 'Preparazione del download…',
+  loading: 'Download in corso',
+  ready: 'Modello pronto',
+  error: 'Errore di caricamento, clic per riprovare',
+};
+
+function chipFor(key) {
+  return document.getElementById(`chip-${key}`);
+}
+
+function setModelState(key, state, { progress = null, message = '' } = {}) {
+  const card = cards.get(key);
+  if (card) {
+    ui.setModelState(card, state, { progress, message });
+  }
+  const chip = chipFor(key);
+  if (chip) {
+    chip.dataset.state = state;
+    const stateSpan = chip.querySelector('.state');
+    const bar = chip.querySelector('.bar');
+    if (state === 'loading' && typeof progress === 'number') {
+      stateSpan.textContent = `${Math.round(progress)}%`;
+      bar.style.setProperty('--p', `${Math.round(progress)}%`);
+    } else if (state === 'ready') {
+      stateSpan.textContent = '';
+      bar.style.setProperty('--p', '0%');
+    } else {
+      stateSpan.textContent = '';
+      bar.style.setProperty('--p', '0%');
+    }
+    const title = CHIP_TITLES[state] ?? state;
+    chip.title = state === 'ready' && message
+      ? `${title}: ${message}`
+      : state === 'error' && message
+        ? `${title}: ${message}`
+        : title;
+  }
 }
 
 async function loadOne(modelInfo) {
   const card = cards.get(modelInfo.key);
-  if (loaded.has(modelInfo.key) || card.button.disabled) {
+  if (loaded.has(modelInfo.key) || (card && card.button.disabled)) {
     return;
   }
   await performLoad(modelInfo);
 }
 
 async function performLoad(modelInfo) {
-  const card = cards.get(modelInfo.key);
-  ui.setModelState(card, 'preparing', { message: 'nessun dato scaricato' });
+  setModelState(modelInfo.key, 'preparing', { message: 'nessun dato scaricato' });
   const tracker = createProgressTracker();
   try {
     const instance = await models.loadModel(modelInfo.repoId, {
@@ -58,13 +123,13 @@ async function performLoad(modelInfo) {
         const progress = tracker.update(data);
         const downloaded = formatBytes(progress.loadedBytes);
         if (progress.percent === null) {
-          ui.setModelState(card, 'preparing', { message: `${downloaded} scaricati` });
+          setModelState(modelInfo.key, 'preparing', { message: `${downloaded} scaricati` });
         } else {
           const modelDownloaded = formatBytes(progress.modelLoadedBytes);
           const modelSize = progress.modelTotalBytes > 0
             ? `${modelDownloaded} di ${formatBytes(progress.modelTotalBytes)}`
             : modelDownloaded;
-          ui.setModelState(card, 'loading', {
+          setModelState(modelInfo.key, 'loading', {
             progress: progress.percent,
             message: modelSize,
           });
@@ -73,16 +138,16 @@ async function performLoad(modelInfo) {
     });
     if (instance.dtype !== currentVariant()) {
       models.dispose(instance);
-      ui.setModelState(card, 'idle', { message: 'variante cambiata, ricarica il modello' });
+      setModelState(modelInfo.key, 'idle', { message: 'variante cambiata, ricarica il modello' });
       return;
     }
     tracker.finish();
     loaded.set(modelInfo.key, instance);
-    ui.setModelState(card, 'ready', { message: `variante ${instance.dtype}` });
+    setModelState(modelInfo.key, 'ready', { message: `variante ${instance.dtype} · ${VARIANT_SIZE[instance.dtype]}` });
     refreshModelSelect();
   } catch (error) {
     loaded.delete(modelInfo.key);
-    ui.setModelState(card, 'error', {
+    setModelState(modelInfo.key, 'error', {
       message: 'impossibile scaricare il modello, controlla la connessione e riprova',
     });
     console.error(error);
@@ -95,8 +160,19 @@ async function loadAll() {
   }
 }
 
+function announce(text) {
+  if (text) {
+    document.getElementById('announcer').textContent = text;
+  }
+}
+
+function reducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 function setModeBStatus(text) {
   document.getElementById('b-status').textContent = text;
+  announce(text);
 }
 
 function populateModelSelect(selectId) {
@@ -124,10 +200,26 @@ function refreshModelSelect() {
   updateCompareButton();
 }
 
+function modelLabel(key) {
+  if (!key) {
+    return '';
+  }
+  const modelInfo = models.MODELS.find((info) => info.key === key);
+  return modelInfo ? modelInfo.label : key;
+}
+
 function updateGenerateButton() {
   const button = document.getElementById('b-generate');
   const modelKey = document.getElementById('b-model').value;
-  button.disabled = selectedPrefix === null || !loaded.has(modelKey);
+  const missing = [];
+  if (selectedPrefix === null) {
+    missing.push('scegli un prefisso a sinistra');
+  }
+  if (!loaded.has(modelKey)) {
+    missing.push(modelKey ? `carica prima il modello ${modelLabel(modelKey)}` : 'carica prima un modello');
+  }
+  button.disabled = missing.length > 0;
+  button.title = missing.join(' · ');
 }
 
 function continuationTexts(instance, prefixIds, continuationIds) {
@@ -135,35 +227,104 @@ function continuationTexts(instance, prefixIds, continuationIds) {
   return decodePerToken([...prefixIds, ...continuationIds], decode).slice(prefixIds.length);
 }
 
-function renderTokenList(container, texts, equalFlags) {
+function metricBox(label, value, variant, swatch, countFrom = null, max = null) {
+  const key = ui.el('div', { class: 'k' });
+  if (swatch !== null) {
+    key.append(ui.el('span', { class: `swatch ${swatch}` }));
+  }
+  key.append(label);
+  let v;
+  if (countFrom !== null && max !== null) {
+    const numberEl = ui.el('span', { class: 'num', text: String(countFrom) });
+    v = ui.el('div', { class: 'v' }, numberEl, ui.el('small', { text: `/${max}` }));
+    animateMetric(numberEl, countFrom);
+  } else {
+    v = ui.el('div', { class: 'v', text: value });
+  }
+  return ui.el('div', { class: `metric ${variant}` }, key, v);
+}
+
+function animateMetric(valueEl, count) {
+  if (reducedMotion()) {
+    valueEl.textContent = String(count);
+    return;
+  }
+  const started = performance.now();
+  function frame(now) {
+    const progress = Math.min(1, (now - started) / 400);
+    valueEl.textContent = String(Math.round(count * progress));
+    if (progress < 1) {
+      window.requestAnimationFrame(frame);
+    }
+  }
+  window.requestAnimationFrame(frame);
+}
+
+function renderMetrics(container, { exact, common, positional }, compact) {
   container.textContent = '';
-  texts.forEach((text, index) => {
-    const item = ui.el(
-      'li',
-      {
-        class: equalFlags[index] ? 'token-equal' : 'token-different',
-        title: equalFlags[index] ? 'token coincidente' : 'token diverso',
-      },
-      ui.el('span', { text: visibleTokenText(text) })
+  const labels = compact
+    ? ['Esatta', 'Iniziali', 'Stessa posizione']
+    : ['Corrispondenza esatta', 'Token iniziali uguali', 'Uguali nella stessa posizione'];
+  container.append(
+    metricBox(labels[0], exact ? '✓ sì' : '✗ no', exact ? 'yes' : 'no', null),
+    metricBox(labels[1], '', 'run', 'run', common, 32),
+    metricBox(labels[2], '', 'same', 'same', positional, 32)
+  );
+}
+
+function renderStrip(strip, states) {
+  strip.textContent = '';
+  const equal = states.filter((state) => state !== 'diff').length;
+  const run = states.filter((state) => state === 'run').length;
+  strip.setAttribute(
+    'aria-label',
+    `${equal} posizioni uguali su 32, le prime ${run} consecutive`
+  );
+  states.forEach((state, index) => {
+    const cell = ui.el('i', { class: state });
+    cell.style.setProperty('--i', String(index));
+    strip.append(cell);
+  });
+}
+
+function renderPairs(container, states, expectedTexts, generatedTexts) {
+  container.textContent = '';
+  states.forEach((state, index) => {
+    const pair = ui.el('div', {
+      class: `pair ${state}`,
+      title: `posizione ${index + 1}: ${state === 'diff' ? 'diverso' : 'uguale'}`,
+    });
+    pair.style.setProperty('--i', String(index));
+    pair.append(
+      ui.el('span', { class: 'n', text: String(index + 1) }),
+      ui.el('span', { class: 'e', text: visibleTokenText(expectedTexts[index]) }),
+      ui.el('span', { class: 'g', text: visibleTokenText(generatedTexts[index]) })
     );
-    container.append(item);
+    container.append(pair);
   });
 }
 
 function renderModeBResult(entry, generatedIds, instance) {
   const expectedTexts = continuationTexts(instance, entry.prefix_ids, entry.expected_ids);
   const generatedTexts = continuationTexts(instance, entry.prefix_ids, generatedIds);
-  const segmentList = segments(entry.expected_ids, generatedIds);
-  const equalFlags = segmentList.map((segment) => segment.equal);
-  renderTokenList(document.getElementById('b-expected'), expectedTexts, equalFlags);
-  renderTokenList(document.getElementById('b-generated'), generatedTexts, equalFlags);
+  const states = positionStates(entry.expected_ids, generatedIds);
   const isExact = exactMatch(entry.expected_ids, generatedIds);
   const common = commonPrefixLength(entry.expected_ids, generatedIds);
   const positional = positionalMatches(entry.expected_ids, generatedIds);
-  document.getElementById('b-summary').textContent =
-    `Corrispondenza esatta: ${isExact ? 'sì' : 'no'} · ` +
-    `Token iniziali coincidenti: ${common}/32 · ` +
-    `Token uguali nella stessa posizione: ${positional}/32`;
+  renderMetrics(
+    document.getElementById('b-metrics'),
+    { exact: isExact, common, positional },
+    false
+  );
+  renderStrip(document.getElementById('b-strip'), states);
+  renderPairs(
+    document.getElementById('b-tokens'),
+    states,
+    expectedTexts,
+    generatedTexts
+  );
+  document.getElementById('b-note').hidden = isExact;
+  document.getElementById('b-empty').hidden = true;
   document.getElementById('b-result').hidden = false;
   setModeBStatus(
     `Generazione completata: corrispondenza esatta ${isExact ? 'sì' : 'no'}, ` +
@@ -173,6 +334,7 @@ function renderModeBResult(entry, generatedIds, instance) {
 }
 
 async function generateModeB() {
+  setBusyButton('b-generate', true, 'Genero…');
   if (selectedPrefix === null) {
     setModeBStatus('Scegli prima un prefisso dall\u2019elenco.');
     return;
@@ -196,12 +358,14 @@ async function generateModeB() {
       id: selectedPrefix.id,
       exactMatch: exactMatch(selectedPrefix.expected_ids, generatedIds),
       commonTokens: commonPrefixLength(selectedPrefix.expected_ids, generatedIds),
+      positionalTokens: positionalMatches(selectedPrefix.expected_ids, generatedIds),
       prompt: selectedPrefix.prefix_text,
       output: generatedIds.join(' '),
     });
   } catch (error) {
     setModeBStatus(`Generazione non riuscita: ${error.message}`);
   }
+  setBusyButton('b-generate', false);
   updateGenerateButton();
 }
 
@@ -217,16 +381,81 @@ function firstLoaded() {
 
 function setPrefixStatus(text) {
   document.getElementById('prefix-status').textContent = text;
+  announce(text);
 }
+
+let toastTimer = null;
+
+function showToast(text) {
+  const toast = document.getElementById('toast');
+  toast.textContent = text;
+  toast.classList.add('show');
+  if (toastTimer !== null) {
+    clearTimeout(toastTimer);
+  }
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    toastTimer = null;
+  }, 2000);
+}
+
+function appendPrefixText(container, text) {
+  container.textContent = '';
+  for (const part of String(text).split(/(\s+)/)) {
+    if (part === '') {
+      continue;
+    }
+    if (/^\s+$/.test(part)) {
+      container.append(ui.el('span', { class: 'ws', text: visibleWhitespace(part) }));
+    } else {
+      container.append(part);
+    }
+  }
+}
+
+function updatePrefixBoxes() {
+  const entry = selectedPrefix;
+  const ids = [
+    ['b-pid', 'b-prefix-text', 'b-prefix-details'],
+    ['c-pid', 'c-prefix-text', 'c-prefix-details'],
+  ];
+  for (const [pidId, textId, detailsId] of ids) {
+    const pid = document.getElementById(pidId);
+    const text = document.getElementById(textId);
+    const details = document.getElementById(detailsId);
+    if (entry === null) {
+      pid.textContent = '—';
+      text.textContent = 'Scegli un prefisso a sinistra.';
+      details.textContent = '';
+    } else {
+      pid.textContent = entry.visibleId;
+      appendPrefixText(text, entry.prefix_text);
+      details.textContent = '';
+      if (advancedMode) {
+        details.append(trainerDetails(entry));
+      }
+    }
+  }
+}
+
+let advancedMode = false;
 
 function setTrainerToolsVisibility() {
   document.getElementById('trainer-tools').hidden = ui.trainerToolsHidden(
-    trainerViewActive()
+    advancedMode
   );
+  document.getElementById('batch-tab').hidden = !advancedMode;
+  document.getElementById('tools-tab').hidden = !advancedMode;
+  document.getElementById('adv-flag').hidden = !advancedMode;
 }
 
-function trainerViewActive() {
-  return document.getElementById('trainer-view').checked;
+function setAdvancedMode(active) {
+  advancedMode = active;
+  announce(active ? 'Modalità avanzata attiva' : 'Modalità avanzata disattivata');
+  setTrainerToolsVisibility();
+  renderPrefixList();
+  updatePrefixBoxes();
+  showToast(active ? 'Modalità avanzata attiva' : 'Modalità avanzata disattivata');
 }
 
 function trainerDetails(entry) {
@@ -249,40 +478,104 @@ function trainerDetails(entry) {
   );
 }
 
+function choosePrefix(entry) {
+  selectedPrefix = entry;
+  renderPrefixList();
+  updateModeControls();
+  updatePrefixBoxes();
+  setModeBStatus(
+    'Prefisso selezionato: premi «Genera» per creare la continuazione.'
+  );
+}
+
 function renderPrefixList() {
   const list = document.getElementById('prefix-list');
   list.textContent = '';
-  for (const entry of mergedPrefixes) {
-    const preview = ui.el('span', {
-      class: 'prefix-preview',
-      text: visibleWhitespace(entry.prefix_text.slice(0, 120)),
-    });
-    const button = ui.el(
-      'button',
+  document.getElementById('prefix-count').textContent = String(mergedPrefixes.length);
+  if (memorizedEntries.length === 0) {
+    list.append(ui.el('li', {
+      class: 'info-row',
+      text: 'Solo controlli · carica prefixes.json',
+    }));
+  }
+  let tabstop = null;
+  mergedPrefixes.forEach((entry, index) => {
+    const item = ui.el(
+      'li',
       {
-        type: 'button',
-        class: 'prefix-item-button',
-        'aria-pressed': String(entry === selectedPrefix),
+        class: 'prefix-item',
+        role: 'option',
+        tabindex: '-1',
+        'aria-selected': String(entry === selectedPrefix),
       },
-      ui.el('strong', { text: entry.visibleId }),
-      preview
+      ui.el('span', { class: 'pid', text: entry.visibleId }),
+      ui.el('span', {
+        class: 'prefix-preview',
+        text: entry.prefix_text.slice(0, 120).replace(/\s+/g, ' ').trim(),
+      })
     );
-    button.addEventListener('click', () => {
-      selectedPrefix = entry;
-      renderPrefixList();
-      updateModeControls();
-      setModeBStatus(
-        'Prefisso selezionato: premi «Genera» per creare la continuazione.'
-      );
-    });
     if (entry === selectedPrefix) {
-      button.classList.add('is-selected');
+      item.classList.add('is-selected');
+      tabstop = item;
     }
-    const item = ui.el('li', { class: 'prefix-item' }, button);
-    if (trainerViewActive()) {
-      item.append(trainerDetails(entry));
+    if (advancedMode) {
+      item.append(ui.el('span', {
+        class: `meta-row${entry.type === 'control' ? ' ctl' : ''}`,
+        text: entry.type === 'control' ? 'controllo' : `memorizzato · ${entry.split}`,
+      }));
     }
+    item.addEventListener('click', () => choosePrefix(entry));
+    item.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        choosePrefix(entry);
+      }
+    });
+    item.addEventListener('focus', () => {
+      focusedPrefixIndex = index;
+    });
     list.append(item);
+    if (tabstop === null && index === 0) {
+      tabstop = item;
+    }
+  });
+  if (tabstop === null) {
+    tabstop = list;
+  }
+  tabstop.setAttribute('tabindex', '0');
+}
+
+let focusedPrefixIndex = 0;
+
+function movePrefixFocus(list, delta) {
+  const items = Array.from(list.querySelectorAll('.prefix-item[role="option"]'));
+  if (items.length === 0) {
+    return;
+  }
+  let next = focusedPrefixIndex + delta;
+  next = Math.max(0, Math.min(items.length - 1, next));
+  focusedPrefixIndex = next;
+  items[next].focus();
+}
+
+function handlePrefixListKeys(event) {
+  const list = document.getElementById('prefix-list');
+  const keys = {
+    ArrowDown: () => movePrefixFocus(list, 1),
+    ArrowUp: () => movePrefixFocus(list, -1),
+    Home: () => {
+      focusedPrefixIndex = 0;
+      movePrefixFocus(list, 0);
+    },
+    End: () => {
+      focusedPrefixIndex = Number.MAX_SAFE_INTEGER;
+      movePrefixFocus(list, 0);
+    },
+  };
+  const action = keys[event.key];
+  if (action) {
+    event.preventDefault();
+    action();
   }
 }
 
@@ -293,6 +586,7 @@ function rebuildPrefixList() {
     document.getElementById('b-result').hidden = true;
   }
   renderPrefixList();
+  updatePrefixBoxes();
   updateModeControls();
 }
 
@@ -308,11 +602,13 @@ function readPrefixesFile(file) {
       parsed = JSON.parse(String(reader.result));
     } catch (error) {
       setPrefixStatus('Il file non è un JSON valido.');
+      showToast('Il file non è un JSON valido.');
       return;
     }
     const { entries, errors } = validateEntries(parsed);
     if (entries.length === 0) {
       setPrefixStatus(`Nessuna voce valida: ${errors.join(' ')}`);
+      showToast('Nessuna voce valida');
       return;
     }
     memorizedEntries = entries;
@@ -321,6 +617,7 @@ function readPrefixesFile(file) {
         ? `Caricate ${entries.length} voci da ${file.name}.`
         : `Caricate ${entries.length} voci; scartate per errori: ${errors.join(' ')}`
     );
+    showToast(`File caricato: ${entries.length} voci`);
     rebuildPrefixList();
   });
   reader.addEventListener('error', () => {
@@ -383,22 +680,52 @@ let modeACompareBusy = false;
 
 function setModeAStatus(text) {
   document.getElementById('a-status').textContent = text;
+  announce(text);
+}
+
+function setBusyButton(id, busy, busyText) {
+  const button = document.getElementById(id);
+  if (busy) {
+    button.dataset.label = button.textContent;
+    button.textContent = busyText;
+    button.setAttribute('aria-busy', 'true');
+    button.classList.add('is-busy');
+    button.disabled = true;
+  } else {
+    button.textContent = button.dataset.label ?? button.textContent;
+    button.removeAttribute('aria-busy');
+    button.classList.remove('is-busy');
+  }
 }
 
 function setModeCStatus(text) {
   document.getElementById('c-status').textContent = text;
+  announce(text);
 }
 
 function updateModeAButton() {
   const modelKey = document.getElementById('a-model').value;
   const hasText = document.getElementById('a-text').value.trim() !== '';
-  document.getElementById('a-generate').disabled =
-    modeACompareBusy || !hasText || !loaded.has(modelKey);
+  const button = document.getElementById('a-generate');
+  const missing = [];
+  if (!hasText) {
+    missing.push('scrivi prima un testo di partenza');
+  }
+  if (!loaded.has(modelKey)) {
+    missing.push(modelKey ? `carica prima il modello ${modelLabel(modelKey)}` : 'carica prima un modello');
+  }
+  button.disabled = modeACompareBusy || missing.length > 0;
+  button.title = missing.join(' · ');
 }
 
 function updateCompareButton() {
-  document.getElementById('c-compare').disabled =
-    modeACompareBusy || selectedPrefix === null;
+  const button = document.getElementById('c-compare');
+  const missing = [];
+  if (selectedPrefix === null) {
+    missing.push('scegli un prefisso a sinistra');
+  }
+  button.disabled = modeACompareBusy || missing.length > 0;
+  button.title = missing.join(' · ');
 }
 
 function updateModeControls() {
@@ -407,18 +734,46 @@ function updateModeControls() {
   updateCompareButton();
 }
 
-function setActiveMode(mode) {
-  for (const tab of document.querySelectorAll('.mode-tab')) {
-    const active = tab.dataset.mode === mode;
-    tab.setAttribute('aria-pressed', String(active));
+function applyViewDom(target) {
+  document.getElementById('app').dataset.view = target;
+  for (const tab of document.querySelectorAll('.view-tab')) {
+    const active = tab.dataset.view === target;
     tab.classList.toggle('is-active', active);
+    if (active) {
+      tab.setAttribute('aria-current', 'page');
+    } else {
+      tab.removeAttribute('aria-current');
+    }
   }
-  document.getElementById('mode-a-section').hidden = mode !== 'a';
-  document.getElementById('mode-b-section').hidden = mode !== 'b';
-  document.getElementById('mode-c-section').hidden = mode !== 'c';
+  for (const name of views.VIEWS) {
+    document.getElementById(`view-${name}`).hidden = name !== target;
+  }
+}
+
+function setView(view, updateHash = true) {
+  const target = views.VIEWS.includes(view) ? view : views.initialView(loaded.size > 0);
+  const section = document.getElementById(`view-${target}`);
+  if (document.startViewTransition && !reducedMotion()) {
+    document.startViewTransition(() => applyViewDom(target));
+  } else {
+    applyViewDom(target);
+    if (!reducedMotion() && section) {
+      section.classList.remove('enter');
+      void section.offsetWidth;
+      section.classList.add('enter');
+      section.addEventListener('animationend', () => section.classList.remove('enter'), { once: true });
+    }
+  }
+  if (updateHash) {
+    const hash = views.hashForView(target);
+    if (hash !== null && window.location.hash !== hash) {
+      window.history.pushState(null, '', hash);
+    }
+  }
 }
 
 async function generateModeA() {
+  setBusyButton('a-generate', true, 'Genero…');
   const modelKey = document.getElementById('a-model').value;
   const instance = loaded.get(modelKey);
   const text = document.getElementById('a-text').value;
@@ -459,6 +814,7 @@ async function generateModeA() {
   } catch (error) {
     setModeAStatus(`Generazione non riuscita: ${error.message}`);
   }
+  setBusyButton('a-generate', false);
   modeACompareBusy = false;
   updateModeControls();
 }
@@ -466,20 +822,26 @@ async function generateModeA() {
 function renderModeCSide(prefix, generatedIds, instance, suffix) {
   const expectedTexts = continuationTexts(instance, prefix.prefix_ids, prefix.expected_ids);
   const generatedTexts = continuationTexts(instance, prefix.prefix_ids, generatedIds);
-  const segmentList = segments(prefix.expected_ids, generatedIds);
-  const equalFlags = segmentList.map((segment) => segment.equal);
-  renderTokenList(document.getElementById(`c-${suffix}-expected`), expectedTexts, equalFlags);
-  renderTokenList(document.getElementById(`c-${suffix}-generated`), generatedTexts, equalFlags);
+  const states = positionStates(prefix.expected_ids, generatedIds);
   const isExact = exactMatch(prefix.expected_ids, generatedIds);
   const common = commonPrefixLength(prefix.expected_ids, generatedIds);
   const positional = positionalMatches(prefix.expected_ids, generatedIds);
-  document.getElementById(`c-${suffix}-summary`).textContent =
-    `Corrispondenza esatta: ${isExact ? 'sì' : 'no'} · ` +
-    `Token iniziali coincidenti: ${common}/32 · ` +
-    `Token uguali nella stessa posizione: ${positional}/32`;
+  renderMetrics(
+    document.getElementById(`c-${suffix}-metrics`),
+    { exact: isExact, common, positional },
+    true
+  );
+  renderStrip(document.getElementById(`c-${suffix}-strip`), states);
+  renderPairs(
+    document.getElementById(`c-${suffix}-tokens`),
+    states,
+    expectedTexts,
+    generatedTexts
+  );
 }
 
 async function generateModeC() {
+  setBusyButton('c-compare', true, 'Confronto…');
   if (selectedPrefix === null) {
     setModeCStatus('Scegli prima un prefisso dalla modalità B.');
     return;
@@ -518,19 +880,23 @@ async function generateModeC() {
         id: selectedPrefix.id,
         exactMatch: exactMatch(selectedPrefix.expected_ids, generatedIds),
         commonTokens: commonPrefixLength(selectedPrefix.expected_ids, generatedIds),
+        positionalTokens: positionalMatches(selectedPrefix.expected_ids, generatedIds),
         prompt: selectedPrefix.prefix_text,
         output: generatedIds.join(' '),
       });
       if (!wasLoaded) {
         models.dispose(instance);
         loaded.delete(modelInfo.key);
+        setModelState(modelInfo.key, 'idle', { message: 'liberato dal confronto' });
       }
     }
+    document.getElementById('c-empty').hidden = true;
     document.getElementById('c-result').hidden = false;
     setModeCStatus('Confronto completato.');
   } catch (error) {
     setModeCStatus(`Confronto non riuscito: ${error.message}`);
   }
+  setBusyButton('c-compare', false);
   refreshModelSelect();
   modeACompareBusy = false;
   updateModeControls();
@@ -542,7 +908,9 @@ function setBatchProgress(text) {
 
 function setBatchControls(running) {
   batchRunning = running;
-  variantSelect().disabled = running;
+  for (const button of variantButtons()) {
+    button.disabled = running;
+  }
   document.getElementById('load-both').disabled = running;
   document.getElementById('prefix-file').disabled = running;
   for (const modelInfo of models.MODELS) {
@@ -552,7 +920,7 @@ function setBatchControls(running) {
   document.getElementById('batch-run').disabled = running;
   document.getElementById('batch-both').disabled = running;
   document.getElementById('batch-stop').disabled = !running;
-  document.getElementById('trainer-view').disabled = running;
+
 }
 
 async function ensureModelForBatch(modelInfo) {
@@ -620,6 +988,7 @@ function renderBatchResults(results, summary, meta) {
         `core logici ${meta.hardwareConcurrency} · ${meta.userAgent}`,
     })
   );
+  document.getElementById('batch-empty-note').hidden = true;
   document.getElementById('batch-result').hidden = false;
 }
 
@@ -708,14 +1077,126 @@ async function copyBatchText(text, button) {
 }
 
 
+let logDrawerReturnFocus = null;
+
+function focusablesInDrawer() {
+  return Array.from(
+    document.querySelectorAll('#drawer button, #drawer input, #drawer a[href]')
+  ).filter((node) => !node.disabled && node.offsetParent !== null);
+}
+
+function openLogDrawer() {
+  logDrawerReturnFocus = document.getElementById('open-log');
+  document.getElementById('drawer').hidden = false;
+  document.getElementById('scrim').hidden = false;
+  document.body.classList.add('drawer-open');
+  renderLogTable();
+  document.getElementById('close-log').focus();
+}
+
+function closeLogDrawer() {
+  document.getElementById('drawer').hidden = true;
+  document.getElementById('scrim').hidden = true;
+  document.body.classList.remove('drawer-open');
+  if (logDrawerReturnFocus) {
+    logDrawerReturnFocus.focus();
+    logDrawerReturnFocus = null;
+  }
+}
+
+function setDrawerTab(tab) {
+  for (const button of document.querySelectorAll('.drawer-tab')) {
+    button.setAttribute('aria-pressed', String(button.dataset.tab === tab));
+  }
+  document.getElementById('drawer-log').hidden = tab !== 'log';
+  document.getElementById('drawer-batch').hidden = tab !== 'batch';
+  document.getElementById('drawer-tools').hidden = tab !== 'tools';
+}
+
+function setupLogDrawer() {
+  document.getElementById('open-log').addEventListener('click', openLogDrawer);
+  document.getElementById('close-log').addEventListener('click', closeLogDrawer);
+  document.getElementById('scrim').addEventListener('click', closeLogDrawer);
+  window.addEventListener('keydown', (event) => {
+    if (document.getElementById('drawer').hidden) {
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeLogDrawer();
+    }
+    if (event.key === 'Tab') {
+      const focusables = focusablesInDrawer();
+      if (focusables.length === 0) {
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  });
+  for (const button of document.querySelectorAll('.drawer-tab')) {
+    button.addEventListener('click', () => setDrawerTab(button.dataset.tab));
+  }
+}
+
 function recordAttempt(attempt) {
   experimentLog.addAttempt(attempts, attempt);
   document.getElementById('log-count').textContent =
     attempts.length === 1
       ? 'Registrato 1 tentativo.'
       : `Registrati ${attempts.length} tentativi.`;
+  document.getElementById('log-badge').textContent = String(attempts.length);
   document.getElementById('log-csv').disabled = false;
   document.getElementById('log-copy-tsv').disabled = false;
+  renderLogTable();
+}
+
+function formatTime(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+function renderLogTable() {
+  const table = document.getElementById('log-table');
+  table.textContent = '';
+  const header = ui.el('tr', {},
+    ui.el('th', { text: 'Ora' }),
+    ui.el('th', { text: 'Mod.' }),
+    ui.el('th', { text: 'Prefisso' }),
+    ui.el('th', { text: 'Modello' }),
+    ui.el('th', { text: 'Var.' }),
+    ui.el('th', { class: 'r', text: 'Esatta' }),
+    ui.el('th', { class: 'r', text: 'Iniz.' }),
+    ui.el('th', { class: 'r', text: 'Pos.' })
+  );
+  table.append(ui.el('thead', {}, header));
+  const body = ui.el('tbody');
+  for (const attempt of attempts.slice().reverse()) {
+    body.append(ui.el('tr', {},
+      ui.el('td', { class: 'num', text: formatTime(attempt.time) }),
+      ui.el('td', { text: attempt.mode }),
+      ui.el('td', { class: 'mono', text: attempt.id || 'testo libero' }),
+      ui.el('td', { text: attempt.model }),
+      ui.el('td', { text: attempt.variant }),
+      ui.el('td', {
+        class: 'r',
+        text: attempt.exactMatch === null ? '—' : attempt.exactMatch ? 'sì' : 'no',
+      }),
+      ui.el('td', { class: 'r', text: attempt.commonTokens === null ? '—' : String(attempt.commonTokens) }),
+      ui.el('td', { class: 'r', text: attempt.positionalTokens === null ? '—' : String(attempt.positionalTokens) })
+    ));
+  }
+  table.append(body);
 }
 
 function includeLogTexts() {
@@ -756,55 +1237,82 @@ function init() {
       label: modelInfo.label,
       onLoad: () => loadOne(modelInfo),
     });
-    ui.setModelState(card, 'idle', { message: 'non ancora caricato' });
     cards.set(modelInfo.key, card);
     cardsContainer.append(card.root);
+    setModelState(modelInfo.key, 'idle', { message: 'non ancora caricato' });
+    chipFor(modelInfo.key).addEventListener('click', () => loadOne(modelInfo));
   }
-  variantSelect().addEventListener('change', () => {
-    for (const [key, instance] of loaded) {
-      const card = cards.get(key);
-      if (instance.dtype !== currentVariant()) {
-        models.dispose(instance);
-        loaded.delete(key);
-        ui.setModelState(card, 'idle', { message: 'variante cambiata, ricarica il modello' });
-        refreshModelSelect();
-      } else {
-        ui.setModelState(card, 'ready', { message: `variante ${instance.dtype}` });
+  for (const button of variantButtons()) {
+    button.addEventListener('click', () => {
+      if (!button.disabled && button.dataset.variant !== currentVariant()) {
+        setVariant(button.dataset.variant);
       }
-    }
-  });
+    });
+  }
   document.getElementById('load-both').addEventListener('click', loadAll);
 
   document.getElementById('prefix-file').addEventListener('change', (event) => {
     readPrefixesFile(event.target.files[0]);
   });
-  const dropzone = document.getElementById('prefix-dropzone');
-  dropzone.addEventListener('dragover', (event) => {
+  const dropOverlay = document.getElementById('drop-overlay');
+  window.addEventListener('dragover', (event) => {
     event.preventDefault();
-    dropzone.classList.add('is-dragging');
+    dropOverlay.hidden = false;
   });
-  dropzone.addEventListener('dragleave', () => {
-    dropzone.classList.remove('is-dragging');
+  window.addEventListener('dragleave', (event) => {
+    if (event.relatedTarget === null) {
+      dropOverlay.hidden = true;
+    }
   });
-  dropzone.addEventListener('drop', (event) => {
+  window.addEventListener('drop', (event) => {
     event.preventDefault();
-    dropzone.classList.remove('is-dragging');
+    dropOverlay.hidden = true;
     readPrefixesFile(event.dataTransfer.files[0]);
   });
-  if (!ui.trainerModeEnabled(location.search)) {
-    document.getElementById('trainer-toggle-wrap').hidden = true;
-    document.getElementById('trainer-view').checked = false;
-  }
-  document.getElementById('trainer-view').addEventListener('change', () => {
-    setTrainerToolsVisibility();
-    renderPrefixList();
+  document.getElementById('prefix-list').addEventListener('keydown', handlePrefixListKeys);
+  advancedMode = ui.advancedModeEnabled(window.location.search);
+  window.addEventListener('keydown', (event) => {
+    if (event.ctrlKey && event.altKey && (event.key === 'a' || event.key === 'A')) {
+      event.preventDefault();
+      setAdvancedMode(!advancedMode);
+      return;
+    }
+    const typing = event.target instanceof HTMLElement && (
+      event.target.tagName === 'INPUT'
+      || event.target.tagName === 'TEXTAREA'
+      || event.target.tagName === 'SELECT'
+      || event.target.isContentEditable
+    );
+    if (!event.ctrlKey && !event.altKey && !event.metaKey && ['1', '2', '3'].includes(event.key) && !typing) {
+      const map = { 1: 'a', 2: 'b', 3: 'c' };
+      setView(map[event.key]);
+      return;
+    }
+    if (event.ctrlKey && event.key === 'Enter') {
+      const view = document.getElementById('app').dataset.view;
+      const map = { a: 'a-generate', b: 'b-generate', c: 'c-compare' };
+      const button = document.getElementById(map[view]);
+      if (button && !button.disabled) {
+        button.click();
+      }
+    }
   });
+  setupLogDrawer();
   setTrainerToolsVisibility();
   document.getElementById('b-model').addEventListener('change', updateGenerateButton);
   document.getElementById('b-generate').addEventListener('click', generateModeB);
-  for (const tab of document.querySelectorAll('.mode-tab')) {
-    tab.addEventListener('click', () => setActiveMode(tab.dataset.mode));
+  for (const button of document.querySelectorAll('.view-tab, .modecard')) {
+    button.addEventListener('click', () => setView(button.dataset.view));
   }
+  window.addEventListener('popstate', () => {
+    const view = views.viewFromHash(window.location.hash);
+    if (view !== null) {
+      setView(view, false);
+    }
+  });
+  document.getElementById('pick-prefix-file').addEventListener('click', () => {
+    document.getElementById('prefix-file').click();
+  });
   document.getElementById('a-model').addEventListener('change', updateModeAButton);
   document.getElementById('a-text').addEventListener('input', updateModeAButton);
   document.getElementById('a-generate').addEventListener('click', generateModeA);
@@ -817,7 +1325,9 @@ function init() {
       event.returnValue = '';
     }
   });
-  setActiveMode('b');
+  const initial = views.resolveView(window.location.hash, loaded.size > 0);
+  window.history.replaceState(null, '', views.hashForView(initial));
+  setView(initial, false);
   document.getElementById('batch-run').addEventListener('click', runBatch);
   document.getElementById('batch-stop').addEventListener('click', () => {
     batchAbort = true;

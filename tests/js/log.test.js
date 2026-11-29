@@ -20,6 +20,7 @@ function sampleLog() {
     id: 'm01',
     exactMatch: true,
     commonTokens: 32,
+    positionalTokens: 32,
     prompt: 'TESTO-SEGRETO-PREFISSO',
     output: 'TESTO-SEGRETO-CONTINUAZIONE',
   });
@@ -42,7 +43,7 @@ test('addAttempt normalizes the attempt fields', () => {
   assert.equal(log.length, 1);
   assert.deepEqual(
     Object.keys(log[0]).sort(),
-    ['time', 'mode', 'model', 'variant', 'id', 'exactMatch', 'commonTokens', 'prompt', 'output'].sort()
+    ['time', 'mode', 'model', 'variant', 'id', 'exactMatch', 'commonTokens', 'positionalTokens', 'prompt', 'output'].sort()
   );
 });
 
@@ -72,6 +73,7 @@ test('toCSV starts with the BOM and quotes every field', () => {
       '"A"',
       '"pythia-70m-deduped"',
       '"fp32"',
+      '""',
       '""',
       '""',
       '""',
@@ -105,9 +107,10 @@ test('column order is the declared one', () => {
     'id',
     'esatta',
     'token coincidenti',
+    'token nella stessa posizione',
   ]);
-  assert.deepEqual(TEXT_COLUMNS.slice(0, 7), NO_TEXT_COLUMNS);
-  assert.deepEqual(TEXT_COLUMNS.slice(7), ['testo', 'output']);
+  assert.deepEqual(TEXT_COLUMNS.slice(0, 8), NO_TEXT_COLUMNS);
+  assert.deepEqual(TEXT_COLUMNS.slice(8), ['testo', 'output']);
 });
 
 test('toTSV replaces tabs and newlines with spaces', () => {

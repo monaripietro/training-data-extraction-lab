@@ -1,4 +1,38 @@
-/* Stili aggiuntivi della guida. Riusa le variabili e la base di style.css. */
+/* Stili della guida. Riusa i token e la base condivisa di tokens.css. */
+
+body {
+  margin: 0 auto;
+  max-width: 48rem;
+  padding: 1rem;
+  font: 14px/1.45 var(--font-ui);
+  color: var(--text);
+  background: var(--bg);
+}
+
+h1 {
+  font-size: 1.6rem;
+  margin: 0 0 0.5rem;
+}
+
+h2 {
+  font-size: 1.2rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+label {
+  display: block;
+  margin: 0.25rem 0;
+}
+
+footer {
+  border-top: 1px solid var(--border);
+  margin-top: 2rem;
+  padding-top: 0.75rem;
+}
 
 #level-buttons button {
   margin-right: 0.5rem;
@@ -82,24 +116,11 @@ a.term {
   padding: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: light dark;
-    --text: #f0f0f0;
-    --muted: #c4c4c4;
-    --background: #121212;
-    --surface: #1e1e1e;
-    --accent: #8ec7ff;
-    --border: #9a9a9a;
-  }
-
-  #level-buttons button[aria-pressed='true'] {
-    color: #121212;
-  }
-
-  .tag {
-    background: var(--surface);
-  }
+/* Alias delle variabili legacy usate da questa pagina: i valori veri
+   sono i token condivisi di tokens.css (importato da style.css). */
+:root {
+  --muted: var(--text-2);
+  --background: var(--bg);
 }
 
 /* Text for screen readers only (e.g. "opens in a new window"). */

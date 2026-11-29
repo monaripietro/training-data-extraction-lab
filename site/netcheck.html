@@ -5,29 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verifica di rete del lab</title>
 <meta name="description" content="Controlla se dalla rete in uso si raggiungono gli host necessari al lab di estrazione dati.">
+<link rel="stylesheet" href="tokens.css">
 <style>
   :root {
-    --bg: #ffffff; --fg: #1b1b1f; --muted: #5a5a66; --line: #d9d9e0;
-    --ok: #0b6b3a; --ko: #a4161a; --warn: #8a5a00; --accent: #1f4fbf; --code: #f3f3f6;
+    --bg: var(--surface); --fg: var(--text); --muted: var(--text-2);
+    --line: var(--border); --ko: #a4161a; --code: var(--surface-2);
   }
   @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #141418; --fg: #ececf1; --muted: #a6a6b3; --line: #33333d;
-      --ok: #5fd39a; --ko: #ff8a8a; --warn: #f0c060; --accent: #8fb0ff; --code: #1e1e24;
-    }
+    :root { --ko: #ff8a8a; }
   }
-  * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg);
-    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    font: 15px/1.5 var(--font-ui); }
   main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
   h1 { font-size: 1.5rem; margin: 0 0 8px; }
   p { margin: 0 0 12px; }
   .muted { color: var(--muted); }
-  button { font: inherit; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--accent);
-    background: var(--accent); color: var(--bg); cursor: pointer; margin: 4px 8px 4px 0; }
-  button.secondary { background: transparent; color: var(--accent); }
-  button:disabled { opacity: .5; cursor: default; }
-  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #run, #speed, #copy { margin: 4px 8px 4px 0; }
   ul.checks { list-style: none; padding: 0; margin: 16px 0; border-top: 1px solid var(--line); }
   ul.checks li { padding: 10px 0; border-bottom: 1px solid var(--line); }
   .badge { display: inline-block; min-width: 5.5em; font-weight: 600; }
@@ -42,11 +35,11 @@
 <main>
   <h1>Verifica di rete del lab</h1>
   <p>La pagina controlla se da questa rete e da questo browser si raggiungono i servizi che servono al lab: Hugging Face per i modelli e jsDelivr per la libreria. Contatta <strong>solo</strong> questi host e non invia dati a nessuno.</p>
-  <p class="muted">Aprila dal computer e dalla rete che userai in aula, con Chrome, Edge o Firefox. Alla fine copia il risultato e incollalo al capo progetto.</p>
+  <p class="muted">Aprila dal computer e dalla rete che userai in aula, con Chrome o Edge. Alla fine copia il risultato e incollalo al capo progetto.</p>
 
-  <button id="run" type="button">Avvia la verifica</button>
-  <button id="speed" type="button" class="secondary" disabled>Misura la velocità di download (circa 70 MB)</button>
-  <button id="copy" type="button" class="secondary" disabled>Copia il risultato</button>
+  <button id="run" type="button" class="btn primary">Avvia la verifica</button>
+  <button id="speed" type="button" class="btn" disabled>Misura la velocità di download (circa 70 MB)</button>
+  <button id="copy" type="button" class="btn" disabled>Copia il risultato</button>
 
   <div id="progressWrap" hidden>
     <progress id="progress" max="100" value="0"></progress>

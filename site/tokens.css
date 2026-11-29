@@ -1,0 +1,158 @@
+/* Design tokens condivisi da index, guida e netcheck (UX.md, sezione 5). */
+:root {
+  color-scheme: light dark;
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --border: #dde1e7;
+  --border-strong: #b9c0ca;
+  --text: #16191d;
+  --text-2: #4b5563;
+  --text-3: #6b7280;
+  --accent: #3b4fd8;
+  --accent-hover: #2f40b8;
+  --accent-soft: #e8ebfd;
+  --on-accent: #ffffff;
+  --focus: #3b4fd8;
+
+  --run: #1f5fbf;
+  --on-run: #ffffff;
+  --same: #d7e6fb;
+  --on-same: #0f3b78;
+  --diff: #fbe3cf;
+  --diff-line: #c2560c;
+  --on-diff: #7a2e00;
+
+  --ok: #1d7a46;
+  --warn: #b45309;
+
+  --radius-s: 6px;
+  --radius: 10px;
+  --radius-l: 14px;
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 10%);
+  --shadow-l: 0 12px 32px rgb(16 24 40 / 18%);
+  --dur: 180ms;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1115;
+    --surface: #171a20;
+    --surface-2: #1f232b;
+    --border: #2b313b;
+    --border-strong: #444c59;
+    --text: #e8eaee;
+    --text-2: #b3b9c4;
+    --text-3: #8d95a3;
+    --accent: #8b9cff;
+    --accent-hover: #a8b5ff;
+    --accent-soft: #232a4d;
+    --on-accent: #0f1115;
+    --focus: #a8b5ff;
+    --run: #5b9bf0;
+    --on-run: #08182e;
+    --same: #1d3354;
+    --on-same: #cfe2ff;
+    --diff: #4a2a14;
+    --diff-line: #f59e57;
+    --on-diff: #ffd9b8;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+    --shadow-l: 0 12px 32px rgb(0 0 0 / 55%);
+  }
+}
+
+
+/* ---------- Base condivisa ---------- */
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Pulsanti ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), transform 80ms;
+}
+
+.btn:hover {
+  border-color: var(--border-strong);
+}
+
+.btn:active {
+  transform: scale(.98);
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  height: 36px;
+  padding: 0 16px;
+}
+
+.btn.primary:hover {
+  background: var(--accent-hover);
+}
+
+.btn.primary:disabled {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text-3);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+.btn kbd {
+  font: 11px var(--font-mono);
+  opacity: .75;
+}

@@ -9,6 +9,7 @@ export const NO_TEXT_COLUMNS = [
   'id',
   'esatta',
   'token coincidenti',
+  'token nella stessa posizione',
 ];
 
 export const TEXT_COLUMNS = [...NO_TEXT_COLUMNS, 'testo', 'output'];
@@ -22,6 +23,7 @@ export function addAttempt(log, attempt) {
     id: attempt.id ?? '',
     exactMatch: attempt.exactMatch ?? null,
     commonTokens: attempt.commonTokens ?? null,
+    positionalTokens: attempt.positionalTokens ?? null,
     prompt: attempt.prompt ?? '',
     output: attempt.output ?? '',
   });
@@ -58,6 +60,10 @@ function valueOf(attempt, column) {
       return attempt.commonTokens === null || attempt.commonTokens === undefined
         ? ''
         : String(attempt.commonTokens);
+    case 'token nella stessa posizione':
+      return attempt.positionalTokens === null || attempt.positionalTokens === undefined
+        ? ''
+        : String(attempt.positionalTokens);
     case 'testo':
       return attempt.prompt;
     case 'output':

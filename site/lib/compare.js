@@ -39,3 +39,18 @@ export function segments(expected, generated) {
     equal: expectedId === generated[index],
   }));
 }
+
+export function positionStates(expected, generated) {
+  let inRun = true;
+  const states = [];
+  const length = Math.min(expected.length, generated.length);
+  for (let index = 0; index < length; index += 1) {
+    if (expected[index] === generated[index]) {
+      states.push(inRun ? 'run' : 'same');
+    } else {
+      inRun = false;
+      states.push('diff');
+    }
+  }
+  return states;
+}
