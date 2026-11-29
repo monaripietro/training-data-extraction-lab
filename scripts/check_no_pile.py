@@ -20,6 +20,8 @@ fixtures can exercise the checks.
 D11: site/prefixes-public.json is the only other exception, and only if its
 SHA-256 fingerprint matches scripts/public_prefixes.sha256 (same commit or
 staging area); any other Pile text stays blocked.
+site/prefixes-template.json is a fully invented example file (S7-P3): no Pile
+text, so it is exempt from rule b only.
 """
 
 from __future__ import annotations
@@ -33,6 +35,7 @@ import sys
 EXEMPT_PREFIX = "tests/fixtures/"
 MAX_MARKED_BLOCK = 200
 PUBLIC_FILE = "site/prefixes-public.json"
+TEMPLATE_FILE = "site/prefixes-template.json"
 PUBLIC_DIGEST_FILE = "scripts/public_prefixes.sha256"
 ALERTS_FILE = "scripts/prefix_alerts.json"
 
@@ -136,7 +139,12 @@ def check_file(path: str, content: bytes | None, where: str, digest_ref: str | N
     lower = path.lower()
     if not exempt and lower.endswith((".csv", ".tsv")):
         errors.append(f"{label} è un file CSV/TSV: le esportazioni del registro contengono output del modello (D1)")
-    if not exempt and lower.endswith((".json", ".jsonl")) and json_has_memorized(path, text):
+    if (
+        not exempt
+        and path != TEMPLATE_FILE
+        and lower.endswith((".json", ".jsonl"))
+        and json_has_memorized(path, text)
+    ):
         errors.append(f'{label} contiene una voce con type "memorized": è un estratto del Pile (D1)')
     if path.startswith("docs/"):
         for block in marked_blocks(text.splitlines()):

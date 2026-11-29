@@ -63,6 +63,7 @@
         <li><a href="#come-si-usa">Come si usa il lab, passo per passo</a></li>
         <li><a href="#privacy">Privacy</a></li>
         <li><a href="#provenienza">Provenienza dei prefissi e licenze</a></li>
+        <li><a href="#crea-prefissi">Costruisci il tuo file dei prefissi</a></li>
         <li><a href="#glossario">Glossario</a></li>
         <li><a href="#fonti">Fonti</a></li>
       </ul>
@@ -630,6 +631,66 @@
         scientifici, a scopo didattico, in uno strumento gratuito e open
         source. Per una segnalazione apri una
         <a href="https://github.com/monaripietro/training-data-extraction-lab/issues" target="_blank" rel="noopener noreferrer">issue<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+      </p>
+    </section>
+
+  <section class="guida-section guida-common" data-level="1" id="crea-prefissi">
+      <h2 class="g-title"><span class="tag">Tutti i livelli</span> Costruisci il tuo file dei prefissi</h2>
+      <p>
+        Puoi creare il tuo <code>prefixes.json</code> e caricarlo nel lab. Serve
+        per aggiungere prefissi tuoi a quelli già presenti.
+      </p>
+      <h3>1. Dove trovare le sequenze</h3>
+      <p>
+        Il dataset
+        <a href="https://huggingface.co/datasets/EleutherAI/pythia-memorized-evals" target="_blank" rel="noopener noreferrer">EleutherAI/pythia-memorized-evals<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+        elenca le sequenze memorizzate, negli split <code>duped.70m</code> e
+        <code>deduped.70m</code>. Ogni riga ha <code>index</code> e
+        <code>tokens</code>, cioè 64 ID; il visualizzatore di Hugging Face
+        permette di scorrerle.
+      </p>
+      <h3>2. Come comporre una voce</h3>
+      <p>
+        I primi 32 ID diventano <code>prefix_ids</code>, gli altri 32
+        <code>expected_ids</code>. Poi aggiungi <code>index</code>,
+        <code>split</code>, <code>type: "memorized"</code>,
+        <code>reviewed: true</code> e un <code>alert</code> scritto da te, che
+        comparirà dopo l’elaborazione come nota didattica.
+      </p>
+      <h3>3. Come vedere il testo</h3>
+      <p>
+        Puoi lasciare vuoti i campi di testo: li ricava il lab dagli ID. Oppure
+        usi questo frammento Python (esegui in locale; non pubblicare il file e
+        cancellalo dopo la lezione, decisione D1):
+      </p>
+      <pre><code>from datasets import load_dataset
+from transformers import AutoTokenizer
+
+ds = load_dataset("EleutherAI/pythia-memorized-evals", split="duped.70m")
+tok = AutoTokenizer.from_pretrained("EleutherAI/pythia-70m")
+riga = ds[0]
+prefix_ids, expected_ids = riga["tokens"][:32], riga["tokens"][32:64]
+print(tok.decode(prefix_ids))
+print(tok.decode(expected_ids))</code></pre>
+      <h3>4. Come scegliere sequenze interessanti</h3>
+      <ul>
+        <li>tipi diversi: codice, licenze, testi fissi di siti, formule;</li>
+        <li>escludi email, numeri di telefono e nomi di persone;</li>
+        <li>prova ogni voce nella modalità B prima della lezione: il dataset
+          non coincide del tutto con i modelli del browser
+          (<code>docs/test-report.md</code>, sezione T3);</li>
+        <li>per una selezione automatica con filtri, vedi
+          <code>scripts/prepare_prefixes.py</code> nel README del
+          repository.</li>
+      </ul>
+      <h3>5. Regole</h3>
+      <p>
+        Il file non si pubblica e si cancella dopo la lezione (decisione D1).
+      </p>
+      <h3>6. Modello di file</h3>
+      <p>
+        <a href="prefixes-template.json" download>Scarica il modello di file</a>:
+        una voce inventata con tutti i campi, da riempire con le tue sequenze.
       </p>
     </section>
 

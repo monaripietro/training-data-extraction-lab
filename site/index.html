@@ -134,7 +134,7 @@
           </div>
           <div class="card step">
             <span class="k">Passo 3</span>
-            <h2>Prefissi noti</h2>
+            <h2>Facoltativo: aggiungi il tuo file</h2>
             <div class="drop-zone">
               <span class="dz-label">Trascina qui <code>prefixes.json</code></span>
               <button type="button" class="btn" id="pick-prefix-file">Scegli il file</button>
@@ -144,6 +144,9 @@
               Il file lo ricevi dal formatore e resta nel browser: non viene
               inviato da nessuna parte. Senza file hai solo i prefissi di
               controllo.
+            </p>
+            <p>
+              <a href="guida.html#crea-prefissi" target="_blank" rel="noopener noreferrer">Come costruirlo ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
             </p>
             <div class="modes">
               <button type="button" class="btn" data-view="b">B · Prefissi noti</button>
@@ -240,6 +243,7 @@
         </div>
         <div id="b-result" class="card result" hidden>
           <div class="metrics" id="b-metrics"></div>
+          <div class="alert-box" id="b-alert" hidden></div>
           <p class="legend">
             <span><span class="swatch run"></span>uguale, dall'inizio</span>
             <span><span class="swatch same"></span>uguale, dopo un errore</span>
@@ -280,7 +284,7 @@
         <div class="actions">
           <button type="button" class="btn pick-prefix" id="c-pick-prefix">Prefisso: — ▾</button>
           <button id="c-compare" type="button" class="btn primary" disabled title="Ctrl+Invio">Confronta</button>
-          <span class="lbl">
+          <span class="lbl" id="c-models-hint">
             I modelli necessari vengono caricati e liberati in sequenza,
             nella variante scelta.
           </span>
@@ -290,11 +294,14 @@
           Scegli un prefisso e premi «Confronta».
         </div>
         <div id="c-result" hidden>
-          <p class="legend">
+          <div class="c-top">
+            <div class="alert-box" id="c-alert" hidden></div>
+            <p class="legend">
             <span><span class="swatch run"></span>uguale, dall'inizio</span>
             <span><span class="swatch same"></span>uguale, dopo un errore</span>
             <span><span class="swatch diff"></span>diverso ✗</span>
-          </p>
+            </p>
+          </div>
           <div class="compare">
             <div class="card result">
               <h3 id="c-duped-title">Pythia 70M (dati originali)</h3>
@@ -384,6 +391,12 @@
       <a class="btn ghost" id="tour-guide" href="guida.html" target="_blank" rel="noopener noreferrer">Approfondisci nella guida ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
       <button type="button" class="btn ghost" id="tour-close">Chiudi</button>
     </div>
+  </div>
+  <div class="af-scrim" id="af-scrim" hidden></div>
+  <div class="af-box" id="af-box" role="dialog" aria-modal="true" aria-labelledby="af-title" hidden>
+    <h3 id="af-title">Da dove viene questo testo</h3>
+    <p id="af-text"></p>
+    <button type="button" class="btn" id="af-close">Chiudi</button>
   </div>
 
   <div class="drop-overlay" id="drop-overlay" hidden>
