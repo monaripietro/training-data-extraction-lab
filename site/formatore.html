@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pagina per il formatore — Lab estrazione dati di addestramento</title>
+  <link rel="stylesheet" href="tokens.css?v=dev">
+  <link rel="stylesheet" href="guida.css?v=dev">
+</head>
+<body>
+<div class="guida-app formatore-app">
+
+  <header class="g-topbar">
+    <span class="g-brand">Lab estrazione dati<small>Formatore</small></span>
+    <span class="spacer"></span>
+    <a class="btn ghost" href="guida.html" target="_blank" rel="noopener noreferrer">Guida ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+    <a class="btn ghost" href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+  </header>
+
+  <main class="g-main">
+    <h1>Pagina per il formatore</h1>
+    <p class="g-intro">
+      Una scaletta per condurre un incontro con il lab: che cosa preparare,
+      che cosa mostrare per ciascuna delle tre domande, come rispondere alle
+      domande più frequenti. Non contiene informazioni riservate: i dettagli e
+      le fonti sono nella guida, a cui ogni punto rimanda.
+    </p>
+
+    <section class="guida-section" id="prima">
+      <h2 class="g-title">Prima dell’incontro</h2>
+      <ul>
+        <li><strong>Carica i modelli in anticipo</strong>, con una connessione
+          veloce: fp32 pesa circa 282 MB per modello, q8 circa 71 MB. Poi
+          restano nella cache del browser. Se la rete del luogo è incerta, prova
+          prima la <a href="netcheck.html" target="_blank" rel="noopener noreferrer">verifica
+          della rete<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Usa fp32</strong> per le dimostrazioni: è la variante che
+          riproduce tutte le voci della prova. Sul telefono il lab parte con q8
+          (vedi <a href="guida.html#s12" target="_blank" rel="noopener noreferrer">La compressione<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
+        <li><strong>Prova le voci che vuoi mostrare</strong> con la modalità
+          avanzata accesa (Ctrl+Alt+A, su Mac ⌃⌥A): vedi quali sono controlli e
+          i dettagli di ogni voce. <strong>Spegnila prima di proiettare</strong>
+          le modalità B e C (vedi <a href="guida.html#modalita-avanzata" target="_blank" rel="noopener noreferrer">Modalità
+          avanzata<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
+        <li>Rileggi il <a href="guida.html#filo" target="_blank" rel="noopener noreferrer">filo delle
+          tre domande<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>:
+          la scaletta qui sotto lo segue.</li>
+      </ul>
+    </section>
+
+    <section class="guida-section" id="scaletta">
+      <h2 class="g-title">Scaletta</h2>
+
+      <h3>Apertura: la paura e i quattro piani</h3>
+      <p>
+        Parti dalla domanda che il pubblico ha già: «quello che scrivo in un
+        chatbot finisce nel modello e qualcuno può riaverlo?». Prima di
+        rispondere, separa i quattro piani: inferenza, memoria, addestramento,
+        conservazione (<a href="guida.html#quattro-piani" target="_blank" rel="noopener noreferrer">Quattro
+        piani da non confondere<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).
+        Il lab parla dell’addestramento e di ciò che il modello ricorda.
+      </p>
+
+      <h3>1. Perché esiste il lab? — Inizio e modalità A</h3>
+      <ul>
+        <li><strong>Mostra:</strong> la pagina Inizio, poi la modalità A con
+          una frase suggerita comune (una licenza) e una frase inventata.</li>
+        <li><strong>Fai notare:</strong> senza sapere che cosa cercare non si
+          può dire se la continuazione è un ricordo o solo testo plausibile.
+          Se il modello si ripete, non è un ricordo
+          (<a href="guida.html#ripetizioni" target="_blank" rel="noopener noreferrer">Perché
+          a volte il modello si ripete<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
+        <li><strong>Messaggio:</strong> un modello non impara solo la lingua; a
+          volte memorizza pezzi di testo alla lettera, soprattutto quelli visti
+          molte volte.</li>
+      </ul>
+
+      <h3>2. Perché il lab funziona così? — Modalità B e C</h3>
+      <ul>
+        <li><strong>Mostra in B:</strong> un prefisso memorizzato e un
+          controllo, senza dire quale è quale. Lascia leggere i tre numeri del
+          confronto (<a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Leggere
+          il confronto<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
+        <li><strong>Mostra in C:</strong> lo stesso prefisso sui due modelli.
+          La deduplicazione riduce la memorizzazione poco e in modo asimmetrico
+          (<a href="guida.html#s11" target="_blank" rel="noopener noreferrer">La
+          deduplicazione<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
+        <li><strong>Facoltativo:</strong> lo stesso prefisso in q8 e in fp32.
+          L’avviso di licenza con gli a capo spostati (voce <code>m81</code>,
+          riconoscibile con la modalità avanzata) mostra che la compressione
+          sposta il ricordo.</li>
+        <li><strong>Messaggio:</strong> la verifica è possibile perché con
+          Pythia tutto è aperto: modello, dati, risultati, metodo
+          (<a href="guida.html#perche-pythia" target="_blank" rel="noopener noreferrer">Perché
+          proprio Pythia<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).
+          Con un chatbot commerciale non si può fare.</li>
+      </ul>
+
+      <h3>3. Nei chatbot funziona allo stesso modo? — Guida, livello 3</h3>
+      <ul>
+        <li><strong>Mostra:</strong> la tabella lab/chatbot e i casi documentati
+          (<a href="guida.html#s16" target="_blank" rel="noopener noreferrer">Nei
+          chatbot funziona allo stesso modo?<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
+        <li><strong>Spiega il limite di entrambe le strategie:</strong> la
+          greedy misura in modo ripetibile ma sottostima; il campionamento è
+          più vicino all’uso reale ma richiede molti tentativi
+          (<a href="guida.html#greedy-campionamento" target="_blank" rel="noopener noreferrer">Greedy
+          o campionamento<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
+        <li><strong>Metti il rischio in prospettiva:</strong> le cinque
+          condizioni per recuperare un dato dal modello, e le strade più dirette
+          (<a href="guida.html#rischio-in-prospettiva" target="_blank" rel="noopener noreferrer">Il
+          rischio in prospettiva<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
+        <li><strong>Chiudi sull’aggregazione</strong>, il rischio davvero nuovo
+          (<a href="guida.html#aggregazione" target="_blank" rel="noopener noreferrer">L’aggregazione<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
+      </ul>
+
+      <h3>Esercizio facoltativo: che cosa è già pubblico</h3>
+      <p>
+        Chiedi a un sistema di ricerca approfondita che cosa sa della
+        <strong>propria organizzazione</strong>, poi confronta il risultato con
+        ciò che si riteneva riservato. Due cautele: fallo sull’organizzazione,
+        non su singole persone; e ricorda che i dati personali restano tutelati
+        dal GDPR anche quando sono pubblici.
+      </p>
+
+      <h3>Chiusura: tre messaggi</h3>
+      <ol>
+        <li>L’estrazione dal modello è possibile ma complessa: oggi i dati
+          escono più spesso da account rubati, errori dei fornitori, link
+          condivisi e agenti manipolati.</li>
+        <li>Prima delle regole d’uso, distinguere inferenza, memoria,
+          addestramento e conservazione.</li>
+        <li>Misure proporzionate più che divieti: contratti aziendali che
+          escludono l’addestramento, autenticazione a più fattori, niente link
+          pubblici di condivisione, privilegi minimi per gli agenti. E prima di
+          scrivere o pubblicare: quanto vale questo dato, per me e per gli
+          altri?</li>
+      </ol>
+    </section>
+
+    <section class="guida-section" id="domande">
+      <h2 class="g-title">Domande frequenti</h2>
+      <dl>
+        <dt>«Il chatbot impara da quello che scrivo mentre parlo?»</dt>
+        <dd>No, non in tempo reale: i pesi sono fissi. Le conversazioni possono
+          servire ad addestrare modelli futuri, secondo il servizio e le
+          impostazioni. <a href="guida.html#quattro-piani" target="_blank" rel="noopener noreferrer">Quattro piani<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
+        <dt>«Allora posso scrivere qualunque cosa?»</dt>
+        <dd>No. Il rischio più concreto viene da account, errori e
+          condivisioni; e i dati che non perdono valore (segreti industriali,
+          dati sanitari, credenziali) restano critici.
+          <a href="guida.html#rischio-in-prospettiva" target="_blank" rel="noopener noreferrer">Il rischio in prospettiva<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
+        <dt>«Perché non provate con ChatGPT?»</dt>
+        <dd>Perché non si può verificare: dati di addestramento non pubblici,
+          risposte campionate, filtri. Con Pythia si confronta con il testo
+          vero. <a href="guida.html#perche-pythia" target="_blank" rel="noopener noreferrer">Perché proprio Pythia<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
+        <dt>«Il modello ripete una frase: è un ricordo?»</dt>
+        <dd>No, è un effetto della decodifica greedy.
+          <a href="guida.html#ripetizioni" target="_blank" rel="noopener noreferrer">Ripetizioni<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
+        <dt>«Perché il risultato cambia tra q8 e fp32?»</dt>
+        <dd>La compressione cambia di poco le probabilità, e dove due token
+          sono quasi alla pari vince l’altro.
+          <a href="guida.html#s12" target="_blank" rel="noopener noreferrer">La compressione<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
+        <dt>«Con temperatura e top-p non si estrae nulla?»</dt>
+        <dd>Si estrae lo stesso, con molti tentativi: il risultato diventa una
+          probabilità. <a href="guida.html#greedy-campionamento" target="_blank" rel="noopener noreferrer">Greedy o campionamento<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
+        <dt>«Togliere i doppioni risolve?»</dt>
+        <dd>Aiuta, ma poco e non sempre.
+          <a href="guida.html#s11" target="_blank" rel="noopener noreferrer">La deduplicazione<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
+        <dt>«E se un’azienda adatta un modello ai propri documenti?»</dt>
+        <dd>Lì il rischio è misurabile: pochi documenti, ciascuno pesa di più.
+          La guida per ora non lo tratta; ne parla il capitolo 4
+          dell’<a href="https://www.linkedin.com/pulse/lestrazione-improbabile-laggregazione-inevitabile-pietro-monari-t6gtf" target="_blank" rel="noopener noreferrer">articolo
+          da cui nasce il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</dd>
+        <dt>«Il lab manda i miei dati da qualche parte?»</dt>
+        <dd>No: i modelli girano nel browser e la pagina non salva nulla.
+          <a href="guida.html#privacy" target="_blank" rel="noopener noreferrer">Privacy<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
+      </dl>
+    </section>
+
+    <section class="guida-section" id="problemi">
+      <h2 class="g-title">Problemi comuni</h2>
+      <ul>
+        <li><strong>Download lento:</strong> parti con q8 e passa a fp32 dopo.</li>
+        <li><strong>Schermo piccolo o proiettore a bassa risoluzione:</strong>
+          sotto i 1200 px di larghezza la pagina scorre e i comandi sono nel
+          menu «⋯» (<a href="guida.html#come-si-usa" target="_blank" rel="noopener noreferrer">Come
+          si usa<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
+        <li><strong>Un prefisso pubblico non viene riprodotto:</strong>
+          controlla di essere in fp32 e sul modello giusto (la modalità
+          avanzata mostra da quale modello viene la voce).</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="g-footer">
+    <p><a href="guida.html" target="_blank" rel="noopener noreferrer">Guida<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> · <a href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> · <a href="guida.html#fonti" target="_blank" rel="noopener noreferrer">Fonti<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></p>
+  </footer>
+</div>
+</body>
+</html>

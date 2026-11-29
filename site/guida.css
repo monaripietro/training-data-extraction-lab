@@ -399,3 +399,8 @@ main,
   .g-table th, .g-table td { border: 0; }
   .g-table td::before { content: attr(data-label) ": "; font-weight: 600; color: var(--text-2); }
 }
+
+/* Pagina per il formatore: una sola colonna, senza sommario */
+.formatore-app { grid-template-columns: minmax(0, 1fr); }
+.formatore-app .g-footer { grid-column: 1 / -1; }
+.formatore-app .g-topbar .btn + .btn { margin-left: 8px; }
