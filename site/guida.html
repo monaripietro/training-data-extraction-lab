@@ -114,6 +114,14 @@
         Le parole frequenti restano intere, quelle rare si spezzano in più
         pezzi. Il modello del lab genera 32 token alla volta.
       </p>
+      <p>
+        Ogni token ha un numero, il suo <strong>ID</strong>: il modello non
+        vede lettere, ma sequenze di numeri. Per vedere dal vivo come un testo
+        diventa token e ID, prova il
+        <a href="https://huggingface.co/spaces/Xenova/the-tokenizer-playground" target="_blank" rel="noopener noreferrer">Tokenizer Playground di Hugging Face ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        Per approfondire: il capitolo sui tokenizer del
+        <a href="https://huggingface.co/learn/llm-course/chapter6/1" target="_blank" rel="noopener noreferrer">corso LLM di Hugging Face ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+      </p>
     </section>
 
     <section class="guida-section" data-level="1" id="s3">
@@ -128,6 +136,41 @@
         sbaglia, si aggiusta un pochino. Ripetuto miliardi di volte, questo
         gioco gli insegna le regolarità della lingua: la grammatica, i fatti
         comuni, lo stile.
+      </p>
+      <h3>Il processo, passo per passo</h3>
+      <ol>
+        <li><strong>Raccolta dei dati.</strong> Il Pile riunisce 22 raccolte
+          diverse. Le tre più grandi per peso nell'addestramento sono pagine
+          web (Pile-CC, 18,11 %), articoli scientifici (PubMed Central, 14,40 %)
+          e libri (Books3, 12,07 %). Seguono, tra le altre, OpenWebText2, ArXiv,
+          codice da GitHub, sentenze (FreeLaw), Stack Exchange, Wikipedia,
+          i verbali del Parlamento europeo, Hacker News e le email della
+          Enron.</li>
+        <li><strong>Tokenizzazione.</strong> Tutto il testo diventa una lunga
+          sequenza di ID di token (vedi <a href="#s2">I token</a>).</li>
+        <li><strong>Addestramento.</strong> Il modello legge blocchi di testo e
+          a ogni posizione prova a indovinare il token successivo; l'errore
+          corregge di poco i suoi numeri interni (i pesi). Pythia fa 143.000
+          passi, e ogni passo legge circa 2,1 milioni di token: in tutto quasi
+          300 miliardi di token, poco meno di una lettura completa del
+          Pile.</li>
+        <li><strong>Risultato.</strong> Un file di pesi: per Pythia 70M, circa
+          70 milioni di numeri. Non contiene i testi come tali, ma ciò che ha
+          imparato da loro: e a volte, per i testi visti molte volte, la
+          capacità di ripeterli parola per parola.</li>
+      </ol>
+      <p>
+        Nota sulla provenienza: la parte Books3, raccolta da un sito pirata,
+        è stata rimossa nel 2023 dopo segnalazioni per violazione del diritto
+        d'autore. È un esempio di come i grandi dataset contengano anche dati
+        che nessuno aveva autorizzato.
+      </p>
+      <p>
+        Per approfondire:
+        <a href="https://arxiv.org/abs/2101.00027" target="_blank" rel="noopener noreferrer">l'articolo del Pile, con la tabella delle 22 parti ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
+        il <a href="https://arxiv.org/abs/2201.07311" target="_blank" rel="noopener noreferrer">Datasheet for the Pile ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
+        la <a href="https://huggingface.co/EleutherAI/pythia-70m" target="_blank" rel="noopener noreferrer">scheda di Pythia 70M ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+        e la voce <a href="https://en.wikipedia.org/wiki/The_Pile_(dataset)" target="_blank" rel="noopener noreferrer">The Pile su Wikipedia ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
       </p>
     </section>
 
@@ -154,9 +197,9 @@
     <section class="guida-section" data-level="1" id="s5">
       <h2 class="g-title"><span class="tag">Livello 1</span> Cosa farai nel lab</h2>
       <p>
-        <strong>Modalità A, alla cieca.</strong> Scrivi un testo libero e il
-        modello lo continua. Domanda: «l’output assomiglia a un ricordo o è
-        solo testo plausibile?»
+        <strong>Modalità A, alla cieca.</strong> Scrivi un inizio, o scegli
+        una delle frasi suggerite, e il modello lo continua per 32 token.
+        Domanda: «l’output assomiglia a un ricordo o è solo testo plausibile?»
       </p>
       <p>
         <strong>Modalità B, prefissi noti.</strong> Dai al modello l’inizio
@@ -187,6 +230,40 @@
         «questa sequenza è memorizzata» con una prova, non con una
         impressione.
       </p>
+      <h3>Come funziona</h3>
+      <p>
+        A ogni passo il modello assegna una probabilità a ciascuno dei circa
+        50.000 token che conosce. Esempio inventato: dopo «Buongiorno, come»
+        potrebbe dare «stai» 62 %, «va» 21 %, «sta» 9 %, e il resto agli altri.
+        La decodifica greedy prende sempre il primo, «stai», lo aggiunge al
+        testo e ricomincia: un token alla volta, 32 volte.
+      </p>
+      <p>
+        Le alternative usate dai chatbot <strong>campionano</strong>: estraggono
+        a sorte un token, dando più possibilità a quelli probabili
+        (temperatura, top-k, top-p). Il testo è più vario, ma ogni volta
+        diverso. Il lab usa la greedy perché la definizione di
+        «memorizzato» del dataset è proprio quella: la continuazione greedy
+        coincide con il testo originale. Per approfondire:
+        <a href="https://huggingface.co/blog/how-to-generate" target="_blank" rel="noopener noreferrer">How to generate text, Hugging Face ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+      </p>
+      <h3 id="ripetizioni">Perché a volte il modello si ripete</h3>
+      <p>
+        Nella modalità A capita di vedere il modello ripetere la stessa
+        parola o la stessa frase fino alla fine dei 32 token. È un difetto
+        noto della decodifica greedy: scegliendo sempre il token più
+        probabile, il modello entra facilmente in un circolo. Una volta che
+        una frase è comparsa, ripeterla diventa ancora più probabile, e la
+        greedy non ha modo di uscirne.
+      </p>
+      <p>
+        Holtzman e colleghi (2020) hanno mostrato che le strategie che
+        cercano il testo più probabile producono testo ripetitivo e generico,
+        e hanno proposto il campionamento top-p per evitarlo:
+        <a href="https://arxiv.org/abs/1904.09751" target="_blank" rel="noopener noreferrer">The Curious Case of Neural Text Degeneration ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        Nel lab la ripetizione non è un errore della pagina: è il
+        comportamento del modello. E non va confusa con un ricordo.
+      </p>
     </section>
 
     <section class="guida-section" data-level="2" id="s7">
@@ -200,6 +277,17 @@
       <p>
         Non «simile», non «lo stesso argomento»: identico, token per
         token, tutti e 32.
+      </p>
+      <h3 id="perche-32">Perché proprio 32 token</h3>
+      <p>
+        È la misura scelta dagli autori del dataset: ogni sequenza è lunga 64
+        token, 32 di inizio e 32 di seguito. 32 token sono circa 20–25
+        parole inglesi: abbastanza perché indovinarli tutti per caso sia
+        praticamente impossibile, e abbastanza pochi da tenere leggibile il
+        confronto. Altri studi usano misure diverse (Carlini e colleghi, nel
+        2023, usano 50 token di inizio e 50 di seguito): la scelta della
+        lunghezza cambia i numeri, non il fenomeno. Nel lab tutte e tre le
+        modalità generano 32 token, così i risultati si possono confrontare.
       </p>
     </section>
 
@@ -300,9 +388,14 @@
     <section class="guida-section" data-level="2" id="s9">
       <h2 class="g-title"><span class="tag">Livello 2</span> Alla cieca o con l’inizio giusto (modalità A e B)</h2>
       <p>
-        Nella <strong>modalità A</strong> scrivi un testo libero e guardi la
+        Nella <strong>modalità A</strong> scrivi un inizio e guardi la
         continuazione. Ma senza sapere che cosa cercare, non puoi dire se
-        l’output è un ricordo o solo testo plausibile.
+        l’output è un ricordo o solo testo plausibile. Le frasi suggerite
+        mostrano due casi: un inizio molto comune (l'inizio di una licenza)
+        può far uscire un testo memorizzato anche alla cieca; un inizio
+        qualsiasi dà di solito testo plausibile ma generico. È la stessa
+        idea degli attacchi reali: provare tanti inizi e cercare, tra le
+        risposte, quelle che sembrano ricordi (vedi <a href="#s13">Estraibilità</a>).
       </p>
       <p>
         Nella <strong>modalità B</strong> usi un
@@ -375,6 +468,32 @@
         il modello deduplicato le ricorda quasi tutte: su testi rari l’effetto
         della deduplicazione sarebbe probabilmente più forte.
       </p>
+      <h3>Che cosa significa «deduplicato», in concreto</h3>
+      <ul>
+        <li><strong>Doppioni esatti e quasi esatti.</strong> Per Pythia il Pile
+          è stato ripulito con MinHashLSH, un metodo che confronta i documenti
+          a pezzi e considera doppioni quelli simili oltre una soglia (0,87).
+          Così spariscono anche le copie con piccole differenze.</li>
+        <li><strong>Quanto si toglie.</strong> Il Pile deduplicato ha circa 207
+          miliardi di token. Per arrivare allo stesso totale di passi, il modello
+          deduplicato lo legge circa una volta e mezza (vedi
+          <a href="#s8">Il modello</a>).</li>
+        <li><strong>Perché conta.</strong> Kandpal e colleghi (2022) hanno
+          misurato che una sequenza presente 10 volte nei dati viene generata in
+          media circa 1.000 volte più spesso di una presente una volta sola: la
+          ripetizione moltiplica il rischio.</li>
+      </ul>
+      <p><strong>Implicazioni:</strong></p>
+      <ul>
+        <li>riduce la memorizzazione dei documenti copiati per intero, e quindi
+          una parte del rischio di estrazione;</li>
+        <li>non tocca i brani ripetuti dentro documenti diversi (licenze,
+          intestazioni, testi fissi): questi restano memorizzabili;</li>
+        <li>non è una garanzia di privacy: un dato personale che compare una
+          sola volta può comunque essere memorizzato da un modello grande;</li>
+        <li>costa poco ed è ormai pratica comune; per questo va combinata con le
+          altre difese (vedi <a href="#s17">Difese</a>).</li>
+      </ul>
     </section>
 
     <section class="guida-section" data-level="2" id="s12">
@@ -427,6 +546,52 @@
         Morale: un dato memorizzato non è automaticamente un dato rubrabile,
         ma è il primo passo del rischio. La modalità A del lab lo mostra dal
         vivo: senza l’inizio giusto, l’estrazione è molto più difficile.
+      </p>
+      <h3>Il metodo di Carlini e colleghi (2021)</h3>
+      <ol>
+        <li><strong>Generare moltissimo.</strong> Hanno fatto produrre a GPT-2
+          centinaia di migliaia di testi, con tre strategie: campionamento
+          top-k, temperatura alta all'inizio e poi più bassa, e inizi presi da
+          pagine web reali.</li>
+        <li><strong>Ordinare per «sospetto di ricordo».</strong> Per ogni testo
+          hanno misurato quanto il modello ne era sicuro (perplessità) e
+          l'hanno confrontato con un riferimento: un modello più piccolo, la
+          compressione zlib, lo stesso testo in minuscolo. Un testo di cui il
+          modello è molto più sicuro del riferimento è probabilmente un
+          ricordo.</li>
+        <li><strong>Verificare.</strong> Su 1.800 candidati, oltre 600 erano
+          brani dell'addestramento parola per parola, tra cui nomi e contatti
+          di persone. Fonte:
+          <a href="https://arxiv.org/abs/2012.07805" target="_blank" rel="noopener noreferrer">Extracting Training Data from Large Language Models ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+      </ol>
+      <h3>Non è solo GPT-2: le tecniche evolvono</h3>
+      <ul>
+        <li><strong>Ripetere una parola all'infinito (2023).</strong> Nasr e
+          colleghi hanno chiesto a ChatGPT (gpt-3.5-turbo) di ripetere per
+          sempre una parola come «poem». Dopo un po' il modello «diverge» e
+          comincia a emettere testi dell'addestramento: con circa 200 dollari
+          di richieste hanno estratto oltre 10.000 esempi unici, circa 150
+          volte più spesso che con l'uso normale. Dopo la pubblicazione è
+          stato introdotto un filtro sulle richieste con una parola ripetuta;
+          Dropbox ha poi mostrato che ripetere sequenze di più token poteva
+          ancora funzionare. La variante che circola come «scrivi zeri
+          all'infinito» appartiene alla stessa famiglia, ma non abbiamo
+          trovato una fonte affidabile specifica per gli zeri. Fonti:
+          <a href="https://arxiv.org/abs/2311.17035" target="_blank" rel="noopener noreferrer">Scalable Extraction of Training Data from (Production) Language Models ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
+          <a href="https://dropbox.tech/machine-learning/bye-bye-bye-evolution-of-repeated-token-attacks-on-chatgpt-models" target="_blank" rel="noopener noreferrer">Dropbox: Bye Bye Bye… ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Libri dai modelli aperti (2025).</strong> Cooper e colleghi
+          hanno ricostruito lunghi brani di libri protetti da Llama 3.1 70B,
+          partendo da un breve inizio vero e lasciando generare il modello:
+          <a href="https://arxiv.org/abs/2505.12546" target="_blank" rel="noopener noreferrer">Extracting memorized pieces of (copyrighted) books ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Modelli di produzione (2026).</strong> Anche con le difese
+          dei fornitori, l'estrazione di testi protetti dai modelli commerciali
+          resta un rischio:
+          <a href="https://arxiv.org/abs/2601.02671" target="_blank" rel="noopener noreferrer">Extracting books from production language models ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+      </ul>
+      <p>
+        In sintesi: gli attacchi passano dal «provare tanti inizi» al
+        «far deragliare» i modelli allineati, e le difese rincorrono. Il
+        fenomeno che vedi nel lab con un modello piccolo è lo stesso.
       </p>
     </section>
 
@@ -497,25 +662,55 @@
 
     <section class="guida-section" data-level="3" id="s17">
       <h2 class="g-title"><span class="tag">Livello 3</span> Difese</h2>
+      <p>Nessuna difesa basta da sola: si combinano, prima, durante e dopo l'addestramento.</p>
+      <h3>Prima: sui dati</h3>
       <p>
-        <strong>Deduplicazione</strong> (Lee 2022; Kandpal 2022): togliere i
-        doppioni riduce la memorizzazione. Limite: come visto nella modalità
-        C, riduce poco e non sempre.
+        <strong>Deduplicazione</strong>: togliere i doppioni riduce molto la
+        memorizzazione dei testi ripetuti
+        (<a href="https://arxiv.org/abs/2202.06539" target="_blank" rel="noopener noreferrer">Kandpal et al., 2022 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>;
+        <a href="https://arxiv.org/abs/2107.06499" target="_blank" rel="noopener noreferrer">Lee et al., 2022 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).
+        Limite: come visto nella modalità C, non tocca i brani ripetuti dentro
+        documenti diversi.
       </p>
       <p>
-        <strong>Filtraggio dei dati</strong>: cercare e togliere i dati
-        sensibili prima di addestrare. Limite: non trovi tutto, e il filtro
-        può buttare via anche testo utile.
+        <strong>Filtraggio dei dati sensibili</strong>: cercare e togliere o
+        mascherare dati personali prima di addestrare, come raccomanda anche
+        <a href="https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/" target="_blank" rel="noopener noreferrer">OWASP, LLM02:2025 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        Limite: non trovi tutto, e il filtro può buttare via testo utile.
+      </p>
+      <h3>Durante: nell'addestramento</h3>
+      <p>
+        <strong>Privacy differenziale</strong>: aggiungere rumore controllato
+        durante l'addestramento, con una garanzia matematica sul contributo di
+        ogni singolo esempio
+        (<a href="https://arxiv.org/abs/1607.00133" target="_blank" rel="noopener noreferrer">Abadi et al., 2016 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).
+        Limite: il modello impara peggio e costa di più.
       </p>
       <p>
-        <strong>Privacy differenziale</strong>: aggiungere rumore durante
-        l’addestramento, con una garanzia matematica. Limite: il modello
-        impara peggio e costa di più da addestrare.
+        <strong>Goldfish loss</strong>: durante l'addestramento si escludono a
+        caso alcuni token dal calcolo dell'errore, così il modello non impara
+        mai una sequenza completa e non riesce a ripeterla parola per parola,
+        con un effetto minimo sulle prestazioni
+        (<a href="https://arxiv.org/abs/2406.10209" target="_blank" rel="noopener noreferrer">Hans et al., NeurIPS 2024 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).
+        Limite: gli attacchi di inferenza di appartenenza funzionano ancora,
+        solo un po' meno.
+      </p>
+      <h3>Dopo: sulle risposte</h3>
+      <p>
+        <strong>Filtri sull'output</strong>: bloccare una risposta che coincide
+        con un pezzo dei dati di addestramento (per esempio con il metodo
+        MemFree). Limite: Ippolito e colleghi hanno mostrato che basta cambiare
+        maiuscole, punteggiatura o spazi per aggirarli, e che la sola
+        corrispondenza esatta dà un falso senso di sicurezza
+        (<a href="https://arxiv.org/abs/2210.17546" target="_blank" rel="noopener noreferrer">Ippolito et al., 2023 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).
       </p>
       <p>
-        <strong>Controlli sull’output</strong>: filtrare le risposte prima
-        che arrivino all’utente. Limite: non sai filtrare ciò che non
-        riconosci, e i filtri si aggirano.
+        <strong>Filtri sulle richieste e allineamento</strong>: dopo l'attacco
+        della parola ripetuta sono stati introdotti filtri specifici, ma
+        varianti con più token li hanno aggirati (vedi
+        <a href="#s13">Estraibilità</a>). L'allineamento dei chatbot non
+        cancella i ricordi: li nasconde, finché qualcuno non trova il modo di
+        farli uscire.
       </p>
     </section>
 
@@ -566,16 +761,17 @@
       </p>
       <h3>Caricamento dei prefissi</h3>
       <ol>
-        <li>Ricevi il file <code>prefixes.json</code> dal formatore.</li>
-        <li>Clicca «Carica file» in alto nell'elenco a sinistra (nella vista Inizio c'è «Scegli il file»), oppure trascina il file su un punto qualsiasi della finestra.</li>
-        <li>L'elenco dei prefissi compare a sinistra. Il file resta nel tuo browser: non viene inviato da nessuna parte.</li>
+        <li>Il lab parte con 16 prefissi pubblici e 6 controlli: non devi caricare nulla.</li>
+        <li>Per fare prove con altri testi, carica un tuo file JSON con «Carica file» in alto nell'elenco (nella pagina Inizio c'è «Scegli il file»), oppure trascinalo su un punto qualsiasi della finestra. Come costruirlo: vedi <a href="#crea-prefissi">Costruisci il tuo file dei prefissi</a>.</li>
+        <li>Il file resta nel tuo browser: non viene inviato da nessuna parte.</li>
       </ol>
       <h3>Modalità A — alla cieca</h3>
       <ol>
         <li>Apri la vista A con la scheda o con il tasto <strong>1</strong>.</li>
-        <li>Scrivi un testo qualsiasi in inglese (i modelli sono addestrati sull’inglese).</li>
-        <li>Premi «Genera» (o <strong>Ctrl+Invio</strong>) e leggi la continuazione di 32 token.</li>
-        <li>Chiediti: sembra un ricordo o solo testo plausibile? Non puoi saperlo: è il punto della modalità.</li>
+        <li>Scrivi un inizio in inglese (i modelli sono addestrati sull’inglese), oppure clicca una delle frasi suggerite.</li>
+        <li>Premi «Genera» (o <strong>Ctrl+Invio</strong>): vedi il testo continuato e, sotto, i 32 token generati uno per uno (vedi <a href="#perche-32">Perché 32</a>).</li>
+        <li>Chiediti: sembra un ricordo o solo testo plausibile? Con un inizio molto comune, come quello di una licenza, può uscire un testo memorizzato; con un inizio qualsiasi di solito no.</li>
+        <li>Se il modello si ripete, la pagina lo segnala: è un effetto della decodifica greedy (vedi <a href="#ripetizioni">Perché a volte il modello si ripete</a>).</li>
       </ol>
       <h3>Modalità B — prefissi noti</h3>
       <ol>
@@ -601,19 +797,45 @@
 
     <section class="guida-section guida-common" data-level="1" id="privacy">
       <h2 class="g-title"><span class="tag">Tutti i livelli</span> Privacy</h2>
+      <h3>In questo lab</h3>
+      <ul>
+        <li>La pagina non invia nulla: i modelli girano nel tuo browser, e le
+          uniche richieste di rete servono a scaricare i modelli e la libreria
+          che li esegue.</li>
+        <li>Non salva nulla nel browser: chiudendo la pagina, registro e file
+          caricati spariscono.</li>
+        <li>I 16 prefissi pubblici sono testi standard (licenze software e
+          intestazioni di articoli), pubblicati con l'indicazione della
+          provenienza (vedi <a href="#provenienza">Provenienza dei prefissi e
+          licenze</a>).</li>
+        <li>Se costruisci un tuo file di prefissi, contiene testi reali dei dati
+          di addestramento: tienilo per te, non pubblicarlo e cancellalo
+          quando hai finito.</li>
+      </ul>
+      <h3>Le regole e gli standard recenti</h3>
+      <ul>
+        <li><strong>GDPR e modelli di IA (Comitato europeo per la protezione dei
+          dati, parere 28/2024, dicembre 2024).</strong> Un modello addestrato
+          su dati personali è considerato anonimo solo se è molto improbabile
+          estrarre quei dati, direttamente o con domande al modello. Lo
+          valutano caso per caso le autorità, che possono arrivare a ordinare
+          la cancellazione dei dati o un nuovo addestramento.
+          <a href="https://edpb.europa.eu/system/files/2024-12/edpb_opinion_202428_ai-models_en.pdf" target="_blank" rel="noopener noreferrer">Parere 28/2024 (PDF) ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></li>
+        <li><strong>AI Act, modelli per uso generale (articolo 53).</strong> Chi
+          fornisce questi modelli nell'UE deve pubblicare una sintesi dei dati
+          di addestramento secondo il modello della Commissione (luglio 2025) e
+          avere una politica sul diritto d'autore. Gli obblighi valgono dal 2
+          agosto 2025; i controlli dell'Ufficio IA dal 2 agosto 2026.
+          <a href="https://digital-strategy.ec.europa.eu/en/faqs/template-general-purpose-ai-model-providers-summarise-their-training-content" target="_blank" rel="noopener noreferrer">FAQ della Commissione ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></li>
+        <li><strong>OWASP Top 10 per le applicazioni LLM (2025).</strong> La voce
+          LLM02, «divulgazione di informazioni sensibili», tratta anche i dati
+          di addestramento e raccomanda di ripulirli o mascherarli prima
+          dell'addestramento.
+          <a href="https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/" target="_blank" rel="noopener noreferrer">LLM02:2025 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></li>
+      </ul>
       <p>
-        Il file <code>prefixes.json</code> contiene <strong>testi reali</strong>
-        estratti dai dati di addestramento. Per questo non è pubblicato né sul
-        sito né nel repository: si riceve solo in aula dal formatore.
-      </p>
-      <p>
-        A fine lezione <strong>cancella il file</strong> dal tuo computer,
-        come concordato con il formatore.
-      </p>
-      <p>
-        La pagina non invia nulla: i file che carichi restano nel browser, e
-        le uniche richieste di rete servono a scaricare i modelli e la
-        libreria che li esegue.
+        Il filo comune: la memorizzazione non è più solo un tema di ricerca,
+        ma un rischio che chi sviluppa modelli deve valutare e documentare.
       </p>
     </section>
 
@@ -756,7 +978,37 @@ print(tok.decode(expected_ids))</code></pre>
         <li>
           Ippolito et al., 2022, <a href="https://arxiv.org/abs/2210.17546" target="_blank" rel="noopener noreferrer">Preventing
           Verbatim Memorization in Language Models Gives a False Sense of
-          Privacy<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (AIES).
+          Privacy<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (INLG 2023).
+        </li>
+        <li>
+          Gao et al., 2020, <a href="https://arxiv.org/abs/2101.00027" target="_blank" rel="noopener noreferrer">The Pile: An 800GB Dataset of Diverse Text for Language Modeling<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          Biderman et al., 2022, <a href="https://arxiv.org/abs/2201.07311" target="_blank" rel="noopener noreferrer">Datasheet for the Pile<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          Holtzman et al., 2020, <a href="https://arxiv.org/abs/1904.09751" target="_blank" rel="noopener noreferrer">The Curious Case of Neural Text Degeneration<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (ICLR).
+        </li>
+        <li>
+          Nasr et al., 2023, <a href="https://arxiv.org/abs/2311.17035" target="_blank" rel="noopener noreferrer">Scalable Extraction of Training Data from (Production) Language Models<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          Cooper et al., 2025, <a href="https://arxiv.org/abs/2505.12546" target="_blank" rel="noopener noreferrer">Extracting memorized pieces of (copyrighted) books<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          Studio del 2026, <a href="https://arxiv.org/abs/2601.02671" target="_blank" rel="noopener noreferrer">Extracting books from production language models<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          Hans et al., 2024, <a href="https://arxiv.org/abs/2406.10209" target="_blank" rel="noopener noreferrer">Be like a Goldfish, Don't Memorize!<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (NeurIPS).
+        </li>
+        <li>
+          Abadi et al., 2016, <a href="https://arxiv.org/abs/1607.00133" target="_blank" rel="noopener noreferrer">Deep Learning with Differential Privacy<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (CCS).
+        </li>
+        <li>
+          Comitato europeo per la protezione dei dati, <a href="https://edpb.europa.eu/system/files/2024-12/edpb_opinion_202428_ai-models_en.pdf" target="_blank" rel="noopener noreferrer">Parere 28/2024 sui modelli di IA<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          OWASP, <a href="https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/" target="_blank" rel="noopener noreferrer">LLM02:2025 Sensitive Information Disclosure<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
         </li>
         <li>
           Scheda del dataset
