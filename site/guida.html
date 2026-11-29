@@ -129,7 +129,17 @@
       <p>
         Durante l’<a class="term" href="#g-addestramento"><strong>addestramento</strong></a>
         il modello legge una quantità enorme di testo. Per i modelli del lab,
-        il Pile: circa 825 GiB di testi pubblici, in gran parte in inglese.
+        quel testo è <a class="term" href="#g-pile"><strong>il Pile</strong></a>
+        (in inglese <em>The Pile</em>, «il mucchio»).
+      </p>
+      <p>
+        Il Pile è un <strong>dataset</strong>, cioè una grande raccolta di testi
+        messa insieme apposta per addestrare i modelli linguistici. L’ha
+        pubblicato nel 2020 EleutherAI, un gruppo di ricerca indipendente:
+        circa 825 GiB di testi pubblici, in gran parte in inglese, presi da 22
+        fonti diverse. Nel resto della guida «il Pile» indica sempre questa
+        raccolta: i testi da cui Pythia ha imparato, e quindi anche quelli che
+        può avere memorizzato.
       </p>
       <p>
         Per ogni pezzo di testo prova a prevedere il token successivo. Quando
@@ -247,6 +257,35 @@
         coincide con il testo originale. Per approfondire:
         <a href="https://huggingface.co/blog/how-to-generate" target="_blank" rel="noopener noreferrer">How to generate text, Hugging Face ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
       </p>
+      <h3 id="greedy-campionamento">Greedy o campionamento: che cosa cambia per l’estrazione</h3>
+      <ul>
+        <li><strong>Con la greedy l’uscita è fissa.</strong> A parità di
+          modello, testo di partenza e precisione dei calcoli, la continuazione
+          è sempre la stessa. Basta un tentativo per sapere se il modello
+          completa un brano a memoria: è un sì o un no. È la definizione usata
+          da Carlini e colleghi (2023) e dal dataset del lab.</li>
+        <li><strong>Con il campionamento l’uscita cambia ogni volta.</strong>
+          Temperatura, top-k e top-p introducono una scelta a sorte: un brano
+          memorizzato esce solo con una certa probabilità. Servono molti
+          tentativi, e poi un modo per riconoscere quali uscite sono ricordi e
+          quali no. L’estrazione diventa una questione di probabilità.</li>
+        <li><strong>Più difficile non vuol dire impossibile.</strong> Hayes e
+          colleghi (2025) hanno misurato che, ripetendo le richieste, il
+          campionamento fa emergere brani che la sola prova greedy non trova:
+          la prova greedy tende a <em>sottostimare</em> quanto si può estrarre,
+          e lo scarto cresce con i modelli più grandi e i testi più ripetuti.
+          Fonte:
+          <a href="https://arxiv.org/abs/2410.19482" target="_blank" rel="noopener noreferrer">Measuring memorization in language models via probabilistic extraction ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+      </ul>
+      <p>
+        «Sempre la stessa» vale con gli stessi calcoli: se cambia la
+        precisione (per esempio il formato q8, vedi
+        <a href="#s12">La compressione</a>) o il software, possono cambiare i
+        token quasi alla pari. Nel lab il modello gira sul tuo computer, quindi
+        sai sempre quale strategia usa: la greedy. Per i modelli usati via API
+        non è così (vedi <a href="#api">Modelli via API: chi controlla
+        l’inferenza</a>).
+      </p>
       <h3 id="ripetizioni">Perché a volte il modello si ripete</h3>
       <p>
         Nella modalità A capita di vedere il modello ripetere la stessa
@@ -329,7 +368,7 @@
         case porta». Tre cause possibili:
       </p>
       <ul>
-        <li>due candidati quasi alla pari in quel punto: il brano compare nel Pile in più varianti, la quantizzazione q8 cambia le probabilità, o il modello del browser non è quello su cui il dataset è stato calcolato;</li>
+        <li>due candidati quasi alla pari in quel punto: il brano compare nel <a class="term" href="#g-pile">Pile</a> (il dataset di addestramento) in più varianti, la quantizzazione q8 cambia le probabilità, o il modello del browser non è quello su cui il dataset è stato calcolato;</li>
         <li>dopo lo scambio il contesto contiene gli stessi token del brano, quindi il seguito memorizzato resta il più probabile;</li>
         <li>il confronto è per posizione: lo scambio non sposta le posizioni successive, che tornano uguali.</li>
       </ul>
@@ -554,8 +593,13 @@
           top-k, temperatura alta all'inizio e poi più bassa, e inizi presi da
           pagine web reali.</li>
         <li><strong>Ordinare per «sospetto di ricordo».</strong> Per ogni testo
-          hanno misurato quanto il modello ne era sicuro (perplessità) e
-          l'hanno confrontato con un riferimento: un modello più piccolo, la
+          hanno misurato quanto il modello ne era sicuro, con la
+          <a class="term" href="#g-perplessita"><strong>perplessità</strong></a>:
+          un numero che dice quanto un testo «sorprende» il modello. Si calcola
+          dalla probabilità che il modello dà a ciascun token del testo: più il
+          testo gli sembra prevedibile, più la perplessità è bassa. Un brano
+          imparato a memoria ha una perplessità molto bassa. Hanno poi
+          confrontato quel valore con un riferimento: un modello più piccolo, la
           compressione zlib, lo stesso testo in minuscolo. Un testo di cui il
           modello è molto più sicuro del riferimento è probabilmente un
           ricordo.</li>
@@ -564,6 +608,52 @@
           di persone. Fonte:
           <a href="https://arxiv.org/abs/2012.07805" target="_blank" rel="noopener noreferrer">Extracting Training Data from Large Language Models ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
       </ol>
+      <h3 id="api">Modelli via API: chi controlla l’inferenza</h3>
+      <p>
+        Carlini e colleghi lavoravano su GPT-2, un modello con i pesi pubblici,
+        che facevano girare sui propri computer. Potevano scegliere la
+        strategia di generazione, ripeterla centinaia di migliaia di volte e
+        leggere la probabilità di ogni token per calcolare la perplessità. È lo
+        stesso controllo che hai nel lab con Pythia.
+      </p>
+      <p>
+        Con un modello commerciale usato tramite API, come ChatGPT, Claude o
+        Gemini, quel controllo è solo parziale:
+      </p>
+      <ul>
+        <li><strong>Parametri decisi dal fornitore.</strong> È il fornitore a
+          stabilire quali parametri accettare. Diversi modelli di ragionamento
+          di OpenAI, per esempio, non accettano temperatura, top-p né la
+          richiesta delle probabilità dei token:
+          <a href="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning" target="_blank" rel="noopener noreferrer">Microsoft Learn, modelli di ragionamento ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Probabilità parziali o assenti.</strong> Dove ci sono, le
+          API restituiscono le probabilità solo delle poche alternative più
+          probabili, non di tutto il vocabolario. Nel 2024 Carlini e colleghi
+          hanno ricavato una parte di due modelli di produzione proprio da
+          queste informazioni; dopo la segnalazione, OpenAI e Google hanno
+          limitato l’uso combinato delle probabilità e del <em>logit bias</em>:
+          <a href="https://arxiv.org/abs/2403.06634" target="_blank" rel="noopener noreferrer">Stealing Part of a Production Language Model ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Risultati non sempre ripetibili.</strong> Anche con
+          temperatura 0 lo stesso servizio può dare risposte diverse, perché i
+          calcoli cambiano con il numero di richieste elaborate insieme sul
+          server:
+          <a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/" target="_blank" rel="noopener noreferrer">Defeating Nondeterminism in LLM Inference, Thinking Machines ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+          OpenAI stessa avverte che il parametro <code>seed</code> non
+          garantisce il determinismo e che il sistema dietro l’API può cambiare:
+          <a href="https://developers.openai.com/cookbook/examples/reproducible_outputs_with_the_seed_parameter" target="_blank" rel="noopener noreferrer">OpenAI Cookbook, Reproducible outputs ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Strati che non vedi.</strong> Istruzioni di sistema,
+          allineamento e filtri sulle richieste e sulle risposte stanno tra te
+          e il modello: dopo l’attacco della parola ripetuta è arrivato un
+          filtro (vedi sotto). E non hai i dati di addestramento per
+          controllare: Nasr e colleghi hanno dovuto confrontare le uscite con
+          una propria raccolta di circa 9 TB di testi dal web.</li>
+      </ul>
+      <p>
+        Per questo l’estrazione da un modello commerciale non è un procedimento
+        banale: chi attacca non controlla i parametri tecnici, e il fornitore li
+        usa anche per ridurre il rischio. Non vuol dire che sia impossibile,
+        come mostrano gli esempi qui sotto.
+      </p>
       <h3>Non è solo GPT-2: le tecniche evolvono</h3>
       <ul>
         <li><strong>Ripetere una parola all'infinito (2023).</strong> Nasr e
@@ -611,8 +701,8 @@
       <h2 class="g-title"><span class="tag">Livello 3</span> Si può prevedere?</h2>
       <p>
         In parte sì. Il progetto Pythia (Biderman e colleghi, 2023) ha
-        addestrato 16 modelli (8 dimensioni, ciascuna sul Pile originale e su
-        quello deduplicato), con 154 checkpoint ciascuno, proprio per studiare
+        addestrato 16 modelli (8 dimensioni, ciascuna sul <a class="term" href="#g-pile">Pile</a> originale e su
+        quello deduplicato; il Pile è il dataset di addestramento), con 154 checkpoint ciascuno, proprio per studiare
         come cambiano durante l’addestramento.
       </p>
       <p>
@@ -929,6 +1019,10 @@ print(tok.decode(expected_ids))</code></pre>
         <dd>Imparare regole e schemi validi anche su testi mai visti, invece di ricordare i testi singoli.</dd>
         <dt id="g-memorizzazione">Memorizzazione</dt>
         <dd>Il caso in cui il modello impara un testo a memoria e può riprodurlo identico.</dd>
+        <dt id="g-pile">Pile (The Pile)</dt>
+        <dd>Il dataset, cioè la raccolta di testi, con cui sono stati addestrati i modelli Pythia del lab: circa 825 GiB di testi in gran parte inglesi, da 22 fonti, pubblicato da EleutherAI nel 2020.</dd>
+        <dt id="g-perplessita">Perplessità</dt>
+        <dd>Quanto un testo è prevedibile per il modello. Formalmente è l’esponenziale della media, su tutti i token, di −log della probabilità che il modello assegna a ciascun token. Vale 1 se il modello è certo di ogni token; un valore N equivale, in media, a scegliere tra N token ugualmente probabili. Per approfondire: <a href="https://huggingface.co/docs/transformers/perplexity" target="_blank" rel="noopener noreferrer">Perplexity of fixed-length models, Hugging Face ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</dd>
         <dt id="g-decodifica-greedy">Decodifica greedy</dt>
         <dd>Scegliere a ogni passo il token più probabile: nessun a caso, risultati ripetibili.</dd>
         <dt id="g-prefisso">Prefisso</dt>
@@ -997,6 +1091,18 @@ print(tok.decode(expected_ids))</code></pre>
         </li>
         <li>
           Studio del 2026, <a href="https://arxiv.org/abs/2601.02671" target="_blank" rel="noopener noreferrer">Extracting books from production language models<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          Hayes et al., 2025, <a href="https://arxiv.org/abs/2410.19482" target="_blank" rel="noopener noreferrer">Measuring memorization in language models via probabilistic extraction<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (NAACL).
+        </li>
+        <li>
+          Carlini et al., 2024, <a href="https://arxiv.org/abs/2403.06634" target="_blank" rel="noopener noreferrer">Stealing Part of a Production Language Model<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (ICML).
+        </li>
+        <li>
+          He e Thinking Machines Lab, 2025, <a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/" target="_blank" rel="noopener noreferrer">Defeating Nondeterminism in LLM Inference<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          OpenAI Cookbook, <a href="https://developers.openai.com/cookbook/examples/reproducible_outputs_with_the_seed_parameter" target="_blank" rel="noopener noreferrer">How to make your completions outputs consistent with the new seed parameter<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
         </li>
         <li>
           Hans et al., 2024, <a href="https://arxiv.org/abs/2406.10209" target="_blank" rel="noopener noreferrer">Be like a Goldfish, Don't Memorize!<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (NeurIPS).
