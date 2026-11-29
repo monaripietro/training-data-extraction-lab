@@ -32,8 +32,8 @@
         </button>
       </div>
       <div class="seg" id="variant-seg" role="group" aria-label="Variante del modello">
-        <button type="button" data-variant="fp32" aria-pressed="true">fp32 <small>282 MB</small></button>
-        <button type="button" data-variant="q8" aria-pressed="false">q8 <small>71 MB</small></button>
+        <button type="button" data-variant="fp32" aria-pressed="true" title="fp32 · 282 MB">fp32 <small>282 MB</small></button>
+        <button type="button" data-variant="q8" aria-pressed="false" title="q8 · 71 MB">q8 <small>71 MB</small></button>
       </div>
       <button type="button" class="btn" id="open-log">Registro <span class="badge num" id="log-badge">0</span></button>
       <a class="btn ghost" href="guida.html" target="_blank" rel="noopener noreferrer">Guida ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
@@ -243,13 +243,9 @@
             </div>
           </div>
           <p class="hint c-facts">
-            Le sequenze memorizzate conosciute sono
-            <a href="https://huggingface.co/datasets/EleutherAI/pythia-memorized-evals" target="_blank" rel="noopener noreferrer">463.953 per il modello sui dati originali<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
-            e 411.448 per quello sui dati deduplicati: una differenza di circa
-            l'11 %. Gli indici dei due insiemi non sono confrontabili.
-            Questi conteggi si riferiscono alla prima versione dei modelli
-            Pythia; i modelli del lab sono la versione attuale, e le voci
-            usate qui sono state verificate su questi.
+            Sequenze memorizzate nel dataset: 463.953 (originale) e 411.448
+            (deduplicato), calcolate sui modelli -v0; indici non confrontabili.
+            <a href="https://huggingface.co/datasets/EleutherAI/pythia-memorized-evals" target="_blank" rel="noopener noreferrer" title="I modelli del lab sono la versione attuale: le voci usate qui sono state verificate su questi.">Deduplicazione&nbsp;↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
           </p>
         </div>
       </section>

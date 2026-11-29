@@ -1048,7 +1048,8 @@ label {
 }
 
 @media (max-width: 1340px) {
-  .brand small {
+  .brand small,
+  .seg small {
     display: none;
   }
 }
