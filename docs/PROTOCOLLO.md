@@ -16,6 +16,8 @@ Come Pietro, il capo progetto (Claude Code nel cloud), lo sviluppatore (Mistral 
 | `priorità:1` … `priorità:3` | ordine dentro lo stesso responsabile (1 = prima) |
 | `domanda` | richiesta di chiarimento, sempre con `chi:capo-progetto` |
 | `sprint` | issue di coordinamento di uno sprint: non compare tra le attività |
+| `dev` | sviluppo: codice, script, test (dal 29/11) |
+| `copy` | testi: guida, pagina per il formatore, testi dell’app; nessuna modifica a codice o layout (dal 29/11) |
 
 ## Passaggi
 
