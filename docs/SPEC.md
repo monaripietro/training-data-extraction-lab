@@ -82,7 +82,7 @@ Accesa, mostra tipo, `split`, `index`, note, `reproduced_pytorch`, `matching_tok
 
 - **RNF1 Privacy.** Richieste di rete solo verso: dominio della pagina, `cdn.jsdelivr.net`, `huggingface.co` e i suoi host di download (`*.hf.co`). Nessun cookie, analytics, font o CSS esterni.
 - **RNF2 Browser.** Chrome ed Edge desktop recenti; sugli smartphone Chrome Android e Safari iOS per layout e guida (D9). WASM; WebGPU disattivato.
-- **RNF9 Responsive.** Sotto i 1024 px la pagina scorre normalmente e si adatta: nessuno scorrimento orizzontale, nessuno zoom automatico, comandi toccabili di almeno 44 px (`docs/UX.md` §14). RNF8 vale da 1024 px in su.
+- **RNF9 Responsive.** Sotto i 1200 px la pagina scorre normalmente e si adatta: nessuno scorrimento orizzontale, nessuno zoom automatico, comandi toccabili di almeno 44 px (`docs/UX.md` §14). RNF8 vale da 1200 px in su.
 - **RNF3 Prestazioni.** Con D4 ogni partecipante scarica i modelli: con 20 portatili e `fp32` (282 MB per modello) si superano i 10 GB sulla rete del cliente. Va indicato nelle istruzioni d'aula di caricare i modelli prima della lezione, oppure di iniziare con `q8`. Tempi di primo caricamento, caricamento da cache e generazione di 32 token misurati su tre portatili (`docs/test-report.md`). Nessuna soglia fissa: decide Pietro.
 - **RNF4 Offline.** Ipotesi: dopo il primo caricamento funziona senza rete grazie alla cache del browser. Va verificata (CA6).
 - **RNF5 Pesi** mai nel repository.

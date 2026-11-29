@@ -710,7 +710,7 @@ const sidebarPanel = document.querySelector('.sidebar');
 const sideScrim = document.getElementById('side-scrim');
 const morePanel = document.getElementById('more-panel');
 const moreToggle = document.getElementById('more-toggle');
-const narrowLayout = window.matchMedia('(max-width: 1023px)');
+const narrowLayout = window.matchMedia('(max-width: 1199px)');
 const phoneLayout = window.matchMedia('(max-width: 599px)');
 
 function openSidebarPanel() {

@@ -309,15 +309,15 @@ Misure in Chromium con emulazione di iPhone 13 (390×844), su `main` `a1a1f1d`:
 
 | Larghezza | Comportamento |
 | --- | --- |
-| ≥ 1024 px | come oggi: schermata unica (RNF8, CA11) |
-| 600–1023 px | la pagina scorre; la barra laterale dei prefissi diventa un pannello che si apre con il pulsante «Prefissi» |
+| ≥ 1200 px | come oggi: schermata unica (RNF8, CA11) |
+| 600–1199 px | la pagina scorre; la barra in alto è compatta con il pannello «⋯»; la barra laterale dei prefissi diventa un pannello che si apre con il pulsante «Prefissi» |
 | < 600 px | telefono: struttura qui sotto |
 
 ### Lab sul telefono (< 600 px)
 
 - **Barra in alto compatta (48 px):** titolo «Lab estrazione dati» e pulsante «⋯». Il pulsante apre un pannello dal basso con: stato dei due modelli e «Carica», variante, Registro, Guida, interruttore della modalità avanzata.
 - **Barra delle viste in basso, fissa (56 px):** Inizio · A · B · C, icone con etichetta, `aria-current`, rispetto di `env(safe-area-inset-bottom)`.
-- **La pagina scorre.** `overflow: hidden` e `100dvh` valgono solo da 1024 px in su.
+- **La pagina scorre.** `overflow: hidden` e `100dvh` valgono solo da 1200 px in su.
 - **B e C:**
   - in cima, il pulsante «Prefisso: p07 ▾» apre l'elenco in un pannello dal basso, con scorrimento interno; la scelta chiude il pannello;
   - le metriche sono tre riquadri compatti su una riga;
@@ -331,6 +331,8 @@ Misure in Chromium con emulazione di iPhone 13 (390×844), su `main` `a1a1f1d`:
 
 ### Guida sul telefono (< 1024 px)
 
+- La guida mantiene la sua soglia a 1024 px, indipendente da quella del lab (1200 px): sotto 1024 px il sommario è un pannello, sopra resta la colonna fissa.
+
 - Il sommario diventa un pulsante «Sommario ▾» sotto la barra in alto. Apre un pannello dall'alto con il filtro dei livelli e le voci; la scelta di una voce chiude il pannello e porta alla sezione.
 - **Correzione dello scorrimento:** la voce corrente si porta in vista solo dentro il contenitore del sommario (`toc.scrollTop`), e solo quando il sommario è un contenitore con scorrimento proprio, cioè su schermi larghi. Mai `scrollIntoView` sulla pagina.
 - Colonna di lettura a tutta larghezza, con margini laterali di 16 px.
@@ -342,7 +344,7 @@ Misure in Chromium con emulazione di iPhone 13 (390×844), su `main` `a1a1f1d`:
    - `scrollWidth === innerWidth`;
    - tutte le viste, il Registro e la modalità avanzata sono raggiungibili con il tocco.
 2. Guida: con `window.scrollTo(0, N)` la posizione resta N per qualunque N; ogni link del sommario porta alla sezione.
-3. Da 1024 px in su: CA11 invariato, cioè nessuna regressione della schermata unica.
+3. Da 1200 px in su: CA11 invariato, cioè nessuna regressione della schermata unica.
 
 ## 15. Pagina Inizio: testi, tour, piè di pagina, marchio (29/11, priorità 2)
 
