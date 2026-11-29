@@ -102,7 +102,7 @@
           </div>
           <div class="card step">
             <span class="k">Passo 3</span>
-            <h2>Prefissi noti</h2>
+            <h2>Facoltativo: aggiungi il tuo file</h2>
             <div class="drop-zone">
               <span class="dz-label">Trascina qui <code>prefixes.json</code></span>
               <button type="button" class="btn" id="pick-prefix-file">Scegli il file</button>
@@ -112,6 +112,9 @@
               Il file lo ricevi dal formatore e resta nel browser: non viene
               inviato da nessuna parte. Senza file hai solo i prefissi di
               controllo.
+            </p>
+            <p>
+              <a href="guida.html#crea-prefissi" target="_blank" rel="noopener noreferrer">Come costruirlo ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
             </p>
             <div class="modes">
               <button type="button" class="btn" data-view="b">B · Prefissi noti</button>
@@ -185,6 +188,7 @@
         </div>
         <div id="b-result" class="card result" hidden>
           <div class="metrics" id="b-metrics"></div>
+          <div class="alert-box" id="b-alert" hidden></div>
           <p class="legend">
             <span><span class="swatch run"></span>uguale, dall'inizio</span>
             <span><span class="swatch same"></span>uguale, dopo un errore</span>
@@ -234,6 +238,7 @@
           Scegli un prefisso a sinistra e premi «Confronta».
         </div>
         <div id="c-result" hidden>
+          <div class="alert-box" id="c-alert" hidden></div>
           <p class="legend">
             <span><span class="swatch run"></span>uguale, dall'inizio</span>
             <span><span class="swatch same"></span>uguale, dopo un errore</span>

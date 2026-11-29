@@ -141,3 +141,57 @@ test('combineEntries aggiunge solo le voci con un id nuovo', () => {
 test('combineEntries con gli elenchi vuoti torna un elenco vuoto', () => {
   assert.deepEqual(combineEntries([], []), []);
 });
+
+test('i testi della voce sono facoltativi ma, se presenti, stringhe', () => {
+  const base = {
+    id: 'm01',
+    type: 'memorized',
+    reviewed: true,
+    prefix_ids: Array(32).fill(1),
+    expected_ids: Array(32).fill(2),
+  };
+  const withoutTexts = { ...base };
+  const { entries, errors } = validateEntries([withoutTexts]);
+  assert.equal(errors.length, 0);
+  assert.equal(entries.length, 1);
+  assert.deepEqual(
+    validateEntries([{ ...base, prefix_text: 3 }]).errors,
+    ['m01: prefix_text, se presente, deve essere una stringa']
+  );
+  assert.deepEqual(
+    validateEntries([{ ...base, expected_text: [] }]).errors,
+    ['m01: expected_text, se presente, deve essere una stringa']
+  );
+});
+
+test('alert è facoltativo ma, se presente, una stringa', () => {
+  const base = {
+    id: 'm01',
+    type: 'memorized',
+    reviewed: true,
+    prefix_ids: Array(32).fill(1),
+    expected_ids: Array(32).fill(2),
+    prefix_text: 'a',
+    expected_text: 'b',
+  };
+  assert.equal(validateEntries([{ ...base }]).errors.length, 0);
+  assert.equal(
+    validateEntries([{ ...base, alert: 'Nota didattica.' }]).errors.length,
+    0
+  );
+  assert.deepEqual(
+    validateEntries([{ ...base, alert: 5 }]).errors,
+    ['m01: alert, se presente, deve essere una stringa']
+  );
+});
+
+test('il modello di file del sito passa la validazione', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const template = JSON.parse(
+    await readFile(new URL('../../site/prefixes-template.json', import.meta.url), 'utf-8')
+  );
+  const { entries, errors } = validateEntries(template);
+  assert.deepEqual(errors, []);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].id, 'esempio-1');
+});

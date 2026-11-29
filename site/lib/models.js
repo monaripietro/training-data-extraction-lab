@@ -59,6 +59,11 @@ export async function loadModel(repoId, { dtype = DEFAULT_VARIANT, onProgress } 
   return { repoId, dtype, tokenizer, model };
 }
 
+export async function loadTokenizer(repoId = MODELS[0].repoId) {
+  const { AutoTokenizer } = await getTransformers();
+  return AutoTokenizer.from_pretrained(repoId);
+}
+
 export function buildGenerateArgs(prefixIds, TensorClass) {
   const inputIds = new BigInt64Array(prefixIds.map((id) => BigInt(id)));
   const attentionMask = new BigInt64Array(prefixIds.length).fill(1n);

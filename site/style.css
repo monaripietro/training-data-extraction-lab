@@ -1145,6 +1145,46 @@ label {
   background: var(--on-accent);
 }
 
+.alert-box {
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-left-width: 3px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.alert-box[hidden] {
+  display: none;
+}
+
+.alert-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: inline-grid;
+  place-items: center;
+  font: italic 600 12px var(--font-ui);
+}
+
+.alert-body h3 {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.alert-body p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
 /* ---------- Log drawer ---------- */
 .scrim {
   position: fixed;
