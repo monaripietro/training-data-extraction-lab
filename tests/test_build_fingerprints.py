@@ -1,11 +1,12 @@
 import io
 import json
-import re
 import sys
 import tempfile
+import types
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
@@ -138,20 +139,17 @@ class TestErrors(unittest.TestCase):
         self.assertEqual(code, 1)
         return stderr.getvalue()
 
-    def test_short_row_reports_row_number(self):
+    def test_short_row_reports_position_and_index(self):
         rows = [{"tokens": [i % 65536 for i in range(64)], "index": 0},
-                {"tokens": [i % 65536 for i in range(63)], "index": 7}]
+                {"tokens": [i % 65536 for i in range(63)], "index": 60089954}]
         stderr = self.expect_failure(self.write_fixture(rows))
-        self.assertIn("riga 7", stderr)
-        self.assertIn("63 token", stderr)
+        self.assertIn("la riga 2 (index 60089954) ha 63 token, attesi 64", stderr)
 
-    def test_out_of_range_id_reports_row_number(self):
+    def test_out_of_range_id_reports_position_and_index(self):
         rows = [{"tokens": [i % 65536 for i in range(64)], "index": 0},
                 {"tokens": [i % 65536 for i in range(63)] + [70000], "index": 12}]
         stderr = self.expect_failure(self.write_fixture(rows))
-        self.assertIn("riga 12", stderr)
-        self.assertIn("70000", stderr)
-        self.assertEqual(re.search(r"la riga \d+", stderr).group(0), "la riga 12")
+        self.assertIn("la riga 2 (index 12) contiene il token 70000", stderr)
 
 
 class AccessLoggingRecord(dict):
@@ -183,6 +181,121 @@ class TestNoText(unittest.TestCase):
         self.assertEqual(len(values), 9)
         for record in records:
             self.assertEqual(set(record.accessed), {"tokens", "index"})
+
+
+DATASET_ID = "EleutherAI/pythia-memorized-evals"
+REPO_FILES = [
+    "README.md",
+    "duped.70m/duped.70m-00000-of-00001.parquet",
+    "duped.70m/notes.jsonl",
+    "deduped.70m/deduped.70m-00000-of-00001.parquet",
+]
+EXPECTED_ROWS = {"duped.70m": 463_953, "deduped.70m": 411_448}
+
+
+class FakeDataset:
+    def __init__(self, row, count):
+        self.row = row
+        self.count = count
+
+    def __len__(self):
+        return self.count
+
+    def __iter__(self):
+        for _ in range(self.count):
+            yield self.row
+
+
+class TestHfLoading(unittest.TestCase):
+    """Real-dataset loading path, exercised with mocked Hugging Face modules."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.row = {
+            "tokens": [(i * 13 + 5) % 65536 for i in range(64)],
+            "index": 60089954,
+        }
+        self.hub = types.SimpleNamespace(
+            list_repo_files=mock.MagicMock(return_value=list(REPO_FILES)),
+            hf_hub_download=mock.MagicMock(
+                side_effect=lambda repo, path, **kwargs: "/local/" + path
+            ),
+        )
+        self.datasets_module = types.SimpleNamespace(
+            load_dataset=mock.MagicMock(side_effect=self.fake_load_dataset)
+        )
+        patcher = mock.patch.dict(
+            sys.modules,
+            {"huggingface_hub": self.hub, "datasets": self.datasets_module},
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def fake_load_dataset(self, builder, data_files=None, split=None):
+        return FakeDataset(self.row, EXPECTED_ROWS[split])
+
+    def run_main(self, splits):
+        out = Path(self.tmp.name) / "fp"
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            code = bf.main([
+                "--revision", "abc123",
+                "--splits", splits,
+                "--out", str(out),
+            ])
+        return code, stdout.getvalue(), stderr.getvalue(), out
+
+    def test_revision_reaches_hf_and_split_files_are_selected(self):
+        code, stdout, stderr, out = self.run_main("duped.70m")
+        self.assertEqual(code, 0, stderr)
+        self.hub.list_repo_files.assert_called_once_with(
+            DATASET_ID, repo_type="dataset", revision="abc123"
+        )
+        downloaded = [call.args[1] for call in self.hub.hf_hub_download.call_args_list]
+        self.assertIn("duped.70m/duped.70m-00000-of-00001.parquet", downloaded)
+        self.assertNotIn("deduped.70m/deduped.70m-00000-of-00001.parquet", downloaded)
+        self.assertNotIn("README.md", downloaded)
+        for call in self.hub.hf_hub_download.call_args_list:
+            self.assertEqual(call.args[0], DATASET_ID)
+            self.assertEqual(call.kwargs.get("repo_type"), "dataset")
+            self.assertEqual(call.kwargs.get("revision"), "abc123")
+        load_call = self.datasets_module.load_dataset.call_args
+        self.assertEqual(load_call.kwargs.get("split"), "duped.70m")
+        self.assertEqual(load_call.args[0], "parquet")
+        self.assertEqual(
+            load_call.kwargs.get("data_files"),
+            {"duped.70m": ["/local/duped.70m/duped.70m-00000-of-00001.parquet",
+                            "/local/duped.70m/notes.jsonl"]},
+        )
+        self.assertTrue((out / "memorized-70m.bin").exists())
+        manifest = json.loads((out / "memorized-70m.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["rows"], {"duped.70m": EXPECTED_ROWS["duped.70m"]})
+        self.assertEqual(manifest["revision"], "abc123")
+
+    def test_deduped_split_selected_by_name(self):
+        code, stdout, stderr, out = self.run_main("deduped.70m")
+        self.assertEqual(code, 0, stderr)
+        self.hub.list_repo_files.assert_called_once_with(
+            DATASET_ID, repo_type="dataset", revision="abc123"
+        )
+        downloaded = [call.args[1] for call in self.hub.hf_hub_download.call_args_list]
+        self.assertEqual(
+            downloaded, ["deduped.70m/deduped.70m-00000-of-00001.parquet"]
+        )
+        load_call = self.datasets_module.load_dataset.call_args
+        self.assertEqual(load_call.kwargs.get("split"), "deduped.70m")
+
+    def test_wrong_row_count_is_an_error(self):
+        self.datasets_module.load_dataset.side_effect = (
+            lambda builder, data_files=None, split=None:
+                FakeDataset(self.row, EXPECTED_ROWS[split] - 1)
+        )
+        code, stdout, stderr, out = self.run_main("duped.70m")
+        self.assertEqual(code, 1)
+        self.assertIn("463952 righe, attese 463953", stderr)
+        self.assertIn("incompleto", stderr)
+        self.assertFalse((out / "memorized-70m.bin").exists())
 
 
 if __name__ == "__main__":

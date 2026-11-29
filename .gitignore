@@ -1,6 +1,5 @@
 data/
 *.prefixes.json
-site/fingerprints/
 __pycache__/
 .venv/
 *.csv

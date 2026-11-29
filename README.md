@@ -75,13 +75,14 @@ prefissi pubblici sono nella guida, sezione
 
 ## Come si genera il file delle impronte
 
-Il file delle impronte della modalità C
-(`site/fingerprints/memorized-70m.bin` e il suo manifesto
-`memorized-70m.json`) **non è nel repository**: lo genera il formatore in
-locale con `scripts/build_fingerprints.py`, che legge solo i campi `tokens` e
-`index` del dataset `EleutherAI/pythia-memorized-evals` a una revisione
-fissata (decisione D12, formato in `docs/UX.md`, §18). Non stampa né salva
-nessun testo. Esempio:
+Il file delle impronte della modalità C (`site/fingerprints/memorized-70m.bin`
+e il suo manifesto `memorized-70m.json`) fa parte del repository e si pubblica
+insieme al sito: contiene solo impronte (hash troncati a 48 bit), mai testi né
+ID di token, quindi è compatibile con la decisione D1. Lo genera la **sessione
+locale sul computer di Pietro** (#166) con `scripts/build_fingerprints.py`,
+che legge solo i campi `tokens` e `index` del dataset
+`EleutherAI/pythia-memorized-evals` a una revisione fissata (decisione D12,
+formato in `docs/UX.md`, §18). Non stampa né salva nessun testo. Esempio:
 
 ```
 python scripts/build_fingerprints.py --revision <commit-del-dataset>

@@ -36,16 +36,16 @@ def fingerprint(block):
 def validate_row(record, position):
     tokens = record[TOKEN_FIELD]
     index = record[INDEX_FIELD]
-    row = index if isinstance(index, int) else position
     if len(tokens) != ROW_LEN:
         raise FingerprintsError(
-            f"la riga {row} ha {len(tokens)} token, attesi {ROW_LEN}"
+            f"la riga {position} (index {index}) ha {len(tokens)} token, "
+            f"attesi {ROW_LEN}"
         )
     for token in tokens:
         if not isinstance(token, int) or token < MIN_TOKEN_ID or token > MAX_TOKEN_ID:
             raise FingerprintsError(
-                f"la riga {row} contiene il token {token}, fuori dall'intervallo "
-                f"{MIN_TOKEN_ID}-{MAX_TOKEN_ID}"
+                f"la riga {position} (index {index}) contiene il token {token}, "
+                f"fuori dall'intervallo {MIN_TOKEN_ID}-{MAX_TOKEN_ID}"
             )
     return [int(token) for token in tokens]
 
@@ -64,8 +64,33 @@ def load_synthetic(path):
 
 def load_split(dataset, revision, split):
     from datasets import load_dataset
+    from huggingface_hub import hf_hub_download, list_repo_files
+    from prepare_prefixes import (
+        BUILDER_BY_EXTENSION,
+        EXPECTED_ROW_COUNTS,
+        PreparazioneError,
+        select_split_files,
+    )
 
-    return load_dataset(dataset, split, revision=revision)
+    repo_paths = list_repo_files(dataset, repo_type="dataset", revision=revision)
+    try:
+        selected = select_split_files(repo_paths, split)
+    except PreparazioneError as exc:
+        raise FingerprintsError(str(exc)) from exc
+    local_paths = [
+        hf_hub_download(dataset, path, repo_type="dataset", revision=revision)
+        for path in selected
+    ]
+    builder = BUILDER_BY_EXTENSION[Path(selected[0]).suffix.lower()]
+    records = load_dataset(builder, data_files={split: local_paths}, split=split)
+    expected = EXPECTED_ROW_COUNTS.get(split)
+    if expected is not None and len(records) != expected:
+        raise FingerprintsError(
+            f"lo split {split} ha {len(records)} righe, attese {expected}: "
+            "il file delle impronte non pu\u00f2 essere costruito su un file "
+            "incompleto"
+        )
+    return records
 
 
 def parse_args(argv):
