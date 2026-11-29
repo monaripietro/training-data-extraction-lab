@@ -213,7 +213,7 @@ function updateGenerateButton() {
   const modelKey = document.getElementById('b-model').value;
   const missing = [];
   if (selectedPrefix === null) {
-    missing.push('scegli un prefisso a sinistra');
+    missing.push('scegli un prefisso');
   }
   if (!loaded.has(modelKey)) {
     missing.push(modelKey ? `carica prima il modello ${modelLabel(modelKey)}` : 'carica prima un modello');
@@ -467,7 +467,7 @@ function updatePrefixBoxes() {
     const details = document.getElementById(detailsId);
     if (entry === null) {
       pid.textContent = '—';
-      text.textContent = 'Scegli un prefisso a sinistra.';
+      text.textContent = 'Scegli un prefisso.';
       details.textContent = '';
     } else {
       pid.textContent = entry.visibleId;
@@ -532,6 +532,7 @@ const sidebarPanel = document.querySelector('.sidebar');
 const sideScrim = document.getElementById('side-scrim');
 const morePanel = document.getElementById('more-panel');
 const moreToggle = document.getElementById('more-toggle');
+const narrowLayout = window.matchMedia('(max-width: 1023px)');
 const phoneLayout = window.matchMedia('(max-width: 599px)');
 
 function openSidebarPanel() {
@@ -566,22 +567,27 @@ function layoutTopbar() {
     document.getElementById('open-prefixes'),
     moreToggle,
   ];
-  const phone = phoneLayout.matches;
-  topbar.append(...(phone
-    ? [order[0], order[2], order[9]]
-    : order));
-  if (phone) {
-    document.getElementById('more-controls').append(
-      order[4],
-      order[5],
-      order[6],
-      order[7]
-    );
+  if (!narrowLayout.matches) {
+    topbar.append(...order);
+    return;
   }
+  topbar.append(
+    order[0],
+    order[2],
+    ...(phoneLayout.matches ? [] : [order[8]]),
+    order[9]
+  );
+  document.getElementById('more-controls').append(
+    order[4],
+    order[5],
+    order[6],
+    order[7]
+  );
 }
 
 function setupResponsiveLayout() {
   layoutTopbar();
+  narrowLayout.addEventListener('change', layoutTopbar);
   phoneLayout.addEventListener('change', layoutTopbar);
 
   document.getElementById('open-prefixes').addEventListener('click', openSidebarPanel);
@@ -869,7 +875,7 @@ function updateCompareButton() {
   const button = document.getElementById('c-compare');
   const missing = [];
   if (selectedPrefix === null) {
-    missing.push('scegli un prefisso a sinistra');
+    missing.push('scegli un prefisso');
   }
   button.disabled = modeACompareBusy || missing.length > 0;
   button.title = missing.join(' · ');

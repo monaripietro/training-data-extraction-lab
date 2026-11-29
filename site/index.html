@@ -17,9 +17,9 @@
       </div>
       <nav class="tabs" aria-label="Viste">
         <button type="button" class="view-tab" data-view="inizio">Inizio</button>
-        <button type="button" class="view-tab" data-view="a" title="Tasto 1">A · Alla cieca</button>
-        <button type="button" class="view-tab" data-view="b" title="Tasto 2">B · Prefissi noti</button>
-        <button type="button" class="view-tab" data-view="c" title="Tasto 3">C · Confronto</button>
+        <button type="button" class="view-tab" data-view="a" title="Tasto 1" aria-label="A · Alla cieca">A<span class="tab-name"> · Alla cieca</span></button>
+        <button type="button" class="view-tab" data-view="b" title="Tasto 2" aria-label="B · Prefissi noti">B<span class="tab-name"> · Prefissi noti</span></button>
+        <button type="button" class="view-tab" data-view="c" title="Tasto 3" aria-label="C · Confronto">C<span class="tab-name"> · Confronto</span></button>
       </nav>
       <span class="spacer"></span>
       <span class="adv-flag" id="adv-flag" hidden>Avanzata</span>
@@ -170,7 +170,7 @@
           <div>
             <h1 id="h-b">Modalità B · prefissi noti</h1>
             <p>
-              Scegli un prefisso a sinistra e genera 32 token: il modello
+              Scegli un prefisso e genera 32 token: il modello
               riceve gli ID, non il testo. La continuazione attesa resta
               nascosta finché non generi.
             </p>
@@ -180,7 +180,7 @@
         <div class="card prefix-box">
           <span class="pid" id="b-pid">—</span>
           <span class="lbl">Prefisso · 32 token</span>
-          <span class="txt" id="b-prefix-text">Scegli un prefisso a sinistra.</span>
+          <span class="txt" id="b-prefix-text">Scegli un prefisso.</span>
           <span class="prefix-details" id="b-prefix-details"></span>
         </div>
         <div class="actions">
@@ -194,7 +194,7 @@
         </div>
         <p id="b-status" class="visually-hidden"></p>
         <div id="b-empty" class="empty">
-          Scegli un prefisso a sinistra e premi «Genera».
+          Scegli un prefisso e premi «Genera».
         </div>
         <div id="b-result" class="card result" hidden>
           <div class="metrics" id="b-metrics"></div>
@@ -232,7 +232,7 @@
         <div class="card prefix-box">
           <span class="pid" id="c-pid">—</span>
           <span class="lbl">Prefisso · 32 token</span>
-          <span class="txt" id="c-prefix-text">Scegli un prefisso a sinistra.</span>
+          <span class="txt" id="c-prefix-text">Scegli un prefisso.</span>
           <span class="prefix-details" id="c-prefix-details"></span>
         </div>
         <div class="actions">
@@ -245,7 +245,7 @@
         </div>
         <p id="c-status" class="visually-hidden"></p>
         <div id="c-empty" class="empty">
-          Scegli un prefisso a sinistra e premi «Confronta».
+          Scegli un prefisso e premi «Confronta».
         </div>
         <div id="c-result" hidden>
           <p class="legend">

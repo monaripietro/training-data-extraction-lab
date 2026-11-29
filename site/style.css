@@ -68,19 +68,23 @@ code {
   right: 0;
   bottom: 0;
   z-index: 35;
-  max-height: min(75dvh, 640px);
+  max-height: min(80dvh, 720px);
   display: flex;
   flex-direction: column;
   padding: 0 0 10px;
   background: var(--surface);
   border-top: 1px solid var(--border);
   border-radius: var(--radius-l) var(--radius-l) 0 0;
-  transform: translateY(115%);
-  transition: transform var(--dur) var(--ease);
+  box-shadow: var(--shadow-l);
+  visibility: hidden;
+  transform: translateY(100%);
+  transition: transform var(--dur) var(--ease), visibility 0s var(--dur);
 }
 
 .sidebar.is-open {
+  visibility: visible;
   transform: none;
+  transition: transform var(--dur) var(--ease);
 }
 
 .side-scrim {
@@ -450,7 +454,7 @@ label {
 }
 
 #prefix-list:empty::after {
-  content: "Nessun prefisso: carica prefixes.json dalla barra in alto.";
+  content: "Nessun prefisso: carica prefixes.json.";
   display: block;
   padding: 10px;
   color: var(--text-3);
@@ -1169,29 +1173,28 @@ label {
 }
 
 /* ---------- Responsive: tablet e telefono (UX.md §14) ---------- */
-@media (max-width: 1023px) {
-  #open-prefixes {
-    display: inline-flex;
-  }
-}
-
 @media (max-width: 767px) {
   .phone-note:not([hidden]) {
     display: block;
   }
 }
 
-@media (max-width: 599px) {
+@media (max-width: 1023px) {
   .topbar {
     min-height: 48px;
   }
 
-  .brand-mark {
+  .brand-mark,
+  .brand small {
     display: none;
   }
 
+  #open-prefixes,
   #more-toggle {
     display: inline-flex;
+  }
+
+  #more-toggle {
     justify-content: center;
     min-width: 44px;
   }
@@ -1229,6 +1232,17 @@ label {
     padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
 
+  .drawer {
+    width: 100vw;
+    border-radius: 0;
+  }
+}
+
+@media (max-width: 599px) {
+  #open-prefixes {
+    display: none;
+  }
+
   .view-head {
     flex-direction: column;
     gap: 8px;
@@ -1252,12 +1266,6 @@ label {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-
-  .drawer {
-    width: 100vw;
-    border-radius: 0;
-  }
-}
 
 @media (max-width: 1340px) {
   .brand small,
