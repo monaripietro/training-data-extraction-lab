@@ -12,10 +12,9 @@
 
     <header class="topbar">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">70M</span>
         <span>Lab estrazione dati<small>Pythia 70M nel browser</small></span>
       </div>
-      <nav class="tabs" aria-label="Viste">
+      <nav class="tabs" id="view-tabs" aria-label="Viste">
         <button type="button" class="view-tab" data-view="inizio">Inizio</button>
         <button type="button" class="view-tab" data-view="a" title="Tasto 1">A · Alla cieca</button>
         <button type="button" class="view-tab" data-view="b" title="Tasto 2">B · Prefissi noti</button>
@@ -76,6 +75,23 @@
               Due modelli Pythia 70M girano nel tuo browser: nessun dato viene
               inviato ad alcun server. Prepara il lab, poi scegli una modalità.
             </p>
+            <p>
+              <strong>A che cosa serve:</strong> mostrare dal vivo che un modello
+              linguistico ricorda pezzi dei dati con cui è stato addestrato e
+              che, per tirarli fuori, bisogna sapere esattamente che cosa cercare.
+              <button type="button" class="btn" id="start-tour">Come funziona</button>
+            </p>
+            <details class="page-glossary">
+              <summary>Gli elementi di questa pagina</summary>
+              <dl>
+                <div><dt>Modello</dt><dd>La rete neurale che genera il testo. <a href="guida.html#s1" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
+                <div><dt>Variante</dt><dd>La precisione dei file del modello: fp32 (282 MB) o q8 (71 MB). <a href="guida.html#s12" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
+                <div><dt>Prefisso</dt><dd>L’inizio giusto di una sequenza memorizzata: 32 token dati al modello. <a href="guida.html#s7" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
+                <div><dt>Controllo</dt><dd>Un falso prefisso, inventato: il modello non può conoscerlo. <a href="guida.html#s10" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
+                <div><dt>Modalità A, B, C</dt><dd>Alla cieca, con i prefissi noti, con il confronto tra modelli. <a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
+                <div><dt>Registro</dt><dd>L’elenco dei tentativi, esportabile. <a href="guida.html#come-si-usa" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
+              </dl>
+            </details>
           </div>
         </div>
         <div class="steps">
@@ -119,6 +135,28 @@
             </div>
           </div>
         </div>
+        <footer class="inizio-footer">
+          <p>Strumento a scopo educativo, gratuito e open source.</p>
+          <p>
+            <a href="https://github.com/monaripietro/training-data-extraction-lab/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licenza Apache-2.0<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+            ·
+            <a href="https://github.com/monaripietro/training-data-extraction-lab" target="_blank" rel="noopener noreferrer">Repository GitHub<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+            ·
+            <a href="guida.html#provenienza" target="_blank" rel="noopener noreferrer">Provenienza e licenze dei prefissi<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+          </p>
+          <p class="tech">
+            Tecnologia:
+            <a href="https://huggingface.co/docs/transformers.js" target="_blank" rel="noopener noreferrer">Transformers.js<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
+            <a href="https://onnxruntime.ai" target="_blank" rel="noopener noreferrer">ONNX Runtime Web<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
+            <a href="https://huggingface.co/EleutherAI/pythia-70m" target="_blank" rel="noopener noreferrer">modelli Pythia 70M (EleutherAI)<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
+            <a href="https://huggingface.co/datasets/EleutherAI/pythia-memorized-evals" target="_blank" rel="noopener noreferrer">dataset<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
+            <a href="https://arxiv.org/abs/2101.00027" target="_blank" rel="noopener noreferrer">The Pile<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+          </p>
+          <p class="credits">
+            Progetto di Pietro Monari · piano e revisione con Claude Code
+            (Anthropic) · sviluppo con Mistral Vibe (Mistral AI)
+          </p>
+        </footer>
       </section>
 
       <section class="view" id="view-a" data-view="a" hidden aria-labelledby="h-a">
@@ -318,6 +356,18 @@
       <button id="log-csv" type="button" class="btn primary" disabled>Esporta CSV</button>
     </footer>
   </aside>
+  <div class="tour-scrim" id="tour-scrim" hidden></div>
+  <div class="tour-box" id="tour-box" role="dialog" aria-modal="false" aria-labelledby="tour-step-title" hidden>
+    <h3 id="tour-step-title"></h3>
+    <p id="tour-step-text" aria-live="polite"></p>
+    <div class="tour-actions">
+      <button type="button" class="btn" id="tour-prev">Indietro</button>
+      <button type="button" class="btn primary" id="tour-next">Avanti</button>
+      <a class="btn ghost" id="tour-guide" href="guida.html" target="_blank" rel="noopener noreferrer">Approfondisci nella guida ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+      <button type="button" class="btn ghost" id="tour-close">Chiudi</button>
+    </div>
+  </div>
+
   <div class="drop-overlay" id="drop-overlay" hidden>
     Trascina qui <code>prefixes.json</code> per caricarlo
   </div>
