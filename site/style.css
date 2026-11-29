@@ -446,7 +446,7 @@ label {
 }
 
 #prefix-list:empty::after {
-  content: "Nessun prefisso: carica prefixes.json.";
+  content: "Nessun prefisso disponibile: carica un file JSON.";
   display: block;
   padding: 10px;
   color: var(--text-3);
