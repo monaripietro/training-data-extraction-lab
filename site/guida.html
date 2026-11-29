@@ -133,11 +133,14 @@
         risposte sono campionate e quindi diverse ogni volta, e tra chi scrive
         e il modello ci sono filtri e parametri che non si controllano.
         Dimostrare un’estrazione è più difficile, ma non impossibile: ci sono
-        casi documentati. E per un dato scritto oggi in un chatbot, il rischio
-        più concreto è un altro: falle e furti di account classici, più che
-        l’estrazione dal modello. Ne parla il <strong>livello 3</strong> (vedi
-        <a href="#s16">Nei chatbot funziona allo stesso modo?</a> e
-        <a href="#rischio-in-prospettiva">Il rischio in prospettiva</a>).
+        casi documentati. Ma per un dato scritto oggi in un chatbot il rischio
+        più concreto è un altro: account rubati, errori dei fornitori, agenti
+        manipolati. E il rischio davvero nuovo è l’aggregazione: i modelli
+        ricompongono in fretta ciò che abbiamo già lasciato in pubblico. Ne
+        parla il <strong>livello 3</strong> (vedi
+        <a href="#s16">Nei chatbot funziona allo stesso modo?</a>,
+        <a href="#rischio-in-prospettiva">Il rischio in prospettiva</a> e
+        <a href="#aggregazione">L’aggregazione</a>).
       </p>
       <div class="g-key">
         <p><strong>Il punto da ricordare.</strong> La decodifica greedy, usata
@@ -790,65 +793,134 @@
           modelli di produzione l’estrazione resta possibile (vedi
           <a href="#s13">Estraibilità</a>).</li>
       </ul>
-      <h3>E i dati che scrivi tu?</h3>
+      <h3 id="quattro-piani">E i dati che scrivi tu? Quattro piani da non confondere</h3>
       <p>
-        È una domanda che viene spontanea. Nei servizi per i
-        consumatori le conversazioni possono servire ad addestrare i modelli
-        successivi, se l’utente non lo disattiva: ChatGPT, per esempio, ha
-        un’opzione apposita nelle impostazioni (Controlli dati). Per i
-        prodotti aziendali e per le API, OpenAI dichiara di non addestrare
-        sui dati per impostazione predefinita. Ciò che entra nei dati di
-        addestramento può, in principio, essere memorizzato: è lo stesso
-        meccanismo del lab. Fonte:
-        <a href="https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance" target="_blank" rel="noopener noreferrer">OpenAI, How your data is used to improve model performance ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        Alla domanda «dove finisce ciò che scrivo?» si risponde spesso
+        mescolando quattro cose diverse:
+      </p>
+      <ul>
+        <li><strong>Inferenza.</strong> Mentre conversi, il modello usa pesi
+          fissi: il tuo testo viene elaborato, ma non cambia il modello. Il
+          chatbot non «impara» in tempo reale.</li>
+        <li><strong>Memoria.</strong> Alcuni chatbot salvano note legate al tuo
+          account e le reinseriscono nelle conversazioni successive. È un
+          archivio dell’applicazione, non una modifica del modello.</li>
+        <li><strong>Addestramento.</strong> L’apprendimento c’è, ma è
+          differito: le conversazioni possono servire ad addestrare i modelli
+          futuri. Dipende dal servizio e dalle impostazioni. In ChatGPT si
+          sceglie nei Controlli dati; dal 2025 Anthropic chiede agli utenti dei
+          piani per i consumatori una scelta esplicita, e chi accetta vede i
+          dati conservati fino a cinque anni. Per i piani aziendali e le API,
+          entrambi i fornitori dichiarano di non addestrare sui dati per
+          impostazione predefinita. Ciò che entra nell’addestramento può
+          essere memorizzato: è il meccanismo del lab.</li>
+        <li><strong>Conservazione.</strong> Il fornitore conserva le
+          conversazioni per un certo tempo, spesso anche dopo che le cancelli,
+          e un giudice può ordinargli di conservarle più a lungo: è successo a
+          OpenAI nel 2025, nella causa con il New York Times.</li>
+      </ul>
+      <p>
+        Fonti:
+        <a href="https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance" target="_blank" rel="noopener noreferrer">OpenAI, How your data is used ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
+        <a href="https://www.anthropic.com/news/updates-to-our-consumer-terms" target="_blank" rel="noopener noreferrer">Anthropic, Updates to Consumer Terms ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
+        <a href="https://openai.com/index/response-to-nyt-data-demands/" target="_blank" rel="noopener noreferrer">OpenAI, risposta alle richieste del New York Times ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
       </p>
       <h3 id="rischio-in-prospettiva">Il rischio in prospettiva</h3>
       <p>
-        Perché un dato scritto in un chatbot venga estratto dal modello devono
-        succedere più cose, una dopo l’altra:
+        Perché un dato scritto una sola volta in un chatbot venga recuperato
+        apposta dal modello devono verificarsi insieme cinque condizioni:
       </p>
       <ol>
-        <li>il fornitore usa quella conversazione per addestrare un modello;</li>
-        <li>il dato entra in un modello <strong>successivo</strong>, che esce
-          mesi dopo: i modelli imparano durante l’addestramento, non mentre
-          conversano (la «memoria» di alcuni chatbot è un’altra cosa: salva
-          note per il tuo account, non addestra il modello);</li>
-        <li>il modello lo memorizza, cosa che succede soprattutto ai testi
-          ripetuti molte volte (vedi <a href="#s14">Che cosa fa crescere la
-          memorizzazione</a>);</li>
-        <li>qualcuno sa che cosa cercare e riesce a farlo uscire, superando
-          campionamento e filtri.</li>
+        <li>la conversazione entra davvero in un ciclo di addestramento;</li>
+        <li>il modello la memorizza, anche se compare una volta sola (succede
+          soprattutto ai testi ripetuti: vedi <a href="#s14">Che cosa fa
+          crescere la memorizzazione</a>);</li>
+        <li>il nuovo modello viene rilasciato, mesi dopo;</li>
+        <li>chi attacca supera campionamento, filtri e allineamento;</li>
+        <li>chi attacca distingue il dato vero dalle invenzioni del modello,
+          senza conoscerlo in anticipo.</li>
       </ol>
       <p>
-        Le strade classiche sono molto più dirette, e sono documentate:
+        Due precisazioni. Sui tempi: da un modello già addestrato si può
+        estrarre subito; i mesi riguardano il dato appena scritto. E
+        un’eccezione: quando un modello viene adattato (<em>fine-tuning</em>)
+        su pochi documenti, il singolo dato pesa molto di più e il rischio
+        diventa misurabile. È il caso di un’azienda che adatta un modello ai
+        propri documenti e lo mette a disposizione di altri: questa guida, per
+        ora, non lo tratta.
+      </p>
+      <p>
+        Le altre strade di uscita del dato sono più dirette, e documentate:
       </p>
       <ul>
-        <li><strong>Errori del software.</strong> Nel marzo 2023 un difetto in
-          una libreria usata da ChatGPT ha mostrato ad alcuni utenti i titoli
-          delle conversazioni di altri e, per l’1,2 % degli abbonati Plus
-          attivi in quelle ore, dati di pagamento parziali:
-          <a href="https://openai.com/index/march-20-chatgpt-outage/" target="_blank" rel="noopener noreferrer">OpenAI, March 20 ChatGPT outage ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Errori e violazioni del fornitore.</strong> Nel marzo 2023
+          un difetto in una libreria usata da ChatGPT ha mostrato ad alcuni
+          utenti i titoli delle conversazioni di altri e, per l’1,2 % degli
+          abbonati Plus attivi in quelle ore, dati di pagamento parziali
+          (<a href="https://openai.com/index/march-20-chatgpt-outage/" target="_blank" rel="noopener noreferrer">OpenAI ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>). Nel 2025 un database di DeepSeek è rimasto
+          accessibile in rete senza password, con cronologie di chat
+          (<a href="https://www.wiz.io/blog/wiz-research-uncovers-exposed-deepseek-database-leak" target="_blank" rel="noopener noreferrer">Wiz Research ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
         <li><strong>Account rubati.</strong> Group-IB ha trovato oltre 100.000
           dispositivi infettati da programmi che rubano le password, con le
-          credenziali di ChatGPT salvate (giugno 2022 – maggio 2023): chi entra
-          nell’account legge tutta la cronologia.
-          <a href="https://www.group-ib.com/media-center/press-releases/stealers-chatgpt-credentials/" target="_blank" rel="noopener noreferrer">Group-IB, 2023 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
-        <li><strong>Condivisioni involontarie.</strong> Nell’estate 2025
-          migliaia di conversazioni condivise con un link pubblico sono finite
-          nei risultati dei motori di ricerca, finché OpenAI ha tolto l’opzione
-          che le rendeva trovabili:
-          <a href="https://techcrunch.com/2025/07/31/your-public-chatgpt-queries-are-getting-indexed-by-google-and-other-search-engines/" target="_blank" rel="noopener noreferrer">TechCrunch ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
-          <a href="https://www.theregister.com/2025/08/01/openai_removes_chatgpt_selfdoxing_option/" target="_blank" rel="noopener noreferrer">The Register ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+          credenziali di ChatGPT salvate: chi entra nell’account legge tutta la
+          cronologia (<a href="https://www.group-ib.com/media-center/press-releases/stealers-chatgpt-credentials/" target="_blank" rel="noopener noreferrer">Group-IB, 2023 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
+        <li><strong>Condivisioni involontarie.</strong> Nel 2025 conversazioni
+          condivise con un link pubblico, di ChatGPT e di Grok, sono finite nei
+          risultati dei motori di ricerca (<a href="https://techcrunch.com/2025/07/31/your-public-chatgpt-queries-are-getting-indexed-by-google-and-other-search-engines/" target="_blank" rel="noopener noreferrer">TechCrunch ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
+          <a href="https://www.forbes.com.au/news/innovation/xai-published-hundreds-of-thousands-of-grok-chatbot-conversations/" target="_blank" rel="noopener noreferrer">Forbes ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
+        <li><strong>Agenti manipolati.</strong> Con EchoLeak (2025) bastava
+          un’email con istruzioni nascoste perché l’assistente di Microsoft 365
+          inviasse dati all’esterno, senza alcun clic dell’utente; Microsoft ha
+          corretto il difetto (<a href="https://arxiv.org/abs/2509.10540" target="_blank" rel="noopener noreferrer">EchoLeak ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
       </ul>
       <p>
         Per questo oggi il rischio più concreto, per un dato scritto in un
-        chatbot, viene da queste falle classiche più che dall’estrazione dal
-        modello: non conosciamo casi documentati di conversazioni di utenti
-        estratte da un modello. Il lab serve a capire perché l’estrazione è
-        possibile ma complessa, per valutare il rischio senza sottovalutarlo e
-        senza temerlo per partito preso. La regola pratica resta semplice:
-        prima di scrivere, chiediti quanto vale quel dato, per te e per gli
-        altri.
+        chatbot, viene da queste strade più che dall’estrazione dal modello:
+        non conosciamo casi documentati di conversazioni di utenti estratte da
+        un modello commerciale. Il rischio di estrazione non è nullo, cresce
+        con la dimensione dei modelli e riguarda soprattutto stringhe distintive
+        e ripetute, come credenziali, chiavi e codice. Il lab serve a capire
+        perché l’estrazione è possibile ma complessa, per valutarla senza
+        sottovalutarla e senza temerla per partito preso.
+      </p>
+      <h3 id="aggregazione">Il rischio nuovo: l’aggregazione</h3>
+      <p>
+        Il salto di capacità più importante non riguarda ciò che un modello
+        ricorda, ma ciò che può <strong>dedurre e collegare</strong> da
+        informazioni già pubbliche:
+      </p>
+      <ul>
+        <li>da testi pubblicati su Reddit, i modelli deducono luogo, reddito e
+          sesso di chi scrive con un’accuratezza fino all’85 % (95 % tra le
+          prime tre ipotesi), a un costo 100 volte e in un tempo 240 volte
+          inferiori a quelli di analisti umani; anonimizzare il testo non è
+          bastato (<a href="https://arxiv.org/abs/2310.07298" target="_blank" rel="noopener noreferrer">Staab e colleghi, 2024 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>);</li>
+        <li>un agente con accesso al web ha ricondotto alla persona reale
+          profili pseudonimi di Hacker News, ritrovandone fino a circa due
+          terzi con una precisione del 90 %
+          (<a href="https://arxiv.org/abs/2602.16800" target="_blank" rel="noopener noreferrer">Lermen e colleghi, 2026 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
+      </ul>
+      <div class="g-table">
+        <table>
+          <thead>
+            <tr><th scope="col"></th><th scope="col">Estrazione dal modello</th><th scope="col">Aggregazione di fonti aperte</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Bersaglio</th><td data-label="Estrazione">non si sceglie</td><td data-label="Aggregazione">si sceglie</td></tr>
+            <tr><th scope="row">Condizione</th><td data-label="Estrazione">il dato deve essere stato addestrato e memorizzato</td><td data-label="Aggregazione">il dato deve essere pubblico, anche a pezzi</td></tr>
+            <tr><th scope="row">Tempo</th><td data-label="Estrazione">subito per i dati già addestrati; mesi per un dato appena scritto</td><td data-label="Aggregazione">il tempo di una ricerca automatica</td></tr>
+            <tr><th scope="row">Difese</th><td data-label="Estrazione">filtri del fornitore, deduplicazione</td><td data-label="Aggregazione">nessuna difesa efficace nota negli studi citati</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        È la tesi dell’articolo da cui nasce il lab,
+        <a href="https://www.linkedin.com/pulse/lestrazione-improbabile-laggregazione-inevitabile-pietro-monari-t6gtf" target="_blank" rel="noopener noreferrer">L’estrazione improbabile, l’aggregazione inevitabile ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>:
+        l’estrazione resta la via meno praticabile, l’aggregazione è già in
+        corso. Il dato da proteggere non è solo quello che affidiamo al
+        chatbot, ma anche quello che abbiamo già lasciato in pubblico. La
+        regola pratica: prima di scrivere, o di pubblicare, chiediti quanto
+        vale quel dato, per te e per gli altri.
       </p>
       <h3>Che cosa mostra il lab, e che cosa no</h3>
       <p>
@@ -989,9 +1061,11 @@
           hanno ricostruito lunghi brani di libri protetti da Llama 3.1 70B,
           partendo da un breve inizio vero e lasciando generare il modello:
           <a href="https://arxiv.org/abs/2505.12546" target="_blank" rel="noopener noreferrer">Extracting memorized pieces of (copyrighted) books ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
-        <li><strong>Modelli di produzione (2026).</strong> Anche con le difese
-          dei fornitori, l'estrazione di testi protetti dai modelli commerciali
-          resta un rischio:
+        <li><strong>Modelli di produzione (2026).</strong> Ahmed e colleghi hanno
+          ricostruito quasi per intero il primo libro di Harry Potter (95,8 %)
+          da Claude 3.7 Sonnet, dopo averne aggirato le protezioni; GPT-4.1,
+          invece, si è fermato al 4 %. Anche con le difese dei fornitori,
+          l'estrazione di testi famosi e molto ripetuti resta possibile:
           <a href="https://arxiv.org/abs/2601.02671" target="_blank" rel="noopener noreferrer">Extracting books from production language models ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
       </ul>
       <p>
@@ -1411,7 +1485,7 @@ print(tok.decode(expected_ids))</code></pre>
           Cooper et al., 2025, <a href="https://arxiv.org/abs/2505.12546" target="_blank" rel="noopener noreferrer">Extracting memorized pieces of (copyrighted) books<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
         </li>
         <li>
-          Studio del 2026, <a href="https://arxiv.org/abs/2601.02671" target="_blank" rel="noopener noreferrer">Extracting books from production language models<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+          Ahmed et al., 2026, <a href="https://arxiv.org/abs/2601.02671" target="_blank" rel="noopener noreferrer">Extracting books from production language models<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
         </li>
         <li>
           The New York Times Company contro Microsoft e OpenAI, 2023, <a href="https://www.law.berkeley.edu/wp-content/uploads/2024/04/NYT_Complaint_Dec2023.pdf" target="_blank" rel="noopener noreferrer">atto di citazione<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
@@ -1427,6 +1501,27 @@ print(tok.decode(expected_ids))</code></pre>
         </li>
         <li>
           Pietro Monari, <a href="https://www.linkedin.com/pulse/lestrazione-improbabile-laggregazione-inevitabile-pietro-monari-t6gtf" target="_blank" rel="noopener noreferrer">L’estrazione improbabile, l’aggregazione inevitabile<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (LinkedIn).
+        </li>
+        <li>
+          Anthropic, 2025, <a href="https://www.anthropic.com/news/updates-to-our-consumer-terms" target="_blank" rel="noopener noreferrer">Updates to Consumer Terms and Privacy Policy<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          OpenAI, 2025, <a href="https://openai.com/index/response-to-nyt-data-demands/" target="_blank" rel="noopener noreferrer">How we’re responding to The New York Times’ data demands<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          Wiz Research, 2025, <a href="https://www.wiz.io/blog/wiz-research-uncovers-exposed-deepseek-database-leak" target="_blank" rel="noopener noreferrer">Wiz Research Uncovers Exposed DeepSeek Database<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          Forbes, 2025, <a href="https://www.forbes.com.au/news/innovation/xai-published-hundreds-of-thousands-of-grok-chatbot-conversations/" target="_blank" rel="noopener noreferrer">xAI published hundreds of thousands of Grok chatbot conversations<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          Studio su arXiv, 2025, <a href="https://arxiv.org/abs/2509.10540" target="_blank" rel="noopener noreferrer">EchoLeak: The First Real-World Zero-Click Prompt Injection Exploit in a Production LLM System<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          Staab et al., 2024, <a href="https://arxiv.org/abs/2310.07298" target="_blank" rel="noopener noreferrer">Beyond Memorization: Violating Privacy via Inference with Large Language Models<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (ICLR).
+        </li>
+        <li>
+          Lermen et al., 2026, <a href="https://arxiv.org/abs/2602.16800" target="_blank" rel="noopener noreferrer">Large-scale online deanonymization with LLMs<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (USENIX Security).
         </li>
         <li>
           OpenAI, 2023, <a href="https://openai.com/index/march-20-chatgpt-outage/" target="_blank" rel="noopener noreferrer">March 20 ChatGPT outage: Here’s what happened<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
@@ -1470,7 +1565,7 @@ print(tok.decode(expected_ids))</code></pre>
   </main>
 
   <footer class="g-footer">
-    <p><a href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> · <a href="netcheck.html" target="_blank" rel="noopener noreferrer">Verifica della rete (netcheck)<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></p>
+    <p><a href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> · <a href="netcheck.html" target="_blank" rel="noopener noreferrer">Verifica della rete (netcheck)<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> · <a href="formatore.html" target="_blank" rel="noopener noreferrer">Pagina per il formatore<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></p>
   </footer>
 </div>
 </body>
