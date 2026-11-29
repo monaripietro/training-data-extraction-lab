@@ -1,18 +1,12 @@
 @import url("tokens.css?v=dev");
 
 /* ---------- Base ---------- */
-html,
-body {
-  height: 100%;
-}
-
 body {
   margin: 0;
   font: 14px/1.45 var(--font-ui);
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
-  overflow: hidden;
   font-variant-numeric: tabular-nums;
 }
 
@@ -39,35 +33,143 @@ code {
   font-size: 12.5px;
 }
 
-/* ---------- Shell ---------- */
-.app {
-  height: 100dvh;
-  display: grid;
-  grid-template-rows: 56px minmax(0, 1fr);
-  grid-template-columns: 296px minmax(0, 1fr);
-  grid-template-areas: "top top" "side main";
-}
+/* ---------- Shell ----------
+  Da 1024 px in su: schermata unica (RNF8, CA11).
+  Sotto: la pagina scorre, la barra laterale diventa un pannello. */
 
-.app[data-view="inizio"],
-.app[data-view="a"] {
-  grid-template-columns: 0 minmax(0, 1fr);
-}
-
-.app[data-view="inizio"] .sidebar,
-.app[data-view="a"] .sidebar {
-  visibility: hidden;
-}
-
-/* ---------- Top bar ---------- */
 .topbar {
-  grid-area: top;
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 16px;
+  min-height: 56px;
+  padding: 0 12px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
+
+.main {
+  display: block;
+  min-width: 0;
+}
+
+.view {
+  padding: 14px 12px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sidebar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
+  max-height: min(75dvh, 640px);
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 10px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  transform: translateY(115%);
+  transition: transform var(--dur) var(--ease);
+}
+
+.sidebar.is-open {
+  transform: none;
+}
+
+.side-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 25%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease);
+  z-index: 30;
+}
+
+.side-scrim:not([hidden]) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#open-prefixes,
+#more-toggle,
+.pick-prefix {
+  display: none;
+}
+
+.more-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  box-shadow: var(--shadow-l);
+}
+
+.more-panel h2 {
+  margin: 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--text-3);
+  font-weight: 600;
+}
+
+.more-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.phone-note {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    overflow: hidden;
+  }
+
+  .app {
+    height: 100dvh;
+    display: grid;
+    grid-template-rows: 56px minmax(0, 1fr);
+    grid-template-columns: 296px minmax(0, 1fr);
+    grid-template-areas: "top top" "side main";
+  }
+
+  .app[data-view="inizio"],
+  .app[data-view="a"] {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+
+  .app[data-view="inizio"] .sidebar,
+  .app[data-view="a"] .sidebar {
+    visibility: hidden;
+  }
+}
+
+/* ---------- Top bar ---------- */
 
 .brand {
   display: flex;
@@ -298,14 +400,18 @@ label {
 }
 
 /* ---------- Sidebar ---------- */
-.sidebar {
-  grid-area: side;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding: 0 0 10px;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
+@media (min-width: 1024px) {
+  .sidebar {
+    grid-area: side;
+    position: static;
+    transform: none;
+    max-height: none;
+    min-height: 0;
+    padding: 0 0 10px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+  }
 }
 
 .side-head {
@@ -445,22 +551,25 @@ label {
 }
 
 /* ---------- Main and views ---------- */
-.main {
-  grid-area: main;
-  min-height: 0;
-  min-width: 0;
-  overflow: hidden;
-  position: relative;
-}
+@media (min-width: 1024px) {
+  .main {
+    grid-area: main;
+    display: block;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    position: relative;
+  }
 
-.view {
-  position: absolute;
-  inset: 0;
-  padding: 14px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  overflow-y: auto;
+  .view {
+    position: absolute;
+    inset: 0;
+    padding: 14px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+  }
 }
 
 .view-head {
@@ -1057,6 +1166,97 @@ label {
 .toast.show {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* ---------- Responsive: tablet e telefono (UX.md §14) ---------- */
+@media (max-width: 1023px) {
+  #open-prefixes {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 767px) {
+  .phone-note:not([hidden]) {
+    display: block;
+  }
+}
+
+@media (max-width: 599px) {
+  .topbar {
+    min-height: 48px;
+  }
+
+  .brand-mark {
+    display: none;
+  }
+
+  #more-toggle {
+    display: inline-flex;
+    justify-content: center;
+    min-width: 44px;
+  }
+
+  .pick-prefix {
+    display: inline-flex;
+  }
+
+  .tabs {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 25;
+    height: calc(56px + env(safe-area-inset-bottom));
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    justify-content: space-around;
+    background: var(--surface);
+    border-radius: 0;
+    border-top: 1px solid var(--border);
+    box-shadow: var(--shadow-l);
+  }
+
+  .view-tab {
+    flex: 1;
+    min-height: 44px;
+    text-align: center;
+  }
+
+  .btn {
+    min-height: 44px;
+  }
+
+  .view {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+
+  .view-head {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .view-head .help {
+    margin-left: 0;
+  }
+
+  .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .compare {
+    grid-template-columns: 1fr;
+  }
+
+  .pair .e,
+  .pair .g {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .drawer {
+    width: 100vw;
+    border-radius: 0;
+  }
 }
 
 @media (max-width: 1340px) {
