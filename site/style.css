@@ -1624,6 +1624,10 @@ label {
     margin-top: 0;
   }
 
+  #a-text {
+    min-height: 56px;
+  }
+
   .alert-box {
     gap: 8px;
     padding: 4px 10px;
