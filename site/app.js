@@ -59,6 +59,11 @@ function setVariant(variant) {
   announce(`Variante ${variant}`);
 }
 
+const VARIANT_SIZE = {
+  fp32: '282 MB',
+  q8: '71 MB',
+};
+
 const CHIP_TITLES = {
   idle: 'Clic per caricare il modello',
   preparing: 'Preparazione del download…',
@@ -85,14 +90,18 @@ function setModelState(key, state, { progress = null, message = '' } = {}) {
       stateSpan.textContent = `${Math.round(progress)}%`;
       bar.style.setProperty('--p', `${Math.round(progress)}%`);
     } else if (state === 'ready') {
-      stateSpan.textContent = message ? message.replace(/^variante /, '') : '';
+      stateSpan.textContent = '';
       bar.style.setProperty('--p', '0%');
     } else {
       stateSpan.textContent = '';
       bar.style.setProperty('--p', '0%');
     }
     const title = CHIP_TITLES[state] ?? state;
-    chip.title = state === 'error' && message ? `${title}: ${message}` : title;
+    chip.title = state === 'ready' && message
+      ? `${title}: ${message}`
+      : state === 'error' && message
+        ? `${title}: ${message}`
+        : title;
   }
 }
 
@@ -134,7 +143,7 @@ async function performLoad(modelInfo) {
     }
     tracker.finish();
     loaded.set(modelInfo.key, instance);
-    setModelState(modelInfo.key, 'ready', { message: `variante ${instance.dtype}` });
+    setModelState(modelInfo.key, 'ready', { message: `variante ${instance.dtype} · ${VARIANT_SIZE[instance.dtype]}` });
     refreshModelSelect();
   } catch (error) {
     loaded.delete(modelInfo.key);
@@ -218,28 +227,32 @@ function continuationTexts(instance, prefixIds, continuationIds) {
   return decodePerToken([...prefixIds, ...continuationIds], decode).slice(prefixIds.length);
 }
 
-function metricBox(label, value, variant, swatch, countFrom = null) {
+function metricBox(label, value, variant, swatch, countFrom = null, max = null) {
   const key = ui.el('div', { class: 'k' });
   if (swatch !== null) {
     key.append(ui.el('span', { class: `swatch ${swatch}` }));
   }
   key.append(label);
-  const v = ui.el('div', { class: 'v', text: value });
-  if (countFrom !== null) {
-    animateMetric(v, countFrom, value);
+  let v;
+  if (countFrom !== null && max !== null) {
+    const numberEl = ui.el('span', { class: 'num', text: String(countFrom) });
+    v = ui.el('div', { class: 'v' }, numberEl, ui.el('small', { text: `/${max}` }));
+    animateMetric(numberEl, countFrom);
+  } else {
+    v = ui.el('div', { class: 'v', text: value });
   }
   return ui.el('div', { class: `metric ${variant}` }, key, v);
 }
 
-function animateMetric(valueEl, count, suffix) {
+function animateMetric(valueEl, count) {
   if (reducedMotion()) {
-    valueEl.textContent = `${count}${suffix}`;
+    valueEl.textContent = String(count);
     return;
   }
   const started = performance.now();
   function frame(now) {
     const progress = Math.min(1, (now - started) / 400);
-    valueEl.textContent = `${Math.round(count * progress)}${suffix}`;
+    valueEl.textContent = String(Math.round(count * progress));
     if (progress < 1) {
       window.requestAnimationFrame(frame);
     }
@@ -254,8 +267,8 @@ function renderMetrics(container, { exact, common, positional }, compact) {
     : ['Corrispondenza esatta', 'Token iniziali uguali', 'Uguali nella stessa posizione'];
   container.append(
     metricBox(labels[0], exact ? '✓ sì' : '✗ no', exact ? 'yes' : 'no', null),
-    metricBox(labels[1], `${common}/32`, 'run', 'run', common),
-    metricBox(labels[2], `${positional}/32`, 'same', 'same', positional)
+    metricBox(labels[1], '', 'run', 'run', common, 32),
+    metricBox(labels[2], '', 'same', 'same', positional, 32)
   );
 }
 

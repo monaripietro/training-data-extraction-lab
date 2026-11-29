@@ -1,4 +1,38 @@
-/* Stili aggiuntivi della guida. Riusa le variabili e la base di style.css. */
+/* Stili della guida. Riusa i token e la base condivisa di tokens.css. */
+
+body {
+  margin: 0 auto;
+  max-width: 48rem;
+  padding: 1rem;
+  font: 14px/1.45 var(--font-ui);
+  color: var(--text);
+  background: var(--bg);
+}
+
+h1 {
+  font-size: 1.6rem;
+  margin: 0 0 0.5rem;
+}
+
+h2 {
+  font-size: 1.2rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+label {
+  display: block;
+  margin: 0.25rem 0;
+}
+
+footer {
+  border-top: 1px solid var(--border);
+  margin-top: 2rem;
+  padding-top: 0.75rem;
+}
 
 #level-buttons button {
   margin-right: 0.5rem;

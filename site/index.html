@@ -49,20 +49,18 @@
           <input type="file" id="prefix-file" accept=".json,application/json" class="visually-hidden">
         </label>
       </div>
-      <p id="prefix-status"></p>
+      <p id="prefix-status" class="visually-hidden"></p>
       <ul id="prefix-list" role="listbox" aria-label="Prefissi"></ul>
-      <div id="trainer-tools" hidden>
-        <p>
+      <div id="trainer-tools" hidden
+           title="I risultati compaiono nel registro, scheda «Esecuzione completa».">
+        <p class="trainer-row">
           <label>
-            <input type="checkbox" id="batch-both"> Su entrambi i modelli
+            <input type="checkbox" id="batch-both"> Entrambi
           </label>
-        </p>
-        <p>
           <button id="batch-run" type="button" class="btn">Esegui tutti</button>
           <button id="batch-stop" type="button" class="btn" disabled>Interrompi</button>
         </p>
-        <p id="batch-progress"></p>
-        <p class="hint">I risultati compaiono nel registro, scheda «Esecuzione completa».</p>
+        <p id="batch-progress" class="visually-hidden"></p>
       </div>
     </aside>
 
@@ -170,7 +168,7 @@
           </select>
           <button id="b-generate" type="button" class="btn primary" disabled title="Ctrl+Invio">Genera</button>
         </div>
-        <p id="b-status"></p>
+        <p id="b-status" class="visually-hidden"></p>
         <div id="b-empty" class="empty">
           Scegli un prefisso a sinistra e premi «Genera».
         </div>
@@ -201,9 +199,8 @@
           <div>
             <h1 id="h-c">Modalità C · confronto tra i due modelli</h1>
             <p>
-              Lo stesso prefisso, per ID, eseguito su entrambi i modelli:
-              il primo è addestrato sui dati originali, il secondo sui dati
-              deduplicati.
+              Lo stesso prefisso sui due modelli: cambiano solo i dati di
+              addestramento.
             </p>
           </div>
           <a class="btn ghost help" href="guida.html#s11" target="_blank" rel="noopener noreferrer">Deduplicazione ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
@@ -221,7 +218,7 @@
             nella variante scelta.
           </span>
         </div>
-        <p id="c-status"></p>
+        <p id="c-status" class="visually-hidden"></p>
         <div id="c-empty" class="empty">
           Scegli un prefisso a sinistra e premi «Confronta».
         </div>

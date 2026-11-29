@@ -163,48 +163,7 @@ code {
   place-items: center;
 }
 
-/* ---------- Buttons and segmented controls ---------- */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), transform 80ms;
-}
-
-.btn:hover {
-  border-color: var(--border-strong);
-}
-
-.btn:active {
-  transform: scale(.98);
-}
-
-.btn.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
-  height: 36px;
-  padding: 0 16px;
-}
-
-.btn.primary:hover {
-  background: var(--accent-hover);
-}
-
-.btn.primary:disabled {
-  background: var(--surface-2);
-  border-color: var(--border);
-  color: var(--text-3);
-}
-
+/* ---------- Pulsanti specifici dell’app e controlli segmentati ---------- */
 .btn.ghost {
   border-color: transparent;
   background: transparent;
@@ -215,16 +174,6 @@ code {
 .btn.ghost:hover {
   background: var(--surface-2);
   color: var(--text);
-}
-
-.btn:disabled {
-  cursor: not-allowed;
-  opacity: .6;
-}
-
-.btn kbd {
-  font: 11px var(--font-mono);
-  opacity: .75;
 }
 
 .seg {
@@ -490,6 +439,13 @@ label {
   overflow-y: auto;
 }
 
+.trainer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
 #trainer-tools h3,
 #trainer-tools h2 {
   font-size: 13px;
@@ -512,10 +468,6 @@ label {
   flex-direction: column;
   gap: 10px;
   overflow-y: auto;
-}
-
-.view[hidden] {
-  display: none;
 }
 
 .view-head {
@@ -1011,10 +963,6 @@ label {
   margin: 0 0 0.5rem;
 }
 
-.model-card .progress[hidden] {
-  display: none;
-}
-
 .model-card .progress i {
   display: block;
   height: 100%;
@@ -1078,10 +1026,6 @@ label {
   z-index: 40;
 }
 
-.drop-overlay[hidden] {
-  display: none;
-}
-
 .toast {
   position: fixed;
   left: 50%;
@@ -1101,6 +1045,12 @@ label {
 .toast.show {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+@media (max-width: 1340px) {
+  .brand small {
+    display: none;
+  }
 }
 
 @media (max-width: 60rem) {
@@ -1154,10 +1104,6 @@ body.drawer-open .scrim {
 
 body.drawer-open .drawer {
   transform: none;
-}
-
-.drawer[hidden] {
-  display: none;
 }
 
 .drawer header {
