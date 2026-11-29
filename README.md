@@ -73,6 +73,26 @@ le voci non già presenti, confrontando gli id. Provenienza e licenze dei
 prefissi pubblici sono nella guida, sezione
 «Provenienza dei prefissi e licenze».
 
+## Come si genera il file delle impronte
+
+Il file delle impronte della modalità C
+(`site/fingerprints/memorized-70m.bin` e il suo manifesto
+`memorized-70m.json`) **non è nel repository**: lo genera il formatore in
+locale con `scripts/build_fingerprints.py`, che legge solo i campi `tokens` e
+`index` del dataset `EleutherAI/pythia-memorized-evals` a una revisione
+fissata (decisione D12, formato in `docs/UX.md`, §18). Non stampa né salva
+nessun testo. Esempio:
+
+```
+python scripts/build_fingerprints.py --revision <commit-del-dataset>
+```
+
+Le opzioni `--dataset`, `--splits` e `--out` permettono di cambiare repo,
+split e directory di output; l'unica dipendenza aggiuntiva è `datasets`
+(già in `scripts/requirements.txt`). Per provare lo script senza rete si può
+passare un file di righe sintetiche con `--synthetic`, come fanno i test in
+`tests/test_build_fingerprints.py`.
+
 ## Privacy
 
 Gli estratti del Pile non sono mai pubblicati: nessun file versionato li
