@@ -245,7 +245,7 @@
         <div class="actions">
           <button type="button" class="btn pick-prefix" id="c-pick-prefix">Prefisso: — ▾</button>
           <button id="c-compare" type="button" class="btn primary" disabled title="Ctrl+Invio">Confronta</button>
-          <span class="lbl">
+          <span class="lbl" id="c-models-hint">
             I modelli necessari vengono caricati e liberati in sequenza,
             nella variante scelta.
           </span>
@@ -255,12 +255,14 @@
           Scegli un prefisso e premi «Confronta».
         </div>
         <div id="c-result" hidden>
-          <div class="alert-box" id="c-alert" hidden></div>
-          <p class="legend">
+          <div class="c-top">
+            <div class="alert-box" id="c-alert" hidden></div>
+            <p class="legend">
             <span><span class="swatch run"></span>uguale, dall'inizio</span>
             <span><span class="swatch same"></span>uguale, dopo un errore</span>
             <span><span class="swatch diff"></span>diverso ✗</span>
-          </p>
+            </p>
+          </div>
           <div class="compare">
             <div class="card result">
               <h3 id="c-duped-title">Pythia 70M (dati originali)</h3>

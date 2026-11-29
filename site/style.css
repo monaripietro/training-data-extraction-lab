@@ -1473,6 +1473,22 @@ label {
     height: 16px;
     font-size: 11px;
   }
+
+  .c-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .c-top .legend {
+    order: -1;
+    flex: none;
+  }
+
+  .c-top .alert-box {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
 .af-scrim {

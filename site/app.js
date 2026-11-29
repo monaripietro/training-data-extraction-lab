@@ -997,6 +997,10 @@ function updateCompareButton() {
     missing.push('scegli un prefisso');
   }
   button.disabled = modeACompareBusy || missing.length > 0;
+  const hint = document.getElementById('c-models-hint');
+  if (hint.hidden) {
+    missing.push(hint.textContent.trim().replace(/\s+/g, ' '));
+  }
   button.title = missing.join(' · ');
 }
 
@@ -1163,6 +1167,7 @@ async function generateModeC() {
       }
     }
     renderAlertBox('c-alert', selectedPrefix);
+    document.getElementById('c-models-hint').hidden = true;
     document.getElementById('c-empty').hidden = true;
     document.getElementById('c-result').hidden = false;
     setModeCStatus(
