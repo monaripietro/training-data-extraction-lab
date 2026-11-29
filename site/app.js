@@ -379,9 +379,48 @@ function firstLoaded() {
   return null;
 }
 
-function setPrefixStatus(text) {
-  document.getElementById('prefix-status').textContent = text;
-  announce(text);
+let prefixFile = { state: 'empty', fileName: '', message: '' };
+
+function prefixFileStatusText() {
+  if (prefixFile.state === 'busy') {
+    return `Lettura di ${prefixFile.fileName}…`;
+  }
+  if (prefixFile.state === 'ok') {
+    const controls = controlEntries.length > 0 ? ` · ${controlEntries.length} controlli` : '';
+    return `${memorizedEntries.length} voci caricate${controls}`;
+  }
+  if (prefixFile.state === 'error') {
+    return prefixFile.message;
+  }
+  return controlEntries.length > 0
+    ? `Solo i ${controlEntries.length} controlli`
+    : 'Solo i controlli';
+}
+
+function renderPrefixFileStatus() {
+  const row = document.getElementById('file-status');
+  row.dataset.state = prefixFile.state;
+  row.textContent = '';
+  if (prefixFile.state === 'busy') {
+    row.append(ui.el('span', { class: 'mini-spinner', 'aria-hidden': 'true' }));
+  } else if (prefixFile.state === 'ok') {
+    row.append(ui.el('span', { class: 'fs-ok', text: '✓', 'aria-hidden': 'true' }));
+  } else if (prefixFile.state === 'error') {
+    row.append(ui.el('span', { class: 'fs-err', text: '✗', 'aria-hidden': 'true' }));
+  }
+  row.append(ui.el('span', { text: prefixFileStatusText() }));
+  if (prefixFile.state === 'ok' && prefixFile.fileName) {
+    row.append(ui.el('span', { class: 'fs-name', text: prefixFile.fileName }));
+  }
+}
+
+function setPrefixFileStatus(state, { fileName = '', message = '', announceText = null, silent = false } = {}) {
+  prefixFile = { state, fileName, message };
+  renderPrefixFileStatus();
+  renderPrefixList();
+  if (!silent) {
+    announce(announceText ?? prefixFileStatusText());
+  }
 }
 
 let toastTimer = null;
@@ -447,11 +486,16 @@ function setTrainerToolsVisibility() {
   document.getElementById('batch-tab').hidden = !advancedMode;
   document.getElementById('tools-tab').hidden = !advancedMode;
   document.getElementById('adv-flag').hidden = !advancedMode;
+  const advancedSwitch = document.getElementById('adv-switch');
+  if (advancedSwitch) {
+    advancedSwitch.setAttribute('aria-checked', String(advancedMode));
+  }
 }
 
 function setAdvancedMode(active) {
   advancedMode = active;
   announce(active ? 'Modalità avanzata attiva' : 'Modalità avanzata disattivata');
+  document.getElementById('adv-switch').setAttribute('aria-checked', String(active));
   setTrainerToolsVisibility();
   renderPrefixList();
   updatePrefixBoxes();
@@ -492,10 +536,13 @@ function renderPrefixList() {
   const list = document.getElementById('prefix-list');
   list.textContent = '';
   document.getElementById('prefix-count').textContent = String(mergedPrefixes.length);
+  const statusText = prefixFileStatusText()
+    + (prefixFile.state === 'empty' ? ' · carica prefixes.json' : '');
+  list.append(ui.el('li', { class: 'info-row', text: statusText }));
   if (memorizedEntries.length === 0) {
     list.append(ui.el('li', {
       class: 'info-row',
-      text: 'Solo controlli · carica prefixes.json',
+      text: 'Scegli una voce e poi una modalità.',
     }));
   }
   let tabstop = null;
@@ -594,34 +641,43 @@ function readPrefixesFile(file) {
   if (!file || batchRunning) {
     return;
   }
-  setPrefixStatus(`Lettura di ${file.name}…`);
+  setPrefixFileStatus('busy', { fileName: file.name });
   const reader = new FileReader();
   reader.addEventListener('load', () => {
     let parsed = null;
     try {
       parsed = JSON.parse(String(reader.result));
     } catch (error) {
-      setPrefixStatus('Il file non è un JSON valido.');
+      setPrefixFileStatus('error', {
+        fileName: file.name,
+        message: 'Il file non è un JSON valido.',
+      });
       showToast('Il file non è un JSON valido.');
       return;
     }
     const { entries, errors } = validateEntries(parsed);
     if (entries.length === 0) {
-      setPrefixStatus(`Nessuna voce valida: ${errors.join(' ')}`);
+      setPrefixFileStatus('error', {
+        fileName: file.name,
+        message: `Nessuna voce valida: ${errors[0] ?? 'formato sconosciuto'}`,
+        announceText: `Nessuna voce valida: ${errors.join(' ')}`,
+      });
       showToast('Nessuna voce valida');
       return;
     }
     memorizedEntries = entries;
-    setPrefixStatus(
-      errors.length === 0
-        ? `Caricate ${entries.length} voci da ${file.name}.`
-        : `Caricate ${entries.length} voci; scartate per errori: ${errors.join(' ')}`
-    );
+    const controls = controlEntries.length > 0 ? ` · ${controlEntries.length} controlli` : '';
+    setPrefixFileStatus('ok', {
+      fileName: file.name,
+      announceText: errors.length === 0
+        ? `Caricate ${entries.length} voci da ${file.name}${controls}.`
+        : `Caricate ${entries.length} voci; scartate per errori: ${errors.join(' ')}`,
+    });
     showToast(`File caricato: ${entries.length} voci`);
     rebuildPrefixList();
   });
   reader.addEventListener('error', () => {
-    setPrefixStatus('Impossibile leggere il file.');
+    setPrefixFileStatus('error', { message: 'Impossibile leggere il file.' });
   });
   reader.readAsText(file);
 }
@@ -634,17 +690,24 @@ async function loadControls() {
     }
     const { entries, errors } = validateEntries(await response.json());
     if (entries.length === 0) {
-      setPrefixStatus(`Controlli non validi: ${errors.join(' ')}`);
+      announce(`Controlli non validi: ${errors.join(' ')}`);
+      renderPrefixFileStatus();
+      renderPrefixList();
       return;
     }
     controlEntries = entries;
-    setPrefixStatus(
+    announce(
       errors.length === 0
         ? `Controlli disponibili: ${entries.length}.`
         : `Controlli caricati con avvisi: ${errors.join(' ')}`
     );
+    setPrefixFileStatus(prefixFile.state, {
+      fileName: prefixFile.fileName,
+      message: prefixFile.message,
+      silent: true,
+    });
   } catch (error) {
-    setPrefixStatus(
+    announce(
       'Controlli non disponibili: manca controls.json. Senza il file, ' +
         'carica prefixes.json per usare la lista dei prefissi.'
     );
@@ -1272,7 +1335,7 @@ function init() {
   document.getElementById('prefix-list').addEventListener('keydown', handlePrefixListKeys);
   advancedMode = ui.advancedModeEnabled(window.location.search);
   window.addEventListener('keydown', (event) => {
-    if (event.ctrlKey && event.altKey && (event.key === 'a' || event.key === 'A')) {
+    if (event.ctrlKey && event.altKey && event.code === 'KeyA') {
       event.preventDefault();
       setAdvancedMode(!advancedMode);
       return;
@@ -1299,9 +1362,13 @@ function init() {
   });
   setupLogDrawer();
   setTrainerToolsVisibility();
+  renderPrefixFileStatus();
   document.getElementById('b-model').addEventListener('change', updateGenerateButton);
   document.getElementById('b-generate').addEventListener('click', generateModeB);
-  for (const button of document.querySelectorAll('.view-tab, .modecard')) {
+  document.getElementById('adv-switch').addEventListener('click', () => {
+    setAdvancedMode(!advancedMode);
+  });
+  for (const button of document.querySelectorAll('button[data-view]')) {
     button.addEventListener('click', () => setView(button.dataset.view));
   }
   window.addEventListener('popstate', () => {
