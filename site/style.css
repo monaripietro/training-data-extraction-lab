@@ -1670,6 +1670,21 @@ label {
     flex: 1;
     min-width: 0;
   }
+
+  #view-b .view-head {
+    gap: 10px;
+  }
+
+  #view-b .view-head h1 {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+
+  #view-b .view-head p {
+    margin: 1px 0 0;
+    font-size: 12px;
+    line-height: 1.3;
+  }
 }
 
 .af-scrim {

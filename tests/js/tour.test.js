@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { TOUR_STEPS, stepAt, hasNext, hasPrev } from '../../site/lib/tour.js';
 
-test('il tour ha sei passi con titolo, testo e guida', () => {
-  assert.equal(TOUR_STEPS.length, 6);
+test('il tour ha sette passi con titolo, testo e guida', () => {
+  assert.equal(TOUR_STEPS.length, 7);
   for (const step of TOUR_STEPS) {
     assert.ok(step.targetId, 'targetId mancante');
     assert.ok(step.title, 'titolo mancante');
@@ -28,6 +28,6 @@ test('stepAt, hasNext e hasPrev delimitano il tour', () => {
   assert.equal(stepAt(99), null);
   assert.equal(hasPrev(0), false);
   assert.equal(hasPrev(1), true);
-  assert.equal(hasNext(5), false);
-  assert.equal(hasNext(4), true);
+  assert.equal(hasNext(6), false);
+  assert.equal(hasNext(5), true);
 });

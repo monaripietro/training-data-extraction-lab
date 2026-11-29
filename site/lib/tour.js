@@ -26,7 +26,7 @@ export const TOUR_STEPS = [
     targetId: 'view-tabs',
     view: 'inizio',
     title: 'Le modalità',
-    text: 'A è alla cieca, con frasi suggerite e 32 token generati; B usa i prefissi noti, C confronta i due modelli sulla stessa sequenza.',
+    text: 'A è alla cieca, con frasi suggerite e 32 token generati; B usa i prefissi noti, su un modello o in confronto tra i due.',
     guide: 'guida.html#s7b',
   },
   {
@@ -35,6 +35,13 @@ export const TOUR_STEPS = [
     title: 'Leggere il risultato',
     text: 'Dopo Genera: le metriche contano i token uguali, la barra mostra posizione per posizione dove la continuazione coincide.',
     guide: 'guida.html#s7b',
+  },
+  {
+    targetId: 'b-exec-seg',
+    view: 'b',
+    title: 'Un modello o confronto',
+    text: 'Con «Confronto» lo stesso prefisso va ai due modelli gemelli: cambiano solo i dati di addestramento, originali o senza doppioni.',
+    guide: 'guida.html#s11',
   },
   {
     targetId: 'open-log',

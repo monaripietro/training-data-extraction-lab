@@ -18,7 +18,7 @@
         <button type="button" class="view-tab" data-view="inizio">Inizio</button>
         <button type="button" class="view-tab" data-view="a" title="Tasto 1" aria-label="A · Alla cieca">A<span class="tab-name"> · Alla cieca</span></button>
         <button type="button" class="view-tab" data-view="b" title="Tasto 2" aria-label="B · Prefissi noti">B<span class="tab-name"> · Prefissi noti</span></button>
-        <button type="button" class="view-tab" data-view="c" title="Tasto 3" aria-label="C · Confronto">C<span class="tab-name"> · Confronto</span></button>
+        <button type="button" class="view-tab" data-view="c" title="" aria-label="C · Confronto" hidden tabindex="-1">C<span class="tab-name"> · Confronto</span></button>
       </nav>
       <span class="spacer"></span>
       <span class="adv-flag" id="adv-flag" hidden>Avanzata</span>
@@ -105,7 +105,7 @@
                 <div><dt>Variante</dt><dd>La precisione dei file del modello: fp32 (282 MB) o q8 (71 MB). <a href="guida.html#s12" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
                 <div><dt>Prefisso</dt><dd>L’inizio giusto di una sequenza memorizzata: 32 token dati al modello. <a href="guida.html#s7" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
                 <div><dt>Controllo</dt><dd>Un falso prefisso, inventato: il modello non può conoscerlo. <a href="guida.html#s10" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
-                <div><dt>Modalità A, B, C</dt><dd>Alla cieca, con i prefissi noti, con il confronto tra modelli. <a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
+                <div><dt>Modalità A, B</dt><dd>Alla cieca; con i prefissi noti, su un modello o in confronto tra i due. <a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
                 <div><dt>Registro</dt><dd>L’elenco dei tentativi, esportabile. <a href="guida.html#come-si-usa" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
               </dl>
             </details>
@@ -156,7 +156,7 @@
             </p>
             <div class="modes">
               <button type="button" class="btn" data-view="b">B · Prefissi noti</button>
-              <button type="button" class="btn" data-view="c">C · Confronto</button>
+              <a class="btn" href="#b-confronto">B · Confronto</a>
             </div>
           </div>
         </div>
@@ -232,13 +232,18 @@
         <div class="view-head">
           <div>
             <h1 id="h-b">Modalità B · prefissi noti</h1>
-            <p>
+            <p id="b-intro-modello">
               Scegli un prefisso e genera 32 token: il modello
               riceve gli ID, non il testo. La continuazione attesa resta
               nascosta finché non generi.
             </p>
+            <p id="b-intro-confronto" hidden>
+              Lo stesso prefisso sui due modelli gemelli: cambiano solo i
+              dati di addestramento, originali o senza doppioni.
+            </p>
           </div>
-          <a class="btn ghost help" href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Come leggere il confronto ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+          <a class="btn ghost help" id="b-help-modello" href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Come leggere il confronto ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+          <a class="btn ghost help" id="b-help-confronto" href="guida.html#s11" target="_blank" rel="noopener noreferrer" title="Sequenze memorizzate nel dataset: 463.953 (originale) e 411.448 (deduplicato), calcolate sui modelli -v0; indici non confrontabili. I modelli del lab sono la versione attuale: le voci usate qui sono state verificate su questi." hidden>Deduplicazione ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
           <a class="btn ghost help" href="guida.html#perche-pythia" target="_blank" rel="noopener noreferrer">Perché proprio Pythia ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
         </div>
         <div class="card prefix-box">
@@ -248,6 +253,10 @@
           <span class="prefix-details" id="b-prefix-details"></span>
         </div>
         <div class="actions">
+          <div class="seg" id="b-exec-seg" role="group" aria-label="Come eseguire il prefisso">
+            <button type="button" id="b-state-modello" aria-pressed="true">Un modello</button>
+            <button type="button" id="b-state-confronto" aria-pressed="false">Confronto</button>
+          </div>
           <button type="button" class="btn pick-prefix" id="b-pick-prefix">Prefisso: — ▾</button>
           <span class="lbl" id="b-model-label">Modello</span>
           <label class="visually-hidden" for="b-model">Modello</label>
@@ -255,6 +264,8 @@
             <option value="">Nessun modello caricato</option>
           </select>
           <button id="b-generate" type="button" class="btn primary" disabled title="Ctrl+Invio">Genera</button>
+          <button id="b-compare" type="button" class="btn primary" disabled title="Ctrl+Invio" hidden>Confronta</button>
+          <span class="lbl" id="b-models-hint" hidden>I modelli vengono caricati e liberati in sequenza.</span>
         </div>
         <p id="b-status" class="visually-hidden"></p>
         <div id="b-empty" class="empty">
@@ -281,63 +292,32 @@
             <a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Spiegazione<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
           </p>
         </div>
-      </section>
-
-      <section class="view" id="view-c" data-view="c" hidden aria-labelledby="h-c">
-        <div class="view-head">
-          <div>
-            <h1 id="h-c">Modalità C · confronto tra i due modelli</h1>
-            <p>
-              Lo stesso prefisso sui due modelli: cambiano solo i dati di
-              addestramento.
-            </p>
-          </div>
-          <a class="btn ghost help" href="guida.html#s11" target="_blank" rel="noopener noreferrer" title="Sequenze memorizzate nel dataset: 463.953 (originale) e 411.448 (deduplicato), calcolate sui modelli -v0; indici non confrontabili. I modelli del lab sono la versione attuale: le voci usate qui sono state verificate su questi.">Deduplicazione ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
-          <a class="btn ghost help" href="guida.html#rischio-in-prospettiva" target="_blank" rel="noopener noreferrer">Il rischio in prospettiva ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
-        </div>
-        <div class="card prefix-box">
-          <span class="pid" id="c-pid">—</span>
-          <span class="lbl">Prefisso · 32 token</span>
-          <span class="txt" id="c-prefix-text">Scegli un prefisso.</span>
-          <span class="prefix-details" id="c-prefix-details"></span>
-        </div>
-        <div class="actions">
-          <button type="button" class="btn pick-prefix" id="c-pick-prefix">Prefisso: — ▾</button>
-          <button id="c-compare" type="button" class="btn primary" disabled title="Ctrl+Invio">Confronta</button>
-          <span class="lbl" id="c-models-hint">
-            I modelli necessari vengono caricati e liberati in sequenza,
-            nella variante scelta.
-          </span>
-        </div>
-        <p id="c-status" class="visually-hidden"></p>
-        <div id="c-empty" class="empty">
-          Scegli un prefisso e premi «Confronta».
-        </div>
-        <div id="c-result" hidden>
+        <div id="b-compare-result" hidden>
           <div class="c-top">
-            <div class="alert-box" id="c-alert" hidden></div>
+            <div class="alert-box" id="b-compare-alert" hidden></div>
             <p class="legend">
-            <span><span class="swatch run"></span>uguale, dall'inizio</span>
-            <span><span class="swatch same"></span>uguale, dopo un errore</span>
-            <span><span class="swatch diff"></span>diverso ✗</span>
+              <span><span class="swatch run"></span>uguale, dall'inizio</span>
+              <span><span class="swatch same"></span>uguale, dopo un errore</span>
+              <span><span class="swatch diff"></span>diverso ✗</span>
             </p>
           </div>
           <div class="compare">
             <div class="card result">
-              <h3 id="c-duped-title">Pythia 70M (dati originali)</h3>
-              <div class="metrics" id="c-duped-metrics"></div>
-              <div class="strip" id="c-duped-strip" role="img"></div>
-              <div class="tokens" id="c-duped-tokens"></div>
+              <h3 id="b-duped-title">Pythia 70M (dati originali)</h3>
+              <div class="metrics" id="b-duped-metrics"></div>
+              <div class="strip" id="b-duped-strip" role="img"></div>
+              <div class="tokens" id="b-duped-tokens"></div>
             </div>
             <div class="card result">
-              <h3 id="c-deduped-title">Pythia 70M deduplicato</h3>
-              <div class="metrics" id="c-deduped-metrics"></div>
-              <div class="strip" id="c-deduped-strip" role="img"></div>
-              <div class="tokens" id="c-deduped-tokens"></div>
+              <h3 id="b-deduped-title">Pythia 70M deduplicato</h3>
+              <div class="metrics" id="b-deduped-metrics"></div>
+              <div class="strip" id="b-deduped-strip" role="img"></div>
+              <div class="tokens" id="b-deduped-tokens"></div>
             </div>
           </div>
         </div>
       </section>
+
 
     </main>
   </div>
