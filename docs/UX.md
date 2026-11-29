@@ -387,3 +387,68 @@ Pietro: «mettiamo sul sito i prefissi che si possono inserire senza problemi, i
      - per una selezione automatica con filtri, `scripts/prepare_prefixes.py` (README);
   5. regole: il file non si pubblica e si cancella dopo la lezione (D1);
   6. **«Scarica il modello di file»:** `site/prefixes-template.json`, con una voce inventata e tutti i campi commentati nella guida.
+
+## 17. Modalità B unificata: «Un modello | Confronto» (29/11, D13, priorità 1)
+
+La vecchia modalità C (confronto) diventa uno stato della B. Motivo: B e C usano lo stesso elenco, la stessa continuazione attesa e gli stessi tre numeri; tre modalità raccontano meglio la storia (A alla cieca, B con l'inizio giusto, C attaccante che non sa che cosa cercare) e la barra in basso del telefono resta a quattro schede.
+
+### Struttura
+- **Una sola vista `#view-b`.** Titolo invariato: «Modalità B · prefissi noti». Il paragrafo sotto il titolo cambia con lo stato:
+  - *Un modello:* testo attuale («Scegli un prefisso e genera 32 token…»);
+  - *Confronto:* «Lo stesso prefisso sui due modelli gemelli: cambiano solo i dati di addestramento, originali o senza doppioni.»
+- **Controllo a due segmenti**, non un interruttore on/off: `div.seg` con `role="group"` e `aria-label="Come eseguire il prefisso"`, due pulsanti con `aria-pressed`: **«Un modello»** e **«Confronto»**. Stesso stile del selettore della variante. Sta **all'inizio della riga `.actions`**: nessuna riga nuova.
+- **Riga `.actions` per stato:**
+  - *Un modello:* controllo · «Prefisso ▾» (solo dove c'è) · «Modello» con selettore · «Genera»;
+  - *Confronto:* controllo · «Prefisso ▾» · «Confronta» · nota breve «I modelli vengono caricati e liberati in sequenza.»
+- **Pulsanti di aiuto nell'intestazione:**
+  - *Un modello:* «Come leggere il confronto ↗» (`#s7b`) e «Perché proprio Pythia ↗» (`#perche-pythia`);
+  - *Confronto:* «Deduplicazione ↗» (`#s11`, con l'attuale `title`) e «Perché proprio Pythia ↗».
+  - «Il rischio in prospettiva ↗» lascia la B e passerà alla nuova C.
+- **Risultati:** *Un modello* usa il blocco risultato della B attuale; *Confronto* il blocco a due schede della C attuale, con avviso e legenda. Se ne vede uno solo. Ogni stato ha il suo testo vuoto («…premi «Genera»» / «…premi «Confronta»»).
+
+### Comportamento
+- **Il prefisso scelto resta** quando si cambia stato; **i risultati si cancellano** e torna il testo vuoto dello stato, per non mescolare un modello e due.
+- **Indirizzi:** `#b` apre «Un modello», `#b-confronto` apre «Confronto». Il cambio di stato aggiorna l'indirizzo con `history.replaceState`, senza nuove voci nella cronologia. **Finché la nuova C non esiste, `#c` apre `#b-confronto`.**
+- **Ctrl+Invio** esegue «Genera» o «Confronta» secondo lo stato.
+- **Durante un'elaborazione** il controllo è disabilitato.
+- **Annuncio** (`#announcer`): «Modalità B: un modello» / «Modalità B: confronto tra i due modelli».
+- **Registro:** modalità «B» per un modello, **«B · confronto»** per il confronto (prima «C»). Colonne del CSV invariate.
+- **Schede delle viste:** finché la nuova C non c'è, **Inizio · A · B**; la scheda C è nascosta e fuori dall'ordine di tabulazione, il tasto 3 non fa nulla. Pagina Inizio: i pulsanti delle modalità diventano «B · Prefissi noti» e «B · Confronto» (apre `#b-confronto`).
+- **Glossario della pagina Inizio:** la voce «Modalità A, B, C» diventa «Modalità A, B» — «Alla cieca; con i prefissi noti, su un modello o in confronto tra i due.»
+- **Tour:** il passo «Le modalità» diventa «A è alla cieca, con frasi suggerite e 32 token generati; B usa i prefissi noti, su un modello o in confronto tra i due.» Nuovo passo dopo «Leggere il risultato», sul controllo: titolo «Un modello o confronto», testo «Con «Confronto» lo stesso prefisso va ai due modelli gemelli: cambiano solo i dati di addestramento, originali o senza doppioni.», guida `guida.html#s11`.
+- **Modalità avanzata:** «Esegui tutti» e «Entrambi» restano come sono.
+
+### Criteri di accettazione
+Valgono CA11 e CA12 in **entrambi gli stati**. A 1366×657, dopo «Genera» e dopo «Confronta» con ciascuno dei 22 prefissi, la vista B ha almeno 8 px liberi sotto il contenuto. I test da passare prima della PR sono nell'issue.
+
+## 18. Nuova modalità C: generazione libera (29/11, D12, D13, priorità 2)
+
+Simula l'attaccante che non sa che cosa cercare (metodo di Carlini e colleghi, 2021): il modello genera a ruota libera, la pagina ordina i testi per «sospetto di ricordo» e verifica quali sono davvero nei dati di addestramento. Si costruisce dopo §17 e dopo il file delle impronte.
+
+### Flusso per chi usa la pagina
+1. **Avvio.** Un pulsante «Avvia», con una riga che dice che cosa succederà e quanto dura («100 testi brevi, circa due minuti»). Nessun testo da scrivere, nessun prefisso.
+2. **Genera.** Il modello sui dati originali produce 100 campioni da 64 token nuovi, partendo dal token di fine documento (ID 0), con campionamento (`do_sample`, `top_k` 40, temperatura 1). I testi compaiono uno alla volta.
+3. **Ordina.** Per ogni campione: perplessità del modello originale divisa per quella del deduplicato (una forward per modello). Più è bassa, più il testo è sospetto.
+4. **Verifica.** Tutti i 100 campioni si confrontano con le impronte (D12): ogni blocco di 32 token consecutivi del campione (33 blocchi) si cerca nell'elenco. Locale e istantaneo.
+5. **Risultato.** Una frase: «Su 100 testi, *N* sono pezzi dei dati di addestramento; *M* tra i 10 più sospetti.» Link alla guida: `#s13`, `#greedy-campionamento`, `#rischio-in-prospettiva`.
+
+### Interfaccia (priorità: la comprensione)
+- **Barra dei quattro passi** sempre visibile (Genera → Ordina → Verifica → Risultato), passo corrente evidenziato e una frase che spiega che cosa sta facendo il lab; contatore «37/100».
+- **Grafico a 100 punti** in una striscia orizzontale, ordinati da sinistra (più sospetti) a destra; i primi 10 in una fascia evidenziata; dopo la verifica i ricordi confermati diventano verdi con ✓, gli altri grigi. Legenda sempre visibile. Ogni punto è un pulsante: un clic mostra il testo del campione in un riquadro sotto. Alternativa accessibile: elenco dei primi 10 con etichetta «✓ Nei dati di addestramento» / «? Non verificato».
+- **Testi mostrati:** email, numeri di telefono (almeno 7 cifre con separatori) e indirizzi web sostituiti da «[email nascosta]», «[numero nascosto]», «[indirizzo nascosto]», con una nota che spiega perché (il Pile contiene dati personali reali).
+- **Nota sul limite**, vicino al risultato: «? Non verificato non vuol dire inventato: l'elenco contiene solo le sequenze note come memorizzate.»
+- **Animazioni** con `prefers-reduced-motion`. CA11 a 1366×657 e 1280×600, CA12 sul telefono.
+- **Registro:** una riga per esecuzione, modalità «C», con soli numeri (campioni, verificati, verificati tra i primi 10, parametri, variante). **Nessun testo**, anche con «Includi i testi».
+
+### File delle impronte (D12)
+- **Origine:** `EleutherAI/pythia-memorized-evals`, split `duped.70m` e `deduped.70m`, a una revisione fissata e registrata. Si leggono solo i campi `tokens` (64 ID) e `index`.
+- **Blocchi:** lunghezza 32, inizio alle posizioni 0, 16 e 32 di ogni riga.
+- **Impronta:** SHA-256 dei 32 ID codificati come interi senza segno a 16 bit little-endian (64 byte); si tengono i **primi 6 byte**, letti come intero big-endian a 48 bit.
+- **Vettori di prova** (devono coincidere in Python e in JavaScript):
+  - ID 0, 1, …, 31 → `8ddaed4c3145`;
+  - ID 50000, 50001, …, 50031 → `3cf44541f554`;
+  - 32 volte l'ID 0 → `f5a5fd42d16a`.
+- **File `site/fingerprints/memorized-70m.bin`:** valori unici in ordine crescente, 6 byte ciascuno, big-endian, senza intestazione. Dimensione attesa: circa 16 MB.
+- **Manifesto `site/fingerprints/memorized-70m.json`:** `format` (1), `dataset`, `revision`, righe per split, `window` (32), `starts` ([0, 16, 32]), `hash` («sha256-48»), `record_bytes` (6), `count`, `bin_sha256`, `created`.
+- **Nel browser:** il file si scarica solo all'apertura della C, con barra di avanzamento; ricerca binaria.
+- **Copertura e limiti:** un ricordo si trova se il campione contiene per intero uno dei tre blocchi, cioè almeno 47 token consecutivi di una sequenza dell'elenco. Probabilità di una coincidenza casuale tra impronte trascurabile (circa 1 su 30.000 per esecuzione di 100 campioni).
