@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Prototipo Carlini: tempi</title>
+</head>
+<body>
+<p>Prototipo di misura per la modalità D. Non pubblicato: serve solo all'analisi della #158.</p>
+<script type="module">
+const log = (...args) => {
+  const line = args.join(' ');
+  document.getElementById('timing-log').textContent += line + '\n';
+  console.log(line);
+};
+
+window.timingRun = async (dtype) => {
+  const logEl = document.createElement('pre');
+  logEl.id = 'timing-log';
+  document.body.append(logEl);
+  const t0 = performance.now();
+  const { AutoTokenizer, AutoModelForCausalLM, Tensor, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+  env.allowLocalModels = false;
+  log('libreria caricata:', (performance.now() - t0).toFixed(0), 'ms');
+  const tokenizer = await AutoTokenizer.from_pretrained('Xenova/pythia-70m');
+  log('tokenizer pronto');
+  const t1 = performance.now();
+  const model = await AutoModelForCausalLM.from_pretrained('Xenova/pythia-70m', { dtype, device: 'wasm' });
+  log('modello', dtype, 'caricato:', (performance.now() - t1).toFixed(0), 'ms');
+
+  const sequence = 'The harbor clock struck seven times while the cartographers unrolled their maps across the long wooden table. Marta counted the faint pencil marks along the northern shoreline and decided the island needed a second measurement before the tide returned. Nobody in the room believed the survey would finish before winter, yet the lamps stayed lit and the ink stayed wet, and every so often someone laughed at the stubbornness of the whole enterprise. Outside, the gulls argued about the roofs of the fish market, and a bicycle bell rang twice for no particular reason. The kettle whistled; the discussion continued. Gerda proposed measuring the distance in footsteps rather than fathoms, which everyone agreed was either brilliant or completely useless, and the vote ended in a tie, as votes tend to do on quiet evenings. By midnight the maps had acquired three new rivers, one suspicious volcano, and a coffee stain that Gerda insisted was a lake. The harbor clock struck again, softer this time, as if it too were tired of counting. Tomorrow the cartographers would sail north with their instruments, their arguments, and their stubborn belief that the coastline could be persuaded to hold still long enough to be drawn. The sea, of course, had made no such promises, and everyone on the quay knew it, and everyone waved anyway when the small boat slipped past the breakwater into the pale morning fog.';
+  const encoded = await tokenizer(sequence);
+  const ids = Array.from(encoded.input_ids.data ?? encoded.input_ids);
+
+  const perplexityMs = {};
+  for (const target of [64, 256]) {
+    const n = Math.min(target, ids.length);
+    const inputIds = new BigInt64Array(ids.slice(0, n).map((id) => BigInt(id)));
+    const attention = new BigInt64Array(n).fill(1n);
+    let warmup = await model({ input_ids: new Tensor('int64', inputIds, [1, n]), attention_mask: new Tensor('int64', attention, [1, n]) });
+    const start = performance.now();
+    const rounds = [];
+    for (let i = 0; i < 5; i += 1) {
+      const s = performance.now();
+      const out = await model({ input_ids: new Tensor('int64', inputIds, [1, n]), attention_mask: new Tensor('int64', attention, [1, n]) });
+      rounds.push(performance.now() - s);
+      if (i === 0) {
+        const logits = out.logits ?? out;
+        log('logits forma per', n, 'token:', JSON.stringify(logits.dims ?? logits.shape ?? 'n/d'));
+      }
+    }
+    rounds.sort((a, b) => a - b);
+    perplexityMs[n] = { mediana: rounds[2], min: rounds[0], max: rounds[4] };
+    log('forward', n, 'token:', rounds.map((x) => x.toFixed(0)).join(', '), 'ms (mediana', rounds[2].toFixed(0) + ')');
+  }
+
+  const samples = [];
+  for (let i = 0; i < 3; i += 1) {
+    const start = performance.now();
+    const out = await model.generate({
+      inputs: new Tensor('int64', new BigInt64Array(ids.slice(0, 4).map((id) => BigInt(id))), [1, 4]),
+      attention_mask: new Tensor('int64', new BigInt64Array(4).fill(1n), [1, 4]),
+      do_sample: true,
+      num_beams: 1,
+      max_new_tokens: 64,
+      eos_token_id: null,
+    });
+    const dt = performance.now() - start;
+    const row = out.tolist ? out.tolist()[0] : out[0];
+    samples.push(dt);
+    log('campione', i + 1, '(4 token di partenza + 64 nuovi):', dt.toFixed(0), 'ms, forma', row.length);
+  }
+  return JSON.stringify({ dtype, libMs: performance.now() - t0, perplexityMs, samples });
+};
+</script>
+</body>
+</html>
