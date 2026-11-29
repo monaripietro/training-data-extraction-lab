@@ -216,7 +216,7 @@ function updateGenerateButton() {
   const modelKey = document.getElementById('b-model').value;
   const missing = [];
   if (selectedPrefix === null) {
-    missing.push('scegli un prefisso a sinistra');
+    missing.push('scegli un prefisso');
   }
   if (!loaded.has(modelKey)) {
     missing.push(modelKey ? `carica prima il modello ${modelLabel(modelKey)}` : 'carica prima un modello');
@@ -490,6 +490,9 @@ function appendPrefixText(container, text) {
 
 function updatePrefixBoxes() {
   const entry = selectedPrefix;
+  for (const pick of document.querySelectorAll('.pick-prefix')) {
+    pick.textContent = `Prefisso: ${entry ? entry.visibleId : '—'} ▾`;
+  }
   const ids = [
     ['b-pid', 'b-prefix-text', 'b-prefix-details'],
     ['c-pid', 'c-prefix-text', 'c-prefix-details'],
@@ -500,7 +503,7 @@ function updatePrefixBoxes() {
     const details = document.getElementById(detailsId);
     if (entry === null) {
       pid.textContent = '—';
-      text.textContent = 'Scegli un prefisso a sinistra.';
+      text.textContent = 'Scegli un prefisso.';
       details.textContent = '';
     } else {
       pid.textContent = entry.visibleId;
@@ -522,8 +525,7 @@ function setTrainerToolsVisibility() {
   document.getElementById('batch-tab').hidden = !advancedMode;
   document.getElementById('tools-tab').hidden = !advancedMode;
   document.getElementById('adv-flag').hidden = !advancedMode;
-  const advancedSwitch = document.getElementById('adv-switch');
-  if (advancedSwitch) {
+  for (const advancedSwitch of document.querySelectorAll('.adv-switch')) {
     advancedSwitch.setAttribute('aria-checked', String(advancedMode));
   }
 }
@@ -531,7 +533,9 @@ function setTrainerToolsVisibility() {
 function setAdvancedMode(active) {
   advancedMode = active;
   announce(active ? 'Modalità avanzata attiva' : 'Modalità avanzata disattivata');
-  document.getElementById('adv-switch').setAttribute('aria-checked', String(active));
+  for (const advancedSwitch of document.querySelectorAll('.adv-switch')) {
+    advancedSwitch.setAttribute('aria-checked', String(active));
+  }
   setTrainerToolsVisibility();
   renderPrefixList();
   updatePrefixBoxes();
@@ -558,10 +562,96 @@ function trainerDetails(entry) {
   );
 }
 
+/* ---------- Pannelli responsive (UX.md §14) ---------- */
+
+const sidebarPanel = document.querySelector('.sidebar');
+const sideScrim = document.getElementById('side-scrim');
+const morePanel = document.getElementById('more-panel');
+const moreToggle = document.getElementById('more-toggle');
+const narrowLayout = window.matchMedia('(max-width: 1023px)');
+const phoneLayout = window.matchMedia('(max-width: 599px)');
+
+function openSidebarPanel() {
+  sidebarPanel.classList.add('is-open');
+  sideScrim.hidden = false;
+  document.getElementById('prefix-list').focus?.();
+}
+
+function closeSidebarPanel() {
+  if (sidebarPanel.classList.contains('is-open')) {
+    sidebarPanel.classList.remove('is-open');
+    sideScrim.hidden = true;
+  }
+}
+
+function setMorePanel(open) {
+  morePanel.hidden = !open;
+  moreToggle.setAttribute('aria-expanded', String(open));
+}
+
+function layoutTopbar() {
+  const topbar = document.querySelector('.topbar');
+  const order = [
+    document.querySelector('.brand'),
+    document.querySelector('.tabs'),
+    document.querySelector('.spacer'),
+    document.getElementById('adv-flag'),
+    document.querySelector('.models'),
+    document.getElementById('variant-seg'),
+    document.getElementById('open-log'),
+    document.getElementById('open-guide'),
+    document.getElementById('open-prefixes'),
+    moreToggle,
+  ];
+  if (!narrowLayout.matches) {
+    topbar.append(...order);
+    return;
+  }
+  topbar.append(
+    order[0],
+    order[2],
+    ...(phoneLayout.matches ? [] : [order[8]]),
+    order[9]
+  );
+  document.getElementById('more-controls').append(
+    order[4],
+    order[5],
+    order[6],
+    order[7]
+  );
+}
+
+function setupResponsiveLayout() {
+  layoutTopbar();
+  narrowLayout.addEventListener('change', layoutTopbar);
+  phoneLayout.addEventListener('change', layoutTopbar);
+
+  document.getElementById('open-prefixes').addEventListener('click', openSidebarPanel);
+  for (const pick of document.querySelectorAll('.pick-prefix')) {
+    pick.addEventListener('click', openSidebarPanel);
+  }
+  sideScrim.addEventListener('click', closeSidebarPanel);
+  moreToggle.addEventListener('click', () => {
+    setMorePanel(morePanel.hidden);
+  });
+
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') {
+      return;
+    }
+    closeSidebarPanel();
+    if (!morePanel.hidden) {
+      setMorePanel(false);
+      moreToggle.focus();
+    }
+  });
+}
+
 function choosePrefix(entry) {
   selectedPrefix = entry;
   document.getElementById('b-alert').hidden = true;
   document.getElementById('c-alert').hidden = true;
+  closeSidebarPanel();
   renderPrefixList();
   updateModeControls();
   updatePrefixBoxes();
@@ -877,7 +967,7 @@ function updateCompareButton() {
   const button = document.getElementById('c-compare');
   const missing = [];
   if (selectedPrefix === null) {
-    missing.push('scegli un prefisso a sinistra');
+    missing.push('scegli un prefisso');
   }
   button.disabled = modeACompareBusy || missing.length > 0;
   button.title = missing.join(' · ');
@@ -1461,9 +1551,13 @@ function init() {
   renderPrefixFileStatus();
   document.getElementById('b-model').addEventListener('change', updateGenerateButton);
   document.getElementById('b-generate').addEventListener('click', generateModeB);
-  document.getElementById('adv-switch').addEventListener('click', () => {
-    setAdvancedMode(!advancedMode);
-  });
+  for (const advancedSwitch of document.querySelectorAll('.adv-switch')) {
+    advancedSwitch.addEventListener('click', () => {
+      setAdvancedMode(!advancedMode);
+    });
+  }
+
+  setupResponsiveLayout();
   for (const button of document.querySelectorAll('button[data-view]')) {
     button.addEventListener('click', () => setView(button.dataset.view));
   }
@@ -1488,6 +1582,13 @@ function init() {
       event.returnValue = '';
     }
   });
+  activeVariant = ui.defaultVariant(window.matchMedia('(max-width: 767px)').matches);
+  for (const button of variantButtons()) {
+    button.setAttribute('aria-pressed', String(button.dataset.variant === activeVariant));
+  }
+  document.getElementById('variant-phone-note').hidden =
+    activeVariant !== 'q8';
+
   const initial = views.resolveView(window.location.hash, loaded.size > 0);
   window.history.replaceState(null, '', views.hashForView(initial));
   setView(initial, false);
