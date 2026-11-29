@@ -592,6 +592,21 @@ const tourBox = document.getElementById('tour-box');
 const tourScrim = document.getElementById('tour-scrim');
 let tourStep = 0;
 let tourReturnFocus = null;
+let tourOpenedMore = false;
+
+function syncTourMorePanel(target) {
+  if (morePanel.contains(target)) {
+    if (morePanel.hidden) {
+      setMorePanel(true);
+      morePanel.classList.add('tour-open');
+      tourOpenedMore = true;
+    }
+  } else if (tourOpenedMore) {
+    setMorePanel(false);
+    morePanel.classList.remove('tour-open');
+    tourOpenedMore = false;
+  }
+}
 
 function placeTourBox(target) {
   if (window.matchMedia('(max-width: 599px)').matches) {
@@ -624,6 +639,7 @@ function showTourStep(index) {
     previous.classList.remove('tour-target');
   }
   const target = document.getElementById(step.targetId);
+  syncTourMorePanel(target);
   target.classList.add('tour-target');
   document.getElementById('tour-step-title').textContent = `${index + 1}. ${step.title}`;
   document.getElementById('tour-step-text').textContent = step.text;
@@ -648,6 +664,11 @@ function startTour(source) {
 function endTour() {
   tourBox.hidden = true;
   tourScrim.hidden = true;
+  if (tourOpenedMore) {
+    setMorePanel(false);
+    morePanel.classList.remove('tour-open');
+    tourOpenedMore = false;
+  }
   for (const previous of document.querySelectorAll('.tour-target')) {
     previous.classList.remove('tour-target');
   }
@@ -1122,11 +1143,17 @@ function applyViewDom(target) {
   }
 }
 
+let viewTransitionBusy = false;
+
 function setView(view, updateHash = true) {
   const target = views.VIEWS.includes(view) ? view : views.initialView(loaded.size > 0);
   const section = document.getElementById(`view-${target}`);
-  if (document.startViewTransition && !reducedMotion()) {
-    document.startViewTransition(() => applyViewDom(target));
+  if (document.startViewTransition && !reducedMotion() && !viewTransitionBusy) {
+    const transition = document.startViewTransition(() => applyViewDom(target));
+    viewTransitionBusy = true;
+    transition.finished.catch(() => {}).finally(() => {
+      viewTransitionBusy = false;
+    });
   } else {
     applyViewDom(target);
     if (!reducedMotion() && section) {
