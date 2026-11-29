@@ -9,7 +9,7 @@ import {
   levelFromHash,
   sectionIsOpen,
   sectionIsVisible,
-} from './lib/guide.js';
+} from './lib/guide.js?v=dev';
 
 const sections = Array.from(document.querySelectorAll('.guida-section'));
 const buttons = Array.from(document.querySelectorAll('#level-buttons button'));
