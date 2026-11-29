@@ -70,7 +70,12 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 
 **RF8. Guida.** Una pagina `site/guida.html`, collegata da ogni pagina, spiega la teoria dell'esperimento a un neofita, passo per passo e su tre livelli di approfondimento navigabili (#79).
 
-**RF7. Modalità avanzata (ex vista del formatore).** Si attiva e disattiva con la scorciatoia **Ctrl+Alt+A**, oppure all'apertura con `?avanzata` (o `?formatore`) nell'indirizzo. Spenta, non lascia nessun comando visibile, così in aula i controlli restano indistinguibili (RF5). Accesa, mostra tipo, `split`, `index`, note, `reproduced_pytorch`, `matching_tokens`, «Esegui tutti», la prova di generazione e il link a netcheck (`docs/UX.md`, §8).
+**RF7. Modalità avanzata (ex vista del formatore).** Si attiva e disattiva in tre modi:
+- l'interruttore «Modalità avanzata» in testa al pannello Registro, raggiungibile con due clic da ogni vista;
+- la scorciatoia **Ctrl+Alt+A** (su Mac ⌃⌥A), riconosciuta dal tasto fisico (`event.code`);
+- `?avanzata` (o `?formatore`) nell'indirizzo, all'apertura.
+
+Accesa, mostra tipo, `split`, `index`, note, `reproduced_pytorch`, `matching_tokens`, «Esegui tutti», la prova di generazione e il link a netcheck (`docs/UX.md`, §8). **Compromesso con RF5 deciso da Pietro il 29/11:** l'interruttore è visibile a tutti nel pannello Registro, quindi un partecipante curioso può accenderlo e riconoscere i controlli. Il formatore la usa a pagina proiettata o prima della lezione.
 
 ## 5. Requisiti non funzionali
 
@@ -127,9 +132,9 @@ tests/js/               test node --test dei moduli puri
 | Sprint | Contenuto | Uscita |
 | --- | --- | --- |
 | 1 (chiuso) | Protezioni dati, script dei prefissi, controlli, verifica di rete | `main` del 28/11 |
-| **2** | Webapp: scheletro, caricamento modelli, prefissi, modalità B, vista del formatore | modalità B funzionante su controlli e prefissi locali; prima misura di CA1 |
-| **3** | Modalità A e C, registro ed esportazione, accessibilità, README | prodotto completo per il pilota |
-| **4** | Interfaccia v2 (`docs/UX.md`) | pagina a schermata unica, pronta per il pilota |
+| 2 (chiuso) | Webapp: scheletro, caricamento modelli, prefissi, modalità B, vista del formatore | modalità B funzionante su controlli e prefissi locali; prima misura di CA1 |
+| 3 (chiuso) | Modalità A e C, registro ed esportazione, accessibilità, README | prodotto completo per il pilota |
+| 4 (chiuso) | Interfaccia v2 (`docs/UX.md`) | pagina a schermata unica, pronta per il pilota |
 | Test | T3 (prefissi reali), misure CA1–CA6, RNF3 | in parallelo agli sprint 2 e 3, a cura di Pietro |
 
 Il dettaglio dei task e delle issue è in `docs/tasks.md`.

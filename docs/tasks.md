@@ -34,7 +34,7 @@ Parallelismo: i moduli puri `compare.js` e `tokens.js` (#35) partono subito dopo
 
 `log.js` (#37) è un modulo puro e può partire già durante lo sprint 2.
 
-## Sprint 4 — Interfaccia v2 (#111)
+## Sprint 4 — Interfaccia v2 (#111, chiuso il 29/11 con la PR #120)
 
 Progetto, prototipo e criteri in `docs/UX.md` (D9, D10). Un solo branch `feat/S4-interfaccia-v2`, una PR, un commit per issue, nell'ordine:
 
