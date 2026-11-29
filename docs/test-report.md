@@ -102,6 +102,46 @@ I modelli ONNX del browser (`Xenova/pythia-70m*`) coincidono con i **modelli att
 
 Su WASM a un thread `fp32` è più veloce di `q8`: le operazioni quantizzate non sono accelerate. Mancano ancora i tempi di primo caricamento e da cache, la memoria usata e gli altri due portatili.
 
-## CA3-CA6
+## CA3-CA6 e collaudo T13 (#95)
 
-Da compilare con le prove dello sprint 3 (#36, #37) e con T13.
+Collaudo di Pietro sul sito pubblicato, 28/11, **sull'interfaccia precedente alla v2**. Esiti come riportati nelle issue, senza misure di dettaglio.
+
+| Criterio | Issue | Esito |
+| --- | --- | --- |
+| CA3 modalità C affiancata | #96 | superato |
+| CA4 CSV in Fogli ed Excel | #96 | superato. La v2 aggiunge la colonna «token nella stessa posizione»: conviene un controllo rapido dell'importazione |
+| RNF2 e CA5 browser e richieste di rete | #97 | superato. La v2 non aggiunge host: nessun font esterno, stessa libreria |
+| CA6 fuori linea | #98 | superato |
+| CA10 tastiera e RNF6 contrasto (Lighthouse) | #99 | **da rifare sulla v2** |
+| RNF3 prestazioni su tre portatili | #100 | rinviato da Pietro («non utile ora»); resta la prima misura sopra |
+
+## CA11 — Interfaccia v2 (sprint 4, #111, PR #120)
+
+Verifica del capo progetto, 29/11, commit `388c9c4`, unito con `3c89e98` e pubblicato dal workflow `pages` (esecuzione 53, riuscita).
+
+**Metodo:**
+- Chromium headless (Playwright) sul branch servito in locale;
+- Transformers.js sostituito nel browser da un modulo finto e deterministico: nessuna rete, nessun modello, nessun testo del Pile. Il finto «Originale» restituisce la continuazione attesa dei controlli con due blocchi di 4 token spostati; il finto «Deduplicato» la restituisce esatta;
+- prove a 1366×657 e 1280×600, in tema chiaro e scuro.
+
+| Prova | Esito |
+| --- | --- |
+| Nessuno scorrimento della pagina, tutte le viste, modelli pronti, modalità avanzata accesa e spenta | ✅ |
+| Viste B e C con risultato interamente visibili a 1366×657 | ✅ (601/601 px) |
+| Metriche: esatta no, 3/32 iniziali, 24/32 stessa posizione; deduplicato 32/32 | ✅ |
+| Elementi con `hidden` mai visibili | ✅ |
+| Modalità avanzata invisibile da spenta (RF5); Ctrl+Alt+A e `?avanzata` | ✅ |
+| Registro: pannello, focus intrappolato, Esc | ✅ |
+| Tastiera: elenco, tasti 1/2/3, Ctrl+Invio | ✅ |
+| Animazioni; nessun movimento con `prefers-reduced-motion` | ✅ |
+| Guida e netcheck con lo stesso stile, pulsanti visibili, guida che scorre | ✅ |
+| `node --test` | 82/82 |
+
+Difetti trovati in revisione e corretti prima del merge:
+- regola `hidden` sovrascritta;
+- vista C troppo alta;
+- barra in alto troppo larga a 1280 px;
+- guida senza scorrimento;
+- pulsante di netcheck invisibile per variabili CSS circolari.
+
+**Non verificabile qui, da provare con i modelli veri:** lo stato «Genero…» del pulsante durante la generazione (il modello finto risponde in 150 ms), oltre a CA10 e #99.

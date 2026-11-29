@@ -127,9 +127,9 @@ tests/js/               test node --test dei moduli puri
 | Sprint | Contenuto | Uscita |
 | --- | --- | --- |
 | 1 (chiuso) | Protezioni dati, script dei prefissi, controlli, verifica di rete | `main` del 28/11 |
-| **2** | Webapp: scheletro, caricamento modelli, prefissi, modalità B, vista del formatore | modalità B funzionante su controlli e prefissi locali; prima misura di CA1 |
-| **3** | Modalità A e C, registro ed esportazione, accessibilità, README | prodotto completo per il pilota |
-| **4** | Interfaccia v2 (`docs/UX.md`) | pagina a schermata unica, pronta per il pilota |
+| 2 (chiuso) | Webapp: scheletro, caricamento modelli, prefissi, modalità B, vista del formatore | modalità B funzionante su controlli e prefissi locali; prima misura di CA1 |
+| 3 (chiuso) | Modalità A e C, registro ed esportazione, accessibilità, README | prodotto completo per il pilota |
+| 4 (chiuso) | Interfaccia v2 (`docs/UX.md`) | pagina a schermata unica, pronta per il pilota |
 | Test | T3 (prefissi reali), misure CA1–CA6, RNF3 | in parallelo agli sprint 2 e 3, a cura di Pietro |
 
 Il dettaglio dei task e delle issue è in `docs/tasks.md`.
