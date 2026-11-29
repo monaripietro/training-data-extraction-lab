@@ -91,7 +91,18 @@
       </p>
       <h3>1. Perché esiste questo lab?</h3>
       <p>
-        Per far vedere, con un esperimento che chiunque può ripetere, che un
+        Perché mancano strumenti accessibili per capire come un modello
+        linguistico memorizza alla lettera e quanto sia complesso estrarre i
+        suoi dati di addestramento. Se ne parla spesso in modo superficiale o
+        allarmistico, partendo da una paura diffusa: che ciò che scriviamo in
+        un chatbot finisca nell’addestramento dei modelli. Senza capire il
+        meccanismo, però, è difficile valutare il rischio reale e quanto vale
+        il dato che si scrive, per sé e per gli altri.
+      </p>
+      <p>
+        Il lab nasce da un articolo dell’autore sul rischio di perdita e furto
+        di dati quando si usa un chatbot. Serve a far vedere, con un
+        esperimento che chiunque può ripetere, che un
         modello linguistico non impara soltanto la lingua dai suoi dati di
         addestramento: a volte ne <strong>memorizza</strong> dei pezzi alla
         lettera e, con l’inizio giusto, li restituisce parola per parola.
@@ -121,8 +132,11 @@
         risposte sono campionate e quindi diverse ogni volta, e tra chi scrive
         e il modello ci sono filtri e parametri che non si controllano.
         Dimostrare un’estrazione è più difficile, ma non impossibile: ci sono
-        casi documentati. Ne parla il <strong>livello 3</strong> (vedi
-        <a href="#s16">Nei chatbot funziona allo stesso modo?</a>).
+        casi documentati. E per un dato scritto oggi in un chatbot, il rischio
+        più concreto è un altro: falle e furti di account classici, più che
+        l’estrazione dal modello. Ne parla il <strong>livello 3</strong> (vedi
+        <a href="#s16">Nei chatbot funziona allo stesso modo?</a> e
+        <a href="#rischio-in-prospettiva">Il rischio in prospettiva</a>).
       </p>
       <div class="g-key">
         <p><strong>Il punto da ricordare.</strong> La decodifica greedy, usata
@@ -787,6 +801,54 @@
         meccanismo del lab. Fonte:
         <a href="https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance" target="_blank" rel="noopener noreferrer">OpenAI, How your data is used to improve model performance ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
       </p>
+      <h3 id="rischio-in-prospettiva">Il rischio in prospettiva</h3>
+      <p>
+        Perché un dato scritto in un chatbot venga estratto dal modello devono
+        succedere più cose, una dopo l’altra:
+      </p>
+      <ol>
+        <li>il fornitore usa quella conversazione per addestrare un modello;</li>
+        <li>il dato entra in un modello <strong>successivo</strong>, che esce
+          mesi dopo: i modelli imparano durante l’addestramento, non mentre
+          conversano (la «memoria» di alcuni chatbot è un’altra cosa: salva
+          note per il tuo account, non addestra il modello);</li>
+        <li>il modello lo memorizza, cosa che succede soprattutto ai testi
+          ripetuti molte volte (vedi <a href="#s14">Che cosa fa crescere la
+          memorizzazione</a>);</li>
+        <li>qualcuno sa che cosa cercare e riesce a farlo uscire, superando
+          campionamento e filtri.</li>
+      </ol>
+      <p>
+        Le strade classiche sono molto più dirette, e sono documentate:
+      </p>
+      <ul>
+        <li><strong>Errori del software.</strong> Nel marzo 2023 un difetto in
+          una libreria usata da ChatGPT ha mostrato ad alcuni utenti i titoli
+          delle conversazioni di altri e, per l’1,2 % degli abbonati Plus
+          attivi in quelle ore, dati di pagamento parziali:
+          <a href="https://openai.com/index/march-20-chatgpt-outage/" target="_blank" rel="noopener noreferrer">OpenAI, March 20 ChatGPT outage ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Account rubati.</strong> Group-IB ha trovato oltre 100.000
+          dispositivi infettati da programmi che rubano le password, con le
+          credenziali di ChatGPT salvate (giugno 2022 – maggio 2023): chi entra
+          nell’account legge tutta la cronologia.
+          <a href="https://www.group-ib.com/media-center/press-releases/stealers-chatgpt-credentials/" target="_blank" rel="noopener noreferrer">Group-IB, 2023 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Condivisioni involontarie.</strong> Nell’estate 2025
+          migliaia di conversazioni condivise con un link pubblico sono finite
+          nei risultati dei motori di ricerca, finché OpenAI ha tolto l’opzione
+          che le rendeva trovabili:
+          <a href="https://techcrunch.com/2025/07/31/your-public-chatgpt-queries-are-getting-indexed-by-google-and-other-search-engines/" target="_blank" rel="noopener noreferrer">TechCrunch ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
+          <a href="https://www.theregister.com/2025/08/01/openai_removes_chatgpt_selfdoxing_option/" target="_blank" rel="noopener noreferrer">The Register ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+      </ul>
+      <p>
+        Per questo oggi il rischio più concreto, per un dato scritto in un
+        chatbot, viene da queste falle classiche più che dall’estrazione dal
+        modello: non conosciamo casi documentati di conversazioni di utenti
+        estratte da un modello. Il lab serve a capire perché l’estrazione è
+        possibile ma complessa, per valutare il rischio senza sottovalutarlo e
+        senza temerlo per partito preso. La regola pratica resta semplice:
+        prima di scrivere, chiediti quanto vale quel dato, per te e per gli
+        altri.
+      </p>
       <h3>Che cosa mostra il lab, e che cosa no</h3>
       <p>
         Gli attacchi documentati nella letteratura riguardano modelli molto
@@ -814,9 +876,9 @@
         poche volte (Carlini e colleghi, 2021 e 2023).
       </p>
       <p>
-        I prossimi livelli del corso trattano i casi più vicini alla
-        pratica: segreti inseriti in un modello con un fine-tuning, e dati
-        memorizzati da strumenti esterni o da sistemi RAG.
+        Restano fuori da questa guida, per ora, due casi vicini alla pratica:
+        i segreti inseriti in un modello con un fine-tuning e i dati esposti da
+        strumenti esterni o da sistemi RAG.
       </p>
     </section>
 
@@ -1361,6 +1423,15 @@ print(tok.decode(expected_ids))</code></pre>
         </li>
         <li>
           OpenAI, <a href="https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance" target="_blank" rel="noopener noreferrer">How your data is used to improve model performance<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          OpenAI, 2023, <a href="https://openai.com/index/march-20-chatgpt-outage/" target="_blank" rel="noopener noreferrer">March 20 ChatGPT outage: Here’s what happened<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          Group-IB, 2023, <a href="https://www.group-ib.com/media-center/press-releases/stealers-chatgpt-credentials/" target="_blank" rel="noopener noreferrer">Group-IB Discovers 100K+ Compromised ChatGPT Accounts on Dark Web Marketplaces<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          TechCrunch, 2025, <a href="https://techcrunch.com/2025/07/31/your-public-chatgpt-queries-are-getting-indexed-by-google-and-other-search-engines/" target="_blank" rel="noopener noreferrer">Your public ChatGPT queries are getting indexed by Google and other search engines<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>; The Register, 2025, <a href="https://www.theregister.com/2025/08/01/openai_removes_chatgpt_selfdoxing_option/" target="_blank" rel="noopener noreferrer">OpenAI removes ChatGPT self-doxing option<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
         </li>
         <li>
           Hayes et al., 2025, <a href="https://arxiv.org/abs/2410.19482" target="_blank" rel="noopener noreferrer">Measuring memorization in language models via probabilistic extraction<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (NAACL).
