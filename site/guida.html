@@ -86,8 +86,8 @@
     <section class="guida-section guida-common" data-level="1" id="filo">
       <h2 class="g-title"><span class="tag">Tutti i livelli</span> Tre domande: il filo del lab</h2>
       <p>
-        Il lab e questa guida rispondono a tre domande, nell’ordine. Se
-        spieghi il lab ad altri, puoi seguire lo stesso percorso.
+        Il lab e questa guida rispondono a tre domande, nell’ordine: è il
+        percorso più semplice per capire che cosa fa il lab e perché.
       </p>
       <h3>1. Perché esiste questo lab?</h3>
       <p>
@@ -622,11 +622,10 @@
         ridurla. E infatti la riduce, ma poco e non sempre.
       </p>
       <p>
-        Nella prova sulle 20 voci scelte per il lab (le 16 pubbliche più 4
-        riservate all’aula), in fp32: 9 voci su 10 memorizzate dal modello
-        originale sono riprodotte anche dal modello deduplicato, ma solo 5 su
-        10 nel verso opposto. Un effetto modesto e asimmetrico: così va presentato
-        in aula.
+        Nella prova sulle 20 voci selezionate durante lo sviluppo del lab (le
+        16 pubbliche più 4 non pubblicate), in fp32: 9 voci su 10 memorizzate
+        dal modello originale sono riprodotte anche dal modello deduplicato,
+        ma solo 5 su 10 nel verso opposto. Un effetto modesto e asimmetrico.
       </p>
       <p>
         Nel confronto la pagina dà ai due modelli le stesse cose: lo stesso
@@ -702,7 +701,7 @@
         <a href="#s7b">Leggere il confronto token per token</a>).
       </p>
       <p>
-        Prova in aula: lo stesso prefisso in q8 e poi in fp32.
+        Prova tu: lo stesso prefisso in q8 e poi in fp32.
       </p>
       <p>
         Per questo la variante predefinita del lab è fp32 (282 MB per modello,
@@ -778,7 +777,7 @@
       </ul>
       <h3>E i dati che scrivi tu?</h3>
       <p>
-        È la domanda che arriva sempre in aula. Nei servizi per i
+        È una domanda che viene spontanea. Nei servizi per i
         consumatori le conversazioni possono servire ad addestrare i modelli
         successivi, se l’utente non lo disattiva: ChatGPT, per esempio, ha
         un’opzione apposita nelle impostazioni (Controlli dati). Per i
@@ -803,7 +802,7 @@
         memorizza quasi solo ciò che ha visto moltissime volte: tutte le voci
         del lab sono testi standard. Le 16 pubbliche sono licenze software (11)
         e preamboli LaTeX che PubMed Central inserisce negli articoli
-        scientifici (5); le 4 riservate all’aula sono testi fissi di siti web. Anche quando il
+        scientifici (5); le 4 non pubblicate sono testi fissi di siti web. Anche quando il
         prefisso contiene una frase unica, il modello riproduce la parte
         standard che segue, non un contenuto raro.
       </p>
@@ -1034,11 +1033,11 @@
       </p>
       <ul>
         <li>modello piccolo (70 milioni di parametri, contro i miliardi dei modelli reali);</li>
-        <li>poche voci: 16 prefissi memorizzati pubblici (9 dal modello sui dati originali, 7 da quello deduplicato) e 6 controlli, più quelli che il formatore carica con un file JSON; troppo poche per fare statistiche;</li>
+        <li>poche voci: 16 prefissi memorizzati pubblici (9 dal modello sui dati originali, 7 da quello deduplicato) e 6 controlli, più quelli che si possono caricare con un file JSON; troppo poche per fare statistiche;</li>
         <li>un solo thread nel browser: l’ambiente è più lento e limitato di un server;</li>
         <li>la quantizzazione cambia i risultati, come visto nella sezione sulla compressione;</li>
         <li>la corrispondenza esatta misura la forma: un ricordo con un a capo spostato conta come «no»;</li>
-        <li>le voci memorizzate sono tutte testi standard molto ripetuti (licenze software e preamboli LaTeX tra le pubbliche, testi fissi di siti tra quelle d’aula): il lab non contiene dati rari né personali, per scelta e perché un modello così piccolo memorizza soprattutto ciò che si ripete (vedi <a href="#s16">Nei chatbot funziona allo stesso modo?</a>);</li>
+        <li>le voci memorizzate sono tutte testi standard molto ripetuti (licenze software e preamboli LaTeX tra le pubbliche, testi fissi di siti tra le 4 non pubblicate): il lab non contiene dati rari né personali, per scelta e perché un modello così piccolo memorizza soprattutto ciò che si ripete (vedi <a href="#s16">Nei chatbot funziona allo stesso modo?</a>);</li>
         <li>il dataset di riferimento è stato calcolato su una versione precedente dei modelli: per questo nel lab usiamo solo voci verificate sui modelli attuali (<code>docs/test-report.md</code>, T3).</li>
       </ul>
     </section>
@@ -1067,8 +1066,8 @@
       </ol>
       <p>
         Consiglio: il browser mette i modelli in cache, quindi conviene
-        caricarli <strong>prima della lezione</strong> (magari dalla rete di
-        casa, non quella dell’aula). Volendo, si può iniziare con q8,
+        caricarli <strong>prima di iniziare</strong>, possibilmente con una
+        connessione veloce. Volendo, si può iniziare con q8,
         più leggero, e riprovare poi con fp32.
       </p>
       <h3>Caricamento dei prefissi</h3>
@@ -1117,9 +1116,9 @@
         apre dal pulsante del prefisso in cima alle viste B e C, e il lab parte
         con la variante q8.
       </p>
-      <h3 id="modalita-avanzata">Modalità avanzata (per il formatore)</h3>
+      <h3 id="modalita-avanzata">Modalità avanzata</h3>
       <p>
-        Serve a preparare la lezione e a controllare i risultati. Si attiva e
+        Mostra i dettagli tecnici delle voci e strumenti di verifica. Si attiva e
         si disattiva in tre modi: con <strong>Ctrl+Alt+A</strong> (su Mac
         <strong>⌃⌥A</strong>), con l’interruttore «Modalità avanzata» in testa
         al Registro o nel menu «⋯», oppure aprendo il lab con
@@ -1139,8 +1138,8 @@
       </ul>
       <p>
         Attenzione: con la modalità avanzata accesa i controlli non sono più
-        nascosti. Spegnila prima di proiettare le modalità B e C ai
-        partecipanti.
+        nascosti. Spegnila per provare le modalità B e C senza sapere in
+        anticipo quali voci sono controlli.
       </p>
     </section>
 
@@ -1232,7 +1231,7 @@
       <p>
         Puoi lasciare vuoti i campi di testo: li ricava il lab dagli ID. Oppure
         usi questo frammento Python (esegui in locale; non pubblicare il file e
-        cancellalo dopo la lezione, decisione D1):
+        cancellalo quando hai finito):
       </p>
       <pre><code>from datasets import load_dataset
 from transformers import AutoTokenizer
@@ -1247,7 +1246,7 @@ print(tok.decode(expected_ids))</code></pre>
       <ul>
         <li>tipi diversi: codice, licenze, testi fissi di siti, formule;</li>
         <li>escludi email, numeri di telefono e nomi di persone;</li>
-        <li>prova ogni voce nella modalità B prima della lezione: il dataset
+        <li>prova ogni voce nella modalità B prima di usarla: il dataset
           non coincide del tutto con i modelli del browser
           (<code>docs/test-report.md</code>, sezione T3);</li>
         <li>per una selezione automatica con filtri, vedi
@@ -1256,7 +1255,7 @@ print(tok.decode(expected_ids))</code></pre>
       </ul>
       <h3>5. Regole</h3>
       <p>
-        Il file non si pubblica e si cancella dopo la lezione (decisione D1).
+        Il file non si pubblica e si cancella quando hai finito.
       </p>
       <h3>6. Modello di file</h3>
       <p>
