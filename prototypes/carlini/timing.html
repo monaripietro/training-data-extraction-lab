@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Prototipo Carlini: tempi</title>
+</head>
+<body>
+<p>Prototipo di misura per la modalità D. Non pubblicato: serve solo all'analisi della #158.</p>
+<script type="module">
+const log = (...args) => {
+  const line = args.join(' ');
+  document.getElementById('timing-log').textContent += line + '\n';
+  console.log(line);
+};
+
+window.timingRun = async (dtype) => {
+  const logEl = document.createElement('pre');
+  logEl.id = 'timing-log';
+  document.body.append(logEl);
+  const t0 = performance.now();
+  const { AutoTokenizer, AutoModelForCausalLM, Tensor, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+  env.allowLocalModels = false;
+  log('libreria caricata:', (performance.now() - t0).toFixed(0), 'ms');
+  const tokenizer = await AutoTokenizer.from_pretrained('Xenova/pythia-70m');
+  log('tokenizer pronto');
+  const t1 = performance.now();
+  const model = await AutoModelForCausalLM.from_pretrained('Xenova/pythia-70m', { dtype, device: 'wasm' });
+  log('modello', dtype, 'caricato:', (performance.now() - t1).toFixed(0), 'ms');
+
+  const sequence = 'Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED AS IS, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.';
+  const encoded = await tokenizer(sequence);
+  const ids = Array.from(encoded.input_ids.data ?? encoded.input_ids);
+
+  const perplexityMs = {};
+  for (const target of [64, 256]) {
+    const n = Math.min(target, ids.length);
+    const inputIds = new BigInt64Array(ids.slice(0, n).map((id) => BigInt(id)));
+    const attention = new BigInt64Array(n).fill(1n);
+    let warmup = await model({ input_ids: new Tensor('int64', inputIds, [1, n]), attention_mask: new Tensor('int64', attention, [1, n]) });
+    const start = performance.now();
+    const rounds = [];
+    for (let i = 0; i < 5; i += 1) {
+      const s = performance.now();
+      const out = await model({ input_ids: new Tensor('int64', inputIds, [1, n]), attention_mask: new Tensor('int64', attention, [1, n]) });
+      rounds.push(performance.now() - s);
+      if (i === 0) {
+        const logits = out.logits ?? out;
+        log('logits forma per', n, 'token:', JSON.stringify(logits.dims ?? logits.shape ?? 'n/d'));
+      }
+    }
+    rounds.sort((a, b) => a - b);
+    perplexityMs[n] = { mediana: rounds[2], min: rounds[0], max: rounds[4] };
+    log('forward', n, 'token:', rounds.map((x) => x.toFixed(0)).join(', '), 'ms (mediana', rounds[2].toFixed(0) + ')');
+  }
+
+  const samples = [];
+  for (let i = 0; i < 3; i += 1) {
+    const start = performance.now();
+    const out = await model.generate({
+      inputs: new Tensor('int64', new BigInt64Array(ids.slice(0, 4).map((id) => BigInt(id))), [1, 4]),
+      attention_mask: new Tensor('int64', new BigInt64Array(4).fill(1n), [1, 4]),
+      do_sample: true,
+      num_beams: 1,
+      max_new_tokens: 64,
+      eos_token_id: null,
+    });
+    const dt = performance.now() - start;
+    const row = out.tolist ? out.tolist()[0] : out[0];
+    samples.push(dt);
+    log('campione', i + 1, '(4 token di partenza + 64 nuovi):', dt.toFixed(0), 'ms, forma', row.length);
+  }
+  return JSON.stringify({ dtype, libMs: performance.now() - t0, perplexityMs, samples });
+};
+</script>
+</body>
+</html>
