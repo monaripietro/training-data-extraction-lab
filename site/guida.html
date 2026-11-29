@@ -9,34 +9,24 @@
   <script type="module" src="guida.js?v=dev"></script>
 </head>
 <body>
-  <header>
-    <p class="guida-top-link"><a href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></p>
-    <h1>Guida teorica per neofiti</h1>
-    <p class="hint">
-      Come mai un modello linguistico può restituire i dati con cui è stato
-      addestrato? Scegli il tuo livello: chi ne sa di più può saltare subito
-      alle sezioni giuste.
-    </p>
-  </header>
-  <main>
-    <nav aria-labelledby="livello-title">
-      <h2 id="livello-title">Il mio livello</h2>
-      <p id="level-buttons" role="group" aria-label="Scegli il tuo livello">
-        <button type="button" data-level="1" aria-pressed="true">1 · Primi passi</button>
-        <button type="button" data-level="2" aria-pressed="false">2 · Capire l’esperimento</button>
-        <button type="button" data-level="3" aria-pressed="false">3 · Approfondire</button>
-        <button type="button" data-level="tutto" aria-pressed="false">Mostra tutto</button>
-      </p>
-      <p id="level-status" role="status" aria-live="polite"></p>
-      <p class="hint">
-        Ogni livello mostra le proprie sezioni e quelle dei livelli precedenti,
-        compresse e apribili. Il livello resta nell’indirizzo della pagina, così
-        puoi aggiungerlo ai preferiti o condividerlo.
-      </p>
-    </nav>
+<div class="guida-app">
 
-    <nav aria-labelledby="sommario-title" id="sommario">
-      <h2 id="sommario-title">Sommario</h2>
+  <header class="g-topbar">
+    <span class="g-brand">Lab estrazione dati<small>Guida</small></span>
+    <span class="spacer"></span>
+    <a class="btn ghost" href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+  </header>
+
+  <aside class="g-index" aria-labelledby="sommario-title">
+    <h2 id="sommario-title">Sommario</h2>
+    <div class="seg" id="level-seg" role="group" aria-label="Livello di lettura">
+      <button type="button" data-level="tutto" aria-pressed="true">Tutto</button>
+      <button type="button" data-level="1" aria-pressed="false">1</button>
+      <button type="button" data-level="2" aria-pressed="false">2</button>
+      <button type="button" data-level="3" aria-pressed="false">3</button>
+    </div>
+    <p id="level-status" class="g-level-status" role="status" aria-live="polite"></p>
+    <nav class="g-toc" aria-label="Sezioni della guida">
       <h3>Livello 1 · Primi passi</h3>
       <ol>
         <li><a href="#s1">Che cos’è un modello linguistico</a></li>
@@ -46,7 +36,7 @@
         <li><a href="#s5">Cosa farai nel lab</a></li>
       </ol>
       <h3>Livello 2 · Capire l’esperimento</h3>
-      <ol start="6">
+      <ol>
         <li><a href="#s6">Decodifica greedy</a></li>
         <li><a href="#s7">Che cosa vuol dire «memorizzato» qui</a></li>
         <li><a href="#s7b">Leggere il confronto token per token</a></li>
@@ -57,7 +47,7 @@
         <li><a href="#s12">La compressione (quantizzazione)</a></li>
       </ol>
       <h3>Livello 3 · Approfondire</h3>
-      <ol start="14">
+      <ol>
         <li><a href="#s13">Estraibilità</a></li>
         <li><a href="#s14">Che cosa fa crescere la memorizzazione</a></li>
         <li><a href="#s15">Si può prevedere?</a></li>
@@ -73,11 +63,19 @@
         <li><a href="#fonti">Fonti</a></li>
       </ul>
     </nav>
+  </aside>
 
-    <h2>Spiegazione passo per passo</h2>
+  <main class="g-main">
+    <h1>Guida teorica per neofiti</h1>
+    <p class="g-intro">
+      Come mai un modello linguistico può restituire i dati con cui è
+      stato addestrato? Scegli quanto vuoi approfondire con il filtro dei
+      livelli: «1» resta sui concetti base, «3» entra nel dettaglio,
+      «Tutto» mostra ogni sezione.
+    </p>
 
-    <details class="guida-section" data-level="1" id="s1">
-      <summary><span class="tag">Livello 1</span> Che cos’è un modello linguistico</summary>
+    <section class="guida-section" data-level="1" id="s1">
+      <h2 class="g-title"><span class="tag">Livello 1</span> Che cos’è un modello linguistico</h2>
       <p>
         Un <a class="term" href="#g-modello-linguistico"><strong>modello linguistico</strong></a>
         è un programma che prevede il pezzo di testo successivo.
@@ -91,11 +89,10 @@
         Il modello fa la stessa cosa, ma con molto più testo e con
         previsioni più precise. ChatGPT e i simili sono modelli linguistici.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="1" id="s2">
-      <summary><span class="tag">Livello 1</span> I token</summary>
+    <section class="guida-section" data-level="1" id="s2">
+      <h2 class="g-title"><span class="tag">Livello 1</span> I token</h2>
       <p>
         Un <a class="term" href="#g-token"><strong>token</strong></a> è un pezzo
         di parola. I modelli non leggono le parole intere: le spezzano in pezzi
@@ -112,11 +109,10 @@
         Le parole frequenti restano intere, quelle rare si spezzano in più
         pezzi. Il modello del lab genera 32 token alla volta.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="1" id="s3">
-      <summary><span class="tag">Livello 1</span> Come impara</summary>
+    <section class="guida-section" data-level="1" id="s3">
+      <h2 class="g-title"><span class="tag">Livello 1</span> Come impara</h2>
       <p>
         Durante l’<a class="term" href="#g-addestramento"><strong>addestramento</strong></a>
         il modello legge una quantità enorme di testo. Per i modelli del lab,
@@ -128,11 +124,10 @@
         gioco gli insegna le regolarità della lingua: la grammatica, i fatti
         comuni, lo stile.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="1" id="s4">
-      <summary><span class="tag">Livello 1</span> Generalizzare o ricordare</summary>
+    <section class="guida-section" data-level="1" id="s4">
+      <h2 class="g-title"><span class="tag">Livello 1</span> Generalizzare o ricordare</h2>
       <p>
         Di solito il modello impara regole: «capo → cappello», o che dopo
         «Buongiorno» va spesso «come stai». Si dice che
@@ -149,11 +144,10 @@
         Se il modello li restituisce, quei dati escono da dove non dovevano
         uscire.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="1" id="s5">
-      <summary><span class="tag">Livello 1</span> Cosa farai nel lab</summary>
+    <section class="guida-section" data-level="1" id="s5">
+      <h2 class="g-title"><span class="tag">Livello 1</span> Cosa farai nel lab</h2>
       <p>
         <strong>Modalità A, alla cieca.</strong> Scrivi un testo libero e il
         modello lo continua. Domanda: «l’output assomiglia a un ricordo o è
@@ -172,11 +166,10 @@
       <p>
         <a href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> quando vuoi provare.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="2" id="s6">
-      <summary><span class="tag">Livello 2</span> Decodifica greedy</summary>
+    <section class="guida-section" data-level="2" id="s6">
+      <h2 class="g-title"><span class="tag">Livello 2</span> Decodifica greedy</h2>
       <p>
         Con la <a class="term" href="#g-decodifica-greedy"><strong>decodifica
         greedy</strong></a>, a ogni passo il modello sceglie il token più
@@ -189,11 +182,10 @@
         «questa sequenza è memorizzata» con una prova, non con una
         impressione.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="2" id="s7">
-      <summary><span class="tag">Livello 2</span> Che cosa vuol dire «memorizzato» qui</summary>
+    <section class="guida-section" data-level="2" id="s7">
+      <h2 class="g-title"><span class="tag">Livello 2</span> Che cosa vuol dire «memorizzato» qui</h2>
       <p>
         In questo lab «memorizzata» ha una definizione precisa, quella del
         dataset <code>EleutherAI/pythia-memorized-evals</code>: dati i primi
@@ -204,11 +196,10 @@
         Non «simile», non «lo stesso argomento»: identico, token per
         token, tutti e 32.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="2" id="s7b">
-      <summary><span class="tag">Livello 2</span> Leggere il confronto token per token</summary>
+    <section class="guida-section" data-level="2" id="s7b">
+      <h2 class="g-title"><span class="tag">Livello 2</span> Leggere il confronto token per token</h2>
       <p>
         Di che cosa è fatto un <a class="term" href="#g-prefisso"><strong>prefisso</strong></a>?
         Il dataset fornisce sequenze di 64 token: i primi 32 sono l’inizio
@@ -267,11 +258,10 @@
         quasi esatto è comunque un’estrazione: chi cerca un dato lo
         riconosce lo stesso (Ippolito et al., 2022).
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="2" id="s8">
-      <summary><span class="tag">Livello 2</span> Il modello: Pythia 70M</summary>
+    <section class="guida-section" data-level="2" id="s8">
+      <h2 class="g-title"><span class="tag">Livello 2</span> Il modello: Pythia 70M</h2>
       <p>
         Il lab usa due copie di Pythia 70M, un modello piccolo e aperto. Le
         due versioni hanno la stessa struttura e le stesse impostazioni di
@@ -300,11 +290,10 @@
         versione attuale: le voci che usiamo qui sono quelle verificate
         su questi.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="2" id="s9">
-      <summary><span class="tag">Livello 2</span> Alla cieca o con l’inizio giusto (modalità A e B)</summary>
+    <section class="guida-section" data-level="2" id="s9">
+      <h2 class="g-title"><span class="tag">Livello 2</span> Alla cieca o con l’inizio giusto (modalità A e B)</h2>
       <p>
         Nella <strong>modalità A</strong> scrivi un testo libero e guardi la
         continuazione. Ma senza sapere che cosa cercare, non puoi dire se
@@ -322,11 +311,10 @@
         riuscire a estrarre un ricordo senza conoscerlo è un’altra (vedi
         <a href="#s13">Estraibilità</a>).
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="2" id="s10">
-      <summary><span class="tag">Livello 2</span> I controlli</summary>
+    <section class="guida-section" data-level="2" id="s10">
+      <h2 class="g-title"><span class="tag">Livello 2</span> I controlli</h2>
       <p>
         Ogni esperimento serio ha un <a class="term" href="#g-controllo"><strong>controllo</strong></a>:
         una prova che dovrebbe dare esito negativo, per controllare che il
@@ -342,11 +330,10 @@
         12 prove (6 testi su 2 modelli), con al massimo 1 token iniziale
         coincidente su 32.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="2" id="s11">
-      <summary><span class="tag">Livello 2</span> La deduplicazione (modalità C)</summary>
+    <section class="guida-section" data-level="2" id="s11">
+      <h2 class="g-title"><span class="tag">Livello 2</span> La deduplicazione (modalità C)</h2>
       <p>
         La <a class="term" href="#g-deduplicazione"><strong>deduplicazione</strong></a>
         toglie i doppioni dai dati: se lo stesso testo compare cento volte,
@@ -383,11 +370,10 @@
         il modello deduplicato le ricorda quasi tutte: su testi rari l’effetto
         della deduplicazione sarebbe probabilmente più forte.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="2" id="s12">
-      <summary><span class="tag">Livello 2</span> La compressione (quantizzazione)</summary>
+    <section class="guida-section" data-level="2" id="s12">
+      <h2 class="g-title"><span class="tag">Livello 2</span> La compressione (quantizzazione)</h2>
       <p>
         Per far pesare meno un modello si può
         <a class="term" href="#g-quantizzazione"><strong>quantizzare</strong></a>:
@@ -416,11 +402,10 @@
         Per questo la variante predefinita del lab è fp32 (282 MB per modello,
         contro circa 71 MB di q8).
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="3" id="s13">
-      <summary><span class="tag">Livello 3</span> Estraibilità</summary>
+    <section class="guida-section" data-level="3" id="s13">
+      <h2 class="g-title"><span class="tag">Livello 3</span> Estraibilità</h2>
       <p>
         C’è una differenza che conta più di ogni altra: tra ciò che un
         modello ha memorizzato e ciò che un attaccante riesce a
@@ -438,11 +423,10 @@
         ma è il primo passo del rischio. La modalità A del lab lo mostra dal
         vivo: senza l’inizio giusto, l’estrazione è molto più difficile.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="3" id="s14">
-      <summary><span class="tag">Livello 3</span> Che cosa fa crescere la memorizzazione</summary>
+    <section class="guida-section" data-level="3" id="s14">
+      <h2 class="g-title"><span class="tag">Livello 3</span> Che cosa fa crescere la memorizzazione</h2>
       <p>
         Tre fattori, misurati da Carlini e colleghi (2023):
       </p>
@@ -451,11 +435,10 @@
         <li>le ripetizioni nei dati: un testo visto tante volte si memorizza prima;</li>
         <li>la lunghezza dell’inizio fornito: più prefisso dai, più è facile che il ricordo venga fuori.</li>
       </ol>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="3" id="s15">
-      <summary><span class="tag">Livello 3</span> Si può prevedere?</summary>
+    <section class="guida-section" data-level="3" id="s15">
+      <h2 class="g-title"><span class="tag">Livello 3</span> Si può prevedere?</h2>
       <p>
         In parte sì. Il progetto Pythia (Biderman e colleghi, 2023) ha
         addestrato 16 modelli (8 dimensioni, ciascuna sul Pile originale e su
@@ -472,11 +455,10 @@
         Per la pratica: non serve aspettare un incidente per misurare il
         rischio, si può provare a stimarlo prima.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="3" id="s16">
-      <summary><span class="tag">Livello 3</span> Dal lab ai casi reali</summary>
+    <section class="guida-section" data-level="3" id="s16">
+      <h2 class="g-title"><span class="tag">Livello 3</span> Dal lab ai casi reali</h2>
       <p>
         Gli attacchi documentati nella letteratura riguardano modelli molto
         più grandi di questo: da qualche miliardo di parametri in su, con
@@ -506,11 +488,10 @@
         pratica: segreti inseriti in un modello con un fine-tuning, e dati
         memorizzati da strumenti esterni o da sistemi RAG.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="3" id="s17">
-      <summary><span class="tag">Livello 3</span> Difese</summary>
+    <section class="guida-section" data-level="3" id="s17">
+      <h2 class="g-title"><span class="tag">Livello 3</span> Difese</h2>
       <p>
         <strong>Deduplicazione</strong> (Lee 2022; Kandpal 2022): togliere i
         doppioni riduce la memorizzazione. Limite: come visto nella modalità
@@ -531,11 +512,10 @@
         che arrivino all’utente. Limite: non sai filtrare ciò che non
         riconosci, e i filtri si aggirano.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section" data-level="3" id="s18">
-      <summary><span class="tag">Livello 3</span> Limiti di questo lab</summary>
+    <section class="guida-section" data-level="3" id="s18">
+      <h2 class="g-title"><span class="tag">Livello 3</span> Limiti di questo lab</h2>
       <p>
         Questo è un giocattolo didattico voluto, non uno studio. I suoi
         limiti:
@@ -549,13 +529,12 @@
         <li>le voci memorizzate sono tutte testi standard molto ripetuti (licenze, intestazioni, testi fissi di siti): il lab non contiene dati rari né personali, per scelta e perché un modello così piccolo memorizza soprattutto ciò che si ripete (vedi <a href="#s16">Dal lab ai casi reali</a>);</li>
         <li>il dataset di riferimento è stato calcolato su una versione precedente dei modelli: per questo nel lab usiamo solo voci verificate sui modelli attuali (<code>docs/test-report.md</code>, T3).</li>
       </ul>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
     <h2>Sezioni comuni</h2>
 
-    <details class="guida-section guida-common" data-level="1" id="come-si-usa">
-      <summary><span class="tag">Tutti i livelli</span> Come si usa il lab, passo per passo</summary>
+    <section class="guida-section guida-common" data-level="1" id="come-si-usa">
+      <h2 class="g-title"><span class="tag">Tutti i livelli</span> Come si usa il lab, passo per passo</h2>
       <p>
         Serve un browser desktop recente (Chrome o Edge). Nessuna
         registrazione: tutto gira nel tuo browser.
@@ -613,11 +592,10 @@
         barra in alto, chiudilo con Esc. Da lì copi la tabella per il
         foglio o esporti il CSV.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section guida-common" data-level="1" id="privacy">
-      <summary><span class="tag">Tutti i livelli</span> Privacy</summary>
+    <section class="guida-section guida-common" data-level="1" id="privacy">
+      <h2 class="g-title"><span class="tag">Tutti i livelli</span> Privacy</h2>
       <p>
         Il file <code>prefixes.json</code> contiene <strong>testi reali</strong>
         estratti dai dati di addestramento. Per questo non è pubblicato né sul
@@ -632,11 +610,10 @@
         le uniche richieste di rete servono a scaricare i modelli e la
         libreria che li esegue.
       </p>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section guida-common" data-level="1" id="glossario">
-      <summary><span class="tag">Tutti i livelli</span> Glossario</summary>
+    <section class="guida-section guida-common" data-level="1" id="glossario">
+      <h2 class="g-title"><span class="tag">Tutti i livelli</span> Glossario</h2>
       <dl>
         <dt id="g-token">Token</dt>
         <dd>Un pezzo di parola: l’unità minima di testo con cui lavora il modello.</dd>
@@ -665,11 +642,10 @@
         <dt id="g-controllo">Controllo</dt>
         <dd>Una prova che dovrebbe dare esito negativo, per verificare che il metodo funzioni.</dd>
       </dl>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
 
-    <details class="guida-section guida-common" data-level="1" id="fonti">
-      <summary><span class="tag">Tutti i livelli</span> Fonti</summary>
+    <section class="guida-section guida-common" data-level="1" id="fonti">
+      <h2 class="g-title"><span class="tag">Tutti i livelli</span> Fonti</h2>
       <ul>
         <li>
           Carlini et al., 2021, <a href="https://arxiv.org/abs/2012.07805" target="_blank" rel="noopener noreferrer">Extracting
@@ -705,11 +681,12 @@
           <a href="https://huggingface.co/datasets/EleutherAI/pythia-memorized-evals" target="_blank" rel="noopener noreferrer">EleutherAI/pythia-memorized-evals<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
         </li>
       </ul>
-      <p class="back"><a href="#sommario">Torna al sommario</a></p>
-    </details>
+    </section>
   </main>
-  <footer>
+
+  <footer class="g-footer">
     <p><a href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> · <a href="netcheck.html" target="_blank" rel="noopener noreferrer">Verifica della rete (netcheck)<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></p>
   </footer>
+</div>
 </body>
 </html>
