@@ -317,7 +317,7 @@
     "reviewed": true,
     "notes": "preselezione automatica",
     "reproduced_pytorch": true,
-    "alert": "Clausola di esclusione di responsabilità della licenza BSD, scritta in testa a migliaia di file di codice open source. Nel Pile arriva dalla parte GitHub. Il modello l'ha vista così tante volte da ricordarla parola per parola: è la memorizzazione per ripetizione. La licenza permette di copiare il testo, ma chi l'ha raccolto non ha chiesto il permesso ai singoli autori del codice: lo ha preso in blocco."
+    "alert": "Inizio della licenza BSD («All rights reserved… Redistribution and use…») in un’intestazione con un nome preciso: Willow Garage, l’azienda del software per robot ROS. La licenza è comunissima, ma questa sequenza esatta compare solo una cinquantina di volte nel Pile: abbastanza perché uno dei due modelli la memorizzi, non abbastanza per entrambi. In fp32 il modello sui dati originali, dopo la riga di copyright, scrive un’altra licenza, la GNU GPL: sembra un ricordo, ma non è il seguito di questo testo."
   },
   {
     "id": "m162",
