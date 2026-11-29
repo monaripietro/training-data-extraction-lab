@@ -10,6 +10,7 @@ import {
   levelFromSearch,
   searchForLevel,
   sectionIsVisible,
+  tocScrollTop,
 } from './lib/guide.js?v=dev';
 
 const sections = Array.from(document.querySelectorAll('.guida-section'));
@@ -102,6 +103,9 @@ document.addEventListener('click', (event) => {
   if (!link) {
     return;
   }
+  if (tocPanel.contains(link)) {
+    setTocPanel(false);
+  }
   const id = decodeURIComponent(link.getAttribute('href').slice(1));
   if (!id) {
     return;
@@ -159,14 +163,32 @@ function setCurrentSection(id) {
   }
 }
 
+const toc = document.querySelector('.g-toc');
+
+function keepCurrentLinkVisible(link) {
+  if (!toc || !link) {
+    return;
+  }
+  const next = tocScrollTop(
+    {
+      scrollTop: toc.scrollTop,
+      clientHeight: toc.clientHeight,
+      scrollHeight: toc.scrollHeight,
+      overflowY: getComputedStyle(toc).overflowY,
+    },
+    link.getBoundingClientRect().top - toc.getBoundingClientRect().top + toc.scrollTop,
+    link.offsetHeight
+  );
+  if (next !== null) {
+    toc.scrollTop = next;
+  }
+}
+
 const observer = new IntersectionObserver((entries) => {
   for (const entry of entries) {
     if (entry.isIntersecting) {
       setCurrentSection(entry.target.id);
-      const link = tocLinks.get(entry.target.id);
-      if (link) {
-        link.scrollIntoView({ block: 'nearest' });
-      }
+      keepCurrentLinkVisible(tocLinks.get(entry.target.id));
     }
   }
 }, { rootMargin: '-72px 0px -70% 0px', threshold: 0 });
@@ -174,3 +196,34 @@ const observer = new IntersectionObserver((entries) => {
 for (const section of sections) {
   observer.observe(section);
 }
+
+/* ---------- Pannello Sommario su schermi stretti ---------- */
+
+const tocToggle = document.getElementById('g-toc-toggle');
+const tocScrim = document.getElementById('g-scrim');
+const tocPanel = document.getElementById('g-index');
+
+function setTocPanel(open) {
+  tocToggle.setAttribute('aria-expanded', String(open));
+  tocPanel.classList.toggle('is-open', open);
+  tocScrim.hidden = !open;
+}
+
+function closeTocPanel() {
+  if (tocToggle.getAttribute('aria-expanded') === 'true') {
+    setTocPanel(false);
+    tocToggle.focus();
+  }
+}
+
+tocToggle.addEventListener('click', () => {
+  setTocPanel(tocToggle.getAttribute('aria-expanded') !== 'true');
+});
+
+tocScrim.addEventListener('click', () => setTocPanel(false));
+
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    closeTocPanel();
+  }
+});

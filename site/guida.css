@@ -268,16 +268,53 @@ a.term {
   animation: gFlash 800ms var(--ease);
 }
 
-@media (max-width: 60rem) {
+.g-toc-toggle {
+  display: none;
+}
+
+.g-scrim {
+  position: fixed;
+  inset: 56px 0 0;
+  background: rgb(0 0 0 / 25%);
+  z-index: 15;
+}
+
+@media (max-width: 1023px) {
   .guida-app {
     grid-template-columns: 1fr;
   }
 
+  .g-toc-toggle {
+    display: flex;
+    align-items: center;
+    grid-column: 1 / -1;
+    height: 44px;
+    padding: 0 16px;
+    border: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    font: 600 14px var(--font-ui);
+    color: var(--text);
+  }
+
   .g-index {
-    position: static;
+    position: fixed;
+    top: 56px;
+    left: 0;
+    right: 0;
+    z-index: 20;
     height: auto;
+    max-height: min(70dvh, 560px);
+    overflow-y: auto;
     border-right: 0;
     border-bottom: 1px solid var(--border);
+    transform: translateY(-115%);
+    transition: transform var(--dur) var(--ease);
+  }
+
+  .g-index.is-open {
+    transform: none;
   }
 
   .g-toc {
@@ -285,8 +322,17 @@ a.term {
     flex: none;
   }
 
+  .g-main {
+    max-width: none;
+    margin: 0;
+    padding: 16px;
+  }
+
   .g-footer {
     grid-column: 1;
+    max-width: none;
+    margin: 0;
+    padding: 16px;
   }
 }
 

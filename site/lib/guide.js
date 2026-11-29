@@ -53,6 +53,22 @@ export function filterForTarget(targetLevel, activeLevel) {
   return SHOW_ALL;
 }
 
+export function tocScrollTop(toc, linkTop, linkHeight) {
+  if (!toc || typeof toc !== 'object') return null;
+  const { scrollTop, clientHeight, scrollHeight, overflowY } = toc;
+  if (overflowY !== 'auto' && overflowY !== 'scroll') return null;
+  if (typeof scrollTop !== 'number' || typeof clientHeight !== 'number') return null;
+  if (typeof scrollHeight !== 'number' || scrollHeight <= clientHeight) return null;
+  const linkBottom = linkTop + linkHeight;
+  if (linkTop - scrollTop < 0) {
+    return Math.max(0, linkTop);
+  }
+  if (linkBottom - scrollTop > clientHeight) {
+    return Math.min(scrollHeight - clientHeight, linkBottom - clientHeight);
+  }
+  return null;
+}
+
 export function levelLabel(level) {
   if (level === SHOW_ALL) return 'Tutti i livelli';
   return `Livello ${level} \u00b7 ${LEVEL_NAMES[level]}`;

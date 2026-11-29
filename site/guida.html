@@ -17,7 +17,10 @@
     <a class="btn ghost" href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
   </header>
 
-  <aside class="g-index" aria-labelledby="sommario-title">
+  <button type="button" class="g-toc-toggle" id="g-toc-toggle" aria-expanded="false" aria-controls="g-index">Sommario ▾</button>
+  <div class="g-scrim" id="g-scrim" hidden></div>
+
+  <aside class="g-index" id="g-index" aria-labelledby="sommario-title">
     <h2 id="sommario-title">Sommario</h2>
     <div class="seg" id="level-seg" role="group" aria-label="Livello di lettura">
       <button type="button" data-level="tutto" aria-pressed="true">Tutto</button>
