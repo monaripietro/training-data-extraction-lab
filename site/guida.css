@@ -348,3 +348,21 @@ a.term {
     animation: none;
   }
 }
+
+/* Code blocks and long identifiers must not widen the page on phones. */
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+code {
+  overflow-wrap: anywhere;
+}
+
+/* In-section anchors (e.g. #ripetizioni, #perche-32) land below the top bar. */
+.guida-section h3[id] {
+  scroll-margin-top: 72px;
+}
+main,
+.guida-section {
+  min-width: 0;
+}
