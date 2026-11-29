@@ -521,7 +521,6 @@ function updatePrefixBoxes() {
   }
   const ids = [
     ['b-pid', 'b-prefix-text', 'b-prefix-details'],
-    ['c-pid', 'c-prefix-text', 'c-prefix-details'],
   ];
   for (const [pidId, textId, detailsId] of ids) {
     const pid = document.getElementById(pidId);
@@ -796,13 +795,15 @@ function setupResponsiveLayout() {
 function choosePrefix(entry) {
   selectedPrefix = entry;
   document.getElementById('b-alert').hidden = true;
-  document.getElementById('c-alert').hidden = true;
+  document.getElementById('b-compare-alert').hidden = true;
   closeSidebarPanel();
   renderPrefixList();
   updateModeControls();
   updatePrefixBoxes();
   setModeBStatus(
-    'Prefisso selezionato: premi «Genera» per creare la continuazione.'
+    bState === 'confronto'
+      ? 'Prefisso selezionato: premi «Confronta» per usare i due modelli.'
+      : 'Prefisso selezionato: premi «Genera» per creare la continuazione.'
   );
 }
 
@@ -1088,8 +1089,8 @@ function setBusyButton(id, busy, busyText) {
   }
 }
 
-function setModeCStatus(text) {
-  document.getElementById('c-status').textContent = text;
+function setCompareStatus(text) {
+  document.getElementById('b-status').textContent = text;
   announce(text);
 }
 
@@ -1109,13 +1110,13 @@ function updateModeAButton() {
 }
 
 function updateCompareButton() {
-  const button = document.getElementById('c-compare');
+  const button = document.getElementById('b-compare');
   const missing = [];
   if (selectedPrefix === null) {
     missing.push('scegli un prefisso');
   }
   button.disabled = modeACompareBusy || missing.length > 0;
-  const hint = document.getElementById('c-models-hint');
+  const hint = document.getElementById('b-models-hint');
   if (hint.hidden) {
     missing.push(hint.textContent.trim().replace(/\s+/g, ' '));
   }
@@ -1126,6 +1127,9 @@ function updateModeControls() {
   updateGenerateButton();
   updateModeAButton();
   updateCompareButton();
+  for (const button of [document.getElementById('b-state-modello'), document.getElementById('b-state-confronto')]) {
+    button.disabled = modeACompareBusy;
+  }
 }
 
 function applyViewDom(target) {
@@ -1145,6 +1149,8 @@ function applyViewDom(target) {
 }
 
 let viewTransitionBusy = false;
+let bState = 'modello';
+let compareHintDone = false;
 
 function setView(view, updateHash = true) {
   const target = views.VIEWS.includes(view) ? view : views.initialView(loaded.size > 0);
@@ -1165,9 +1171,44 @@ function setView(view, updateHash = true) {
     }
   }
   if (updateHash) {
-    const hash = views.hashForView(target);
+    const hash = views.hashForView(target, bState);
     if (hash !== null && window.location.hash !== hash) {
       window.history.pushState(null, '', hash);
+    }
+  }
+}
+
+function setBState(state, updateHash = true) {
+  if (!views.B_STATES.includes(state) || state === bState) {
+    return;
+  }
+  bState = state;
+  document.getElementById('b-state-modello').setAttribute('aria-pressed', String(state === 'modello'));
+  document.getElementById('b-state-confronto').setAttribute('aria-pressed', String(state === 'confronto'));
+  document.getElementById('b-intro-modello').hidden = state !== 'modello';
+  document.getElementById('b-intro-confronto').hidden = state !== 'confronto';
+  document.getElementById('b-help-modello').hidden = state !== 'modello';
+  document.getElementById('b-help-confronto').hidden = state !== 'confronto';
+  document.getElementById('b-model-label').hidden = state !== 'modello';
+  document.getElementById('b-model').hidden = state !== 'modello';
+  document.getElementById('b-generate').hidden = state !== 'modello';
+  document.getElementById('b-compare').hidden = state !== 'confronto';
+  document.getElementById('b-models-hint').hidden = state !== 'confronto' || !compareHintDone;
+  document.getElementById('b-result').hidden = true;
+  document.getElementById('b-compare-result').hidden = true;
+  const empty = document.getElementById('b-empty');
+  empty.hidden = false;
+  empty.textContent = state === 'confronto'
+    ? 'Scegli un prefisso e premi «Confronta».'
+    : 'Scegli un prefisso e premi «Genera».';
+  setModeBStatus(state === 'confronto'
+    ? 'Modalità B: confronto tra i due modelli.'
+    : 'Modalità B: un modello.');
+  updateModeControls();
+  if (updateHash && document.getElementById('app').dataset.view === 'b') {
+    const hash = views.hashForView('b', bState);
+    if (hash !== null && window.location.hash !== hash) {
+      window.history.replaceState(null, '', hash);
     }
   }
 }
@@ -1275,13 +1316,13 @@ function renderModeCSide(prefix, generatedIds, instance, suffix) {
   const common = commonPrefixLength(prefix.expected_ids, generatedIds);
   const positional = positionalMatches(prefix.expected_ids, generatedIds);
   renderMetrics(
-    document.getElementById(`c-${suffix}-metrics`),
+    document.getElementById(`b-${suffix}-metrics`),
     { exact: isExact, common, positional },
     true
   );
-  renderStrip(document.getElementById(`c-${suffix}-strip`), states);
+  renderStrip(document.getElementById(`b-${suffix}-strip`), states);
   renderPairs(
-    document.getElementById(`c-${suffix}-tokens`),
+    document.getElementById(`b-${suffix}-tokens`),
     states,
     expectedTexts,
     generatedTexts
@@ -1289,15 +1330,15 @@ function renderModeCSide(prefix, generatedIds, instance, suffix) {
 }
 
 async function generateModeC() {
-  setBusyButton('c-compare', true, 'Confronto…');
+  setBusyButton('b-compare', true, 'Confronto…');
   if (selectedPrefix === null) {
-    setModeCStatus('Scegli prima un prefisso dalla modalità B.');
+    setCompareStatus('Scegli prima un prefisso dall’elenco.');
     return;
   }
   modeACompareBusy = true;
   updateModeControls();
-  document.getElementById('c-result').hidden = true;
-  setModeCStatus(
+  document.getElementById('b-compare-result').hidden = true;
+  setCompareStatus(
     'Confronto in corso: i modelli necessari vengono caricati e liberati in sequenza…'
   );
   try {
@@ -1310,19 +1351,19 @@ async function generateModeC() {
           models.dispose(instance);
           loaded.delete(modelInfo.key);
         }
-        setModeCStatus(`Carico ${modelInfo.label}…`);
+        setCompareStatus(`Carico ${modelInfo.label}…`);
         await performLoad(modelInfo);
         instance = loaded.get(modelInfo.key);
         if (!instance) {
           throw new Error(`impossibile caricare ${modelInfo.label}`);
         }
       }
-      setModeCStatus(`Genero con ${modelInfo.label}…`);
+      setCompareStatus(`Genero con ${modelInfo.label}…`);
       const generatedIds = await models.generateFromIds(instance, selectedPrefix.prefix_ids);
       renderModeCSide(selectedPrefix, generatedIds, instance, modelInfo.key);
       recordAttempt({
         time: new Date().toISOString(),
-        mode: 'C',
+        mode: 'B · confronto',
         model: batch.modelLabel(modelInfo.key),
         variant: currentVariant(),
         id: selectedPrefix.id,
@@ -1338,18 +1379,20 @@ async function generateModeC() {
         setModelState(modelInfo.key, 'idle', { message: 'liberato dal confronto' });
       }
     }
-    renderAlertBox('c-alert', selectedPrefix);
-    document.getElementById('c-models-hint').hidden = true;
-    document.getElementById('c-empty').hidden = true;
-    document.getElementById('c-result').hidden = false;
-    setModeCStatus(
+    renderAlertBox('b-compare-alert', selectedPrefix);
+    compareHintDone = true;
+    document.getElementById('b-models-hint').hidden = true;
+    document.getElementById('b-empty').hidden = true;
+    document.getElementById('b-result').hidden = true;
+    document.getElementById('b-compare-result').hidden = false;
+    setCompareStatus(
       'Confronto completato.'
       + (selectedPrefix.alert ? ` Nota didattica: ${selectedPrefix.alert}` : '')
     );
   } catch (error) {
-    setModeCStatus(`Confronto non riuscito: ${error.message}`);
+    setCompareStatus(`Confronto non riuscito: ${error.message}`);
   }
-  setBusyButton('c-compare', false);
+  setBusyButton('b-compare', false);
   refreshModelSelect();
   modeACompareBusy = false;
   updateModeControls();
@@ -1736,14 +1779,14 @@ function init() {
       || event.target.tagName === 'SELECT'
       || event.target.isContentEditable
     );
-    if (!event.ctrlKey && !event.altKey && !event.metaKey && ['1', '2', '3'].includes(event.key) && !typing) {
-      const map = { 1: 'a', 2: 'b', 3: 'c' };
+    if (!event.ctrlKey && !event.altKey && !event.metaKey && ['1', '2'].includes(event.key) && !typing) {
+      const map = { 1: 'a', 2: 'b' };
       setView(map[event.key]);
       return;
     }
     if (event.ctrlKey && event.key === 'Enter') {
       const view = document.getElementById('app').dataset.view;
-      const map = { a: 'a-generate', b: 'b-generate', c: 'c-compare' };
+      const map = { a: 'a-generate', b: bState === 'confronto' ? 'b-compare' : 'b-generate' };
       const button = document.getElementById(map[view]);
       if (button && !button.disabled) {
         button.click();
@@ -1767,9 +1810,14 @@ function init() {
     button.addEventListener('click', () => setView(button.dataset.view));
   }
   window.addEventListener('popstate', () => {
-    const view = views.viewFromHash(window.location.hash);
+    const hash = window.location.hash;
+    const view = views.viewFromHash(hash);
     if (view !== null) {
       setView(view, false);
+    }
+    const state = views.bStateFromHash(hash);
+    if (state !== null && state !== bState) {
+      setBState(state, false);
     }
   });
   document.getElementById('pick-prefix-file').addEventListener('click', () => {
@@ -1779,7 +1827,18 @@ function init() {
   renderSuggestions();
   document.getElementById('a-text').addEventListener('input', updateModeAButton);
   document.getElementById('a-generate').addEventListener('click', generateModeA);
-  document.getElementById('c-compare').addEventListener('click', generateModeC);
+  document.getElementById('b-compare').addEventListener('click', generateModeC);
+  document.getElementById('b-state-modello').addEventListener('click', () => setBState('modello'));
+  document.getElementById('b-state-confronto').addEventListener('click', () => setBState('confronto'));
+  document.querySelector('a[href="#b-confronto"]').addEventListener('click', (event) => {
+    event.preventDefault();
+    setView('b', true);
+    setBState('confronto', false);
+    const hash = views.hashForView('b', 'confronto');
+    if (window.location.hash !== hash) {
+      window.history.replaceState(null, '', hash);
+    }
+  });
   document.getElementById('log-csv').addEventListener('click', exportCsv);
   document.getElementById('log-copy-tsv').addEventListener('click', copyLogTsv);
   window.addEventListener('beforeunload', (event) => {
@@ -1795,9 +1854,12 @@ function init() {
   document.getElementById('variant-phone-note').hidden =
     activeVariant !== 'q8';
 
-  const initial = views.resolveView(window.location.hash, loaded.size > 0);
-  window.history.replaceState(null, '', views.hashForView(initial));
+  const initialHash = window.location.hash;
+  const initial = views.resolveView(initialHash, loaded.size > 0);
+  const initialState = views.bStateFromHash(initialHash) ?? 'modello';
+  window.history.replaceState(null, '', views.hashForView(initial, initialState));
   setView(initial, false);
+  setBState(initialState, false);
   document.getElementById('batch-run').addEventListener('click', runBatch);
   document.getElementById('batch-stop').addEventListener('click', () => {
     batchAbort = true;

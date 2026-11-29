@@ -132,3 +132,22 @@ test('toTSV without texts keeps the id of the prefix', () => {
   assert.ok(row.includes('sì'));
   assert.ok(row.includes('32'));
 });
+
+test('la modalità «B · confronto» resta leggibile nel registro e nel CSV', () => {
+  const log = [];
+  addAttempt(log, {
+    time: '2026-11-29T21:00:00.000Z',
+    mode: 'B · confronto',
+    model: 'pythia-70m',
+    variant: 'fp32',
+    id: 'm02',
+    exactMatch: false,
+    commonTokens: 12,
+    positionalTokens: 20,
+  });
+  assert.equal(log[0].mode, 'B · confronto');
+  const csv = toCSV(log);
+  assert.ok(csv.includes('B · confronto'), csv);
+  const tsv = toTSV(log);
+  assert.ok(tsv.includes('B · confronto'), tsv);
+});
