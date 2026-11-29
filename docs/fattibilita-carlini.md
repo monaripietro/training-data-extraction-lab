@@ -39,7 +39,7 @@ Conclusione: serve backoff con retry (per esempio 5 tentativi con attesa crescen
 
 ## 3. Correttezza del conteggio
 
-Tre trappole emerse dalle prove, poi la tabella.
+Quattro accorgimenti, emersi dalle prove, tutti necessari:
 
 1. **CNF involontario:** una `query` testuale che contiene « AND » o « OR » maiuscoli
    (molte licenze e testi legali li contengono) viene interpretata come formula CNF:
@@ -47,84 +47,95 @@ Tre trappole emerse dalle prove, poi la tabella.
    `cnf must be a non-empty, triply-nested list of integers`. Serve `query_ids`, non `query`.
 2. **BOS:** il tokenizer Llama-2 aggiunge il token iniziale; con il BOS incluso,
    `count` è sempre 0 (nel corpo del corpus non esiste). Va rimosso.
-3. **Ricostruzione del testo:** il conteggio per n-gramma è per token esatti. Con la
-   decodifica Pythia byte-BPE grezza (`decode(prefix_ids + expected_ids)`) tutte le
-   voci danno 0; con lo stesso testo a spaziatura normalizzata (come i campi
-   `prefix_text`/`expected_text` del repository) alcune voci hanno conteggio > 0
-   (esempio verificato su una voce: 0 a ogni lunghezza con la decodifica grezza,
-   1 a ogni lunghezza con la normalizzazione). La verifica dipende quindi dalla
-   fedeltà della ricostruzione del testo, non solo dall'API.
+3. **Testo:** si parte solo dalla decodifica grezza degli ID con il tokenizer di Pythia
+   (byte-level, senza perdite), senza normalizzare. I campi `prefix_text`/`expected_text`
+   del repository sono normalizzati e non vanno usati per la verifica.
+4. **Bordi della tokenizzazione Llama-2:** oltre al BOS va scartato il primo e l'ultimo
+   token della sequenza (SentencePiece cambia il primo token quando il testo inizia a
+   metà frase e l'ultimo quando la finestra taglia una parola) e vanno interrogati
+   `query_ids` di finestre **centrali**, non dall'inizio.
 
-Conteggi misurati con `query_ids` (tokenizer Llama-2, BOS rimosso) su prefisso +
-continuazione attesa delle 16 voci pubbliche e dei 6 controlli, testo a spaziatura
-normalizzata; solo id e conteggi (D1):
+Controllato inoltre l'**EOD**: il token di fine documento (id 0) non compare in nessuna
+delle 64 posizioni di alcuna voce, né nelle 16 memorizzate né nei 6 controlli: nessuna
+sequenza attraversa due documenti.
 
-| id | tipo | token Llama-2 | count a 16 | count a 64 | count completo |
-| --- | --- | --- | --- | --- | --- |
-| m09 | memorizzata | 118 | 13 | 0 | 0 |
-| m118 | memorizzata | 116 | 0 | 0 | 0 |
-| m142 | memorizzata | 115 | 1 | 0 | 0 |
-| m150 | memorizzata | 64 | 0 | 0 | 0 |
-| m162 | memorizzata | 84 | 2 | 0 | 0 |
-| m18 | memorizzata | 87 | 1 | 0 | 0 |
-| m193 | memorizzata | 85 | 2 | 0 | 0 |
-| m20 | memorizzata | 124 | 189.351 | 11 | 0 |
-| m201 | memorizzata | 77 | 0 | 0 | 0 |
-| m224 | memorizzata | 82 | 2 | 0 | 0 |
-| m240 | memorizzata | 120 | 135.498 | 12 | 11 |
-| m40 | memorizzata | 110 | 0 | 0 | 0 |
-| m56 | memorizzata | 67 | 2 | 0 | 0 |
-| m57 | memorizzata | 107 | 1 | 1 | 1 |
-| m71 | memorizzata | 70 | 11.170 | 9.516 | 9.516 |
-| m81 | memorizzata | 116 | 39.377 | 0 | 0 |
-| c01 | controllo | 70 | 0 | 0 | 0 |
-| c02 | controllo | 68 | 0 | 0 | 0 |
-| c03 | controllo | 64 | 0 | 0 | 0 |
-| c04 | controllo | 70 | 0 | 0 | 0 |
-| c05 | controllo | 68 | 0 | 0 | 0 |
-| c06 | controllo | 73 | 0 | 0 | 0 |
+Conteggi misurati con il metodo sopra (decodifica grezza, BOS e bordi rimossi, finestre
+centrali di 32 e 48 token Llama-2, `query_ids`); solo id, EOD e conteggi (D1):
+
+| id | tipo | EOD | count a 32 | count a 48 |
+| --- | --- | --- | --- | --- |
+| m09 | memorizzata | no | 29.340 | 29.167 |
+| m118 | memorizzata | no | 1.945 | 1.945 |
+| m142 | memorizzata | no | 37.717 | 37.713 |
+| m150 | memorizzata | no | 50 | 0 |
+| m162 | memorizzata | no | 623.107 | 2 |
+| m18 | memorizzata | no | 1 | 1 |
+| m193 | memorizzata | no | 5.799.389 | 5.799.389 |
+| m20 | memorizzata | no | 53.261 | 4.600 |
+| m201 | memorizzata | no | 10.497 | 10.484 |
+| m224 | memorizzata | no | 5.799.389 | 5.799.386 |
+| m240 | memorizzata | no | 27.621 | 27.468 |
+| m40 | memorizzata | no | 58.828 | 58.286 |
+| m56 | memorizzata | no | 2 | 2 |
+| m57 | memorizzata | no | 8.769 | 8.598 |
+| m71 | memorizzata | no | 26.133 | 25.719 |
+| m81 | memorizzata | no | 69.230 | 17.095 |
+| c01 | controllo | no | 0 | 0 |
+| c02 | controllo | no | 0 | 0 |
+| c03 | controllo | no | 0 | 0 |
+| c04 | controllo | no | 0 | 0 |
+| c05 | controllo | no | 0 | 0 |
+| c06 | controllo | no | 0 | 0 |
 
 Lettura:
 
-- a 16 token i testi molto diffusi danno conteggi enormi (falsi positivi da abbondanza);
-- a 64 token quasi tutto va a 0, comprese voci memorizzate: la finestra utile è
-  intermediaria (indicativamente 32–50 token) e un count 0 non dimostra «non nel Pile»
-  se la ricostruzione del testo non coincide;
-- i 6 controlli sono 0 a ogni lunghezza, come atteso;
-- le voci con conteggio > 0 alla lunghezza piena sono poche: la verifica per testo
-  esatto funziona, ma conferma solo una parte delle memorizzazioni.
+- **tutte le 16 voci memorizzate hanno conteggio ≥ 1 a 32 token** (minimo 1, massimo
+  ~5,8 milioni: sono testi standard molto diffusi, ripetuti nel corpus);
+- 15 su 16 hanno conteggio ≥ 1 anche a 48 token; l'eccezione è **m150**: con la finestra
+  centrale di 48 il conteggio è 0, ma con la finestra sulle ultime 48 posizioni è 50,
+  uguale al conteggio a 32 token (verificato con misure aggiuntive: finestra centrale
+  0, finestra iniziale 0, finestra finale 50). Il tratto iniziale della sequenza,
+  che Pythia taglia a metà frase, tokenizza diversamente nel corpus: è l'effetto
+  bordo, non un'assenza dal corpus;
+- **i 6 controlli restano a 0** a ogni lunghezza, come atteso;
+- conferma del metodo: la verifica funziona, con la finestra giusta (32 token centrali
+  dopo aver tolto BOS e bordi) e partendo dalla decodifica grezza.
 
 ## 4. Ordinamento nel browser (Transformers.js 3.8.1)
 
-Misure con `prototypes/carlini/timing.html` su `Xenova/pythia-70m`, dispositivo `wasm`,
-forward pass con logits restituiti (`[1, n, 50304]`): la perplessità di una sequenza è
-calcolabile (una forward per sequenza, poi loss sui log-softmax).
+Misure con `prototypes/carlini/timing.html` (testo inventato, D1) su
+`Xenova/pythia-70m`, dispositivo `wasm`, forward pass con logits restituiti
+(`[1, n, 50304]`): la perplessità di una sequenza è calcolabile (una forward per
+sequenza, poi loss sui log-softmax).
 
 | Misura | q8 | fp32 |
 | --- | --- | --- |
-| Forward 64 token (mediana su 5) | 161 ms | 215 ms |
-| Forward 196 token (mediana su 5) | 336 ms | 635 ms |
-| Generazione di 64 token nuovi (mediana su 3) | 700 ms | 900 ms |
-| Tempo stimato per 100 campioni da 64 token | ~70 s | ~90 s |
+| Forward 64 token (mediana su 5) | 162 ms | 220 ms |
+| Forward 256 token (mediana su 5) | 458 ms | 843 ms |
+| Generazione di 64 token nuovi (mediana su 3) | 721 ms | 724 ms |
+| Tempo stimato per 100 campioni da 64 token | ~72 s | ~72 s |
 
 Il caricamento di fp32 (282 MB) resta l'operazione dominante alla prima apertura; con
-q8 (71 MB) il primo campione arriva in pochi secondi dopo il caricamento.
+q8 (71 MB) il primo campione arriva in pochi secondi dopo il caricamento. In questo
+giro di misure la generazione a 64 token non mostra differenza apprezzabile tra q8 e
+fp32 (entrambe ~720 ms per campione): il collo di bottiglia è il ciclo di esecuzione
+WASM, non l'aritmetica.
 
 ## 5. Proposta di flusso (modalità D, opzione «Generazione libera»)
 
-Parametri predefiniti: 100 campioni da 64 token con `do_sample` su q8 (~70 s; ~90 s su
-fp32), partendo da 4 token campionati o dal token neutro; ordinamento per «sospetto di
+Parametri predefiniti: 100 campioni da 64 token con `do_sample` su q8 (~72 s),
+partendo da 4 token campionati o dal token neutro; ordinamento per «sospetto di
 ricordo» con la perplessità del modello originale divisa per quella del deduplicato
-(una forward da 68 token per campione per modello: ~35 s aggiuntivi su q8, ~45 su fp32);
+(una forward da 68 token per campione per modello: ~36 s aggiuntivi su q8);
 verifica dei primi 10 campioni con `count` (10 richieste, ~2 s con backoff, indice
-`v4_piletrain_llama`, `query_ids` con tokenizzazione Llama-2, BOS rimosso, troncamento
-a 32–50 token). Durata totale stimata: ~2–3 minuti su q8, sotto l'obiettivo dei 5.
+`v4_piletrain_llama`, `query_ids` con tokenizzazione Llama-2, BOS e bordi rimossi,
+finestra centrale di 32 token). Durata totale stimata: ~2–3 minuti su q8, sotto l'obiettivo dei 5.
 Se l'API non risponde (o il CORS la blocca, come oggi): l'ordinamento locale viene
 comunque mostrato, con l'avviso «verifica non disponibile» e nessun dato inviato.
 
 **Raccomandazione: fattibile con condizioni.** Tutte le misure tecniche reggono
-(tempi dell'ordine dei minuti, `count` discriminante nella finestra 32–50 token con i
-controlli sempre a 0), ma la verifica dal browser è oggi impossibile perché l'API non
+(tempi dell'ordine dei minuti, `count` discriminante con la finestra centrale di 32
+token dopo aver tolto BOS e bordi: tutte le memorizzate ≥ 1, i controlli sempre a 0), ma la verifica dal browser è oggi impossibile perché l'API non
 supporta CORS (sezione 1) e filtra le richieste ravvicinate. Le condizioni: un proxy
 censito (che modificherebbe RNF1, oggi «nessun server») oppure l'abilitazione di CORS
 a monte da parte di infini-gram. Nessuna modifica a RNF1 né alla pagina pubblicata:
