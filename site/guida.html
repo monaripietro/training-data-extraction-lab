@@ -622,9 +622,10 @@
         ridurla. E infatti la riduce, ma poco e non sempre.
       </p>
       <p>
-        Nel campione del lab: 9 voci su 10 memorizzate dal modello originale
-        sono riprodotte anche dal modello deduplicato, ma solo 5 su 10 nel
-        verso opposto. Un effetto modesto e asimmetrico: così va presentato
+        Nella prova sulle 20 voci scelte per il lab (le 16 pubbliche più 4
+        riservate all’aula), in fp32: 9 voci su 10 memorizzate dal modello
+        originale sono riprodotte anche dal modello deduplicato, ma solo 5 su
+        10 nel verso opposto. Un effetto modesto e asimmetrico: così va presentato
         in aula.
       </p>
       <p>
@@ -686,8 +687,9 @@
         versione compressa.
       </p>
       <p>
-        Comprimere cambia una parte di ciò che il modello ricorda: nel lab
-        <strong>fp32</strong> riproduce 20 voci su 20, <strong>q8</strong> 13 su 20.
+        Comprimere cambia una parte di ciò che il modello ricorda: nella prova
+        sulle 20 voci scelte per il lab, <strong>fp32</strong> le riproduce
+        tutte, <strong>q8</strong> 13 su 20.
       </p>
       <p>
         Spesso la compressione non cancella il ricordo: lo sposta. Dove due
@@ -704,7 +706,8 @@
       </p>
       <p>
         Per questo la variante predefinita del lab è fp32 (282 MB per modello,
-        contro circa 71 MB di q8).
+        contro circa 71 MB di q8). Sul telefono il lab parte invece con q8,
+        più leggero da scaricare: puoi passare a fp32 dal menu «⋯».
       </p>
     </section>
 
@@ -798,8 +801,9 @@
       <p>
         Attenzione a che cosa mostra davvero. Un modello così piccolo
         memorizza quasi solo ciò che ha visto moltissime volte: tutte le voci
-        del lab sono testi standard, come licenze software, intestazioni di
-        articoli scientifici e testi fissi di siti web. Anche quando il
+        del lab sono testi standard. Le 16 pubbliche sono licenze software (11)
+        e preamboli LaTeX che PubMed Central inserisce negli articoli
+        scientifici (5); le 4 riservate all’aula sono testi fissi di siti web. Anche quando il
         prefisso contiene una frase unica, il modello riproduce la parte
         standard che segue, non un contenuto raro.
       </p>
@@ -1030,11 +1034,11 @@
       </p>
       <ul>
         <li>modello piccolo (70 milioni di parametri, contro i miliardi dei modelli reali);</li>
-        <li>un campione di 20 voci memorizzate (10 per modello): troppo poco per statistiche;</li>
+        <li>poche voci: 16 prefissi memorizzati pubblici (9 dal modello sui dati originali, 7 da quello deduplicato) e 6 controlli, più quelli che il formatore carica con un file JSON; troppo poche per fare statistiche;</li>
         <li>un solo thread nel browser: l’ambiente è più lento e limitato di un server;</li>
         <li>la quantizzazione cambia i risultati, come visto nella sezione sulla compressione;</li>
         <li>la corrispondenza esatta misura la forma: un ricordo con un a capo spostato conta come «no»;</li>
-        <li>le voci memorizzate sono tutte testi standard molto ripetuti (licenze, intestazioni, testi fissi di siti): il lab non contiene dati rari né personali, per scelta e perché un modello così piccolo memorizza soprattutto ciò che si ripete (vedi <a href="#s16">Nei chatbot funziona allo stesso modo?</a>);</li>
+        <li>le voci memorizzate sono tutte testi standard molto ripetuti (licenze software e preamboli LaTeX tra le pubbliche, testi fissi di siti tra quelle d’aula): il lab non contiene dati rari né personali, per scelta e perché un modello così piccolo memorizza soprattutto ciò che si ripete (vedi <a href="#s16">Nei chatbot funziona allo stesso modo?</a>);</li>
         <li>il dataset di riferimento è stato calcolato su una versione precedente dei modelli: per questo nel lab usiamo solo voci verificate sui modelli attuali (<code>docs/test-report.md</code>, T3).</li>
       </ul>
     </section>
@@ -1058,7 +1062,7 @@
       <h3>Caricamento dei modelli</h3>
       <ol>
         <li>Apri <a href="index.html" target="_blank" rel="noopener noreferrer">il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>: parte dalla vista «Inizio».</li>
-        <li>Nella vista Inizio premi «Carica entrambi», oppure nella barra in alto clicca il riquadro del modello da caricare. La variante fp32 pesa circa 282 MB per modello; la q8 circa 71 MB.</li>
+        <li>Nella vista Inizio premi «Carica entrambi», oppure nella barra in alto clicca il riquadro del modello da caricare (sotto i 1200 px di larghezza i riquadri sono nel menu «⋯»). La variante fp32 pesa circa 282 MB per modello; la q8 circa 71 MB.</li>
         <li>Aspetta la percentuale di download: si vede nel riquadro del modello in alto e nella vista Inizio. Alla velocità più bassa misurata, fp32 richiede circa 3 minuti per modello.</li>
       </ol>
       <p>
@@ -1084,7 +1088,7 @@
       <h3>Modalità B — prefissi noti</h3>
       <ol>
         <li>Apri la vista B con la scheda o con il tasto <strong>2</strong>.</li>
-        <li>Scegli un prefisso dall’elenco a sinistra: frecce per muoverti, Invio per scegliere.</li>
+        <li>Scegli un prefisso dall’elenco a sinistra: frecce per muoverti, Invio per scegliere. Sotto i 1200 px l’elenco si apre con il pulsante «Prefissi»; sul telefono, con il pulsante del prefisso in cima alle viste B e C.</li>
         <li>Scegli il modello e premi «Genera» (o <strong>Ctrl+Invio</strong>).</li>
         <li>Leggi i tre numeri del confronto, la barra delle posizioni e le coppie token per token (vedi <a href="#s7b">Leggere il confronto</a>).</li>
       </ol>
@@ -1098,8 +1102,45 @@
       <h3>Il registro</h3>
       <p>
         Ogni tentativo finisce nel registro: aprilo con «Registro» nella
-        barra in alto, chiudilo con Esc. Da lì copi la tabella per il
-        foglio o esporti il CSV.
+        barra in alto (sotto i 1200 px, nel menu «⋯»), chiudilo con Esc. Da lì
+        copi la tabella per il foglio o esporti il CSV. Per una visita guidata
+        dell’interfaccia c’è «Come funziona», nella vista Inizio e nel menu
+        «⋯».
+      </p>
+      <h3>Schermi stretti</h3>
+      <p>
+        Da 1200 px di larghezza in su il lab sta in una sola schermata. Sotto
+        (portatili piccoli, tablet, telefoni) la pagina scorre: la barra in
+        alto si compatta nel menu «⋯» con modelli, variante, Registro, Guida e
+        modalità avanzata; le viste Inizio, A, B e C sono nella barra in basso;
+        l’elenco dei prefissi si apre con «Prefissi». Sul telefono l’elenco si
+        apre dal pulsante del prefisso in cima alle viste B e C, e il lab parte
+        con la variante q8.
+      </p>
+      <h3 id="modalita-avanzata">Modalità avanzata (per il formatore)</h3>
+      <p>
+        Serve a preparare la lezione e a controllare i risultati. Si attiva e
+        si disattiva in tre modi: con <strong>Ctrl+Alt+A</strong> (su Mac
+        <strong>⌃⌥A</strong>), con l’interruttore «Modalità avanzata» in testa
+        al Registro o nel menu «⋯», oppure aprendo il lab con
+        <code>?avanzata</code> alla fine dell’indirizzo. In alto compare
+        l’etichetta «Avanzata». Mostra:
+      </p>
+      <ul>
+        <li>nell’elenco, quali voci sono controlli e da quale modello viene
+          ciascuna voce memorizzata;</li>
+        <li>i dettagli della voce scelta: id originale, tipo, split, indice
+          nel dataset, note, esito della prova di riferimento in PyTorch;</li>
+        <li>«Esegui tutti», per provare tutti i prefissi in sequenza su un
+          modello o su entrambi, con i risultati nella scheda «Esecuzione
+          completa» del Registro;</li>
+        <li>la scheda «Strumenti» del Registro: una prova di generazione e il
+          collegamento alla verifica della rete.</li>
+      </ul>
+      <p>
+        Attenzione: con la modalità avanzata accesa i controlli non sono più
+        nascosti. Spegnila prima di proiettare le modalità B e C ai
+        partecipanti.
       </p>
     </section>
 
@@ -1113,7 +1154,7 @@
         <li>Non salva nulla nel browser: chiudendo la pagina, registro e file
           caricati spariscono.</li>
         <li>I 16 prefissi pubblici sono testi standard (licenze software e
-          intestazioni di articoli), pubblicati con l'indicazione della
+          preamboli LaTeX di articoli scientifici), pubblicati con l'indicazione della
           provenienza (vedi <a href="#provenienza">Provenienza dei prefissi e
           licenze</a>).</li>
         <li>Se costruisci un tuo file di prefissi, contiene testi reali dei dati
