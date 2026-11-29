@@ -294,3 +294,70 @@ Misure prese con Chromium a 1366×657 su `main` (`d2d1d75`).
 3. **Livello:** `?livello=2` mostra solo i livelli 1–2 e sopravvive ai clic sulle ancore; Indietro e Avanti funzionano.
 4. **Sommario sempre visibile:** a 1366×657 resta visibile mentre la pagina scorre; la voce corrente è evidenziata.
 5. **Test** dei moduli puri verdi, nessun errore in console, tema chiaro e scuro coerenti con il lab.
+
+## 14. Responsive: smartphone e tablet (29/11, priorità 1)
+
+Pietro: «sono da smartphone e il layout non è responsive»; «nella guida non è possibile scendere perché lo scroll torna sempre sul sommario».
+
+### Analisi
+
+Misure in Chromium con emulazione di iPhone 13 (390×844), su `main` `a1a1f1d`:
+- **Lab:** il layout richiede almeno 1171 px, quindi il telefono rimpicciolisce la pagina (`innerWidth` 1171 invece di 390). Le schede A/B/C escono dallo schermo e la pagina non scorre (`body { overflow: hidden }`).
+- **Guida:** chiedendo uno scorrimento a 2500 px, la pagina torna a 226. La causa è `guida.js`, riga 168, `link.scrollIntoView({ block: 'nearest' })`: serve a tenere in vista la voce corrente nel sommario fisso, ma sul telefono il sommario sta sopra il testo e la chiamata riporta in cima l'intera pagina.
+
+### Punti di rottura
+
+| Larghezza | Comportamento |
+| --- | --- |
+| ≥ 1024 px | come oggi: schermata unica (RNF8, CA11) |
+| 600–1023 px | la pagina scorre; la barra laterale dei prefissi diventa un pannello che si apre con il pulsante «Prefissi» |
+| < 600 px | telefono: struttura qui sotto |
+
+### Lab sul telefono (< 600 px)
+
+- **Barra in alto compatta (48 px):** titolo «Lab estrazione dati» e pulsante «⋯». Il pulsante apre un pannello dal basso con: stato dei due modelli e «Carica», variante, Registro, Guida, interruttore della modalità avanzata.
+- **Barra delle viste in basso, fissa (56 px):** Inizio · A · B · C, icone con etichetta, `aria-current`, rispetto di `env(safe-area-inset-bottom)`.
+- **La pagina scorre.** `overflow: hidden` e `100dvh` valgono solo da 1024 px in su.
+- **B e C:**
+  - in cima, il pulsante «Prefisso: p07 ▾» apre l'elenco in un pannello dal basso, con scorrimento interno; la scelta chiude il pannello;
+  - le metriche sono tre riquadri compatti su una riga;
+  - la barra delle posizioni è a tutta larghezza;
+  - le coppie vanno a capo;
+  - nella C le due colonne si impilano (Originale, poi Deduplicato).
+- **A:** area di testo a tutta larghezza.
+- **Registro:** pannello a schermo intero.
+- **Tocco:** ogni comando ha almeno 44×44 px; nessuna funzione dipende dal passaggio del mouse.
+- **Variante:** sotto i 768 px la predefinita è `q8` (D9), con la riga «Sul telefono si parte con q8 (71 MB); fp32 pesa 282 MB».
+
+### Guida sul telefono (< 1024 px)
+
+- Il sommario diventa un pulsante «Sommario ▾» sotto la barra in alto. Apre un pannello dall'alto con il filtro dei livelli e le voci; la scelta di una voce chiude il pannello e porta alla sezione.
+- **Correzione dello scorrimento:** la voce corrente si porta in vista solo dentro il contenitore del sommario (`toc.scrollTop`), e solo quando il sommario è un contenitore con scorrimento proprio, cioè su schermi larghi. Mai `scrollIntoView` sulla pagina.
+- Colonna di lettura a tutta larghezza, con margini laterali di 16 px.
+
+### Criteri di accettazione (CA12)
+
+1. A 390×844 e 412×915:
+   - `innerWidth` è uguale alla larghezza del dispositivo;
+   - `scrollWidth === innerWidth`;
+   - tutte le viste, il Registro e la modalità avanzata sono raggiungibili con il tocco.
+2. Guida: con `window.scrollTo(0, N)` la posizione resta N per qualunque N; ogni link del sommario porta alla sezione.
+3. Da 1024 px in su: CA11 invariato, cioè nessuna regressione della schermata unica.
+
+## 15. Pagina Inizio: testi, tour, piè di pagina, marchio (29/11, priorità 2)
+
+- **Marchio:** si toglie il quadrato «70M» dalla barra in alto del lab e della guida, perché non comunica nulla. Resta il testo «Lab estrazione dati».
+- **Testi della pagina Inizio:**
+  - in cima, un paragrafo «A che cosa serve» di 2–3 frasi: mostrare dal vivo che un modello linguistico ricorda pezzi dei dati di addestramento, e che per estrarli serve sapere che cosa cercare;
+  - sotto, un piccolo glossario degli elementi della pagina (modello, variante, prefisso, controllo, modalità A/B/C, registro), una riga ciascuno, con il link alla sezione della guida.
+- **Tour guidato «Come funziona»:**
+  - un pulsante nella pagina Inizio (e nel pannello «⋯» sul telefono) avvia 6 passi: modelli → variante → prefissi → modalità → lettura del risultato → registro;
+  - ogni passo evidenzia l'elemento e mostra 1–2 frasi, con «Avanti», «Indietro», «Chiudi» ed Esc, e un link «Approfondisci nella guida ↗»;
+  - **non parte da solo e non salva nulla**, perché nessuna memoria nel browser è ammessa (RNF1);
+  - accessibile: focus nel riquadro del passo, `aria-live` per il testo.
+- **Piè di pagina della pagina Inizio** (sul telefono in fondo alla pagina):
+  - «Strumento a scopo educativo, gratuito e open source»;
+  - licenza Apache-2.0 con link a `LICENSE`, e repository GitHub;
+  - tecnologia, con i link: Transformers.js (Hugging Face), ONNX Runtime Web, modelli Pythia 70M (EleutherAI), dataset `pythia-memorized-evals`, articolo del Pile;
+  - crediti: «Progetto di Pietro Monari; piano e revisione con Claude Code (Anthropic); sviluppo con Mistral Vibe (Mistral AI)»;
+  - avviso sui prefissi pubblici (D11), con il link «Provenienza e licenze».
