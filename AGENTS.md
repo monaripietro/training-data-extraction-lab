@@ -21,6 +21,8 @@ Il capo progetto segnala i difetti con issue GitHub, ciascuna con il problema, u
 1. Lavori su un gruppo di issue dello stesso task (es. tutte quelle `[T1]`), su un branch `fix/T<n>-<slug>` creato da `main`.
 2. L'indicazione nell'issue è un suggerimento: puoi seguire un'altra strada se rispetta il criterio, ma lo spieghi nel resoconto.
 3. Nella descrizione della PR scrivi `Closes #<n>` per ogni issue risolta e, per ciascuna, come hai verificato il criterio.
+4. **Prima di ogni `git push` controlla lo stato della PR del branch.** Se è unita o chiusa, non fare push su quel branch: crea un branch nuovo da `main` aggiornato e apri una **PR nuova**, che rimanda alla precedente («Segue #n»). Vale anche per i ritocchi minori. Regola completa in `docs/PROTOCOLLO.md`, sezione «PR, branch e commit».
+5. **Dopo correzioni su una PR aperta** scrivi nella PR lo sha del nuovo commit e rimetti l'issue in revisione. Senza commit nuovo, non rimettere l'issue in revisione.
 
 ## Come lavori su un task
 
@@ -30,7 +32,7 @@ Il capo progetto segnala i difetti con issue GitHub, ciascuna con il problema, u
 4. Se il task dipende da una decisione ancora aperta (D2, D4, D5, D6 in `docs/tasks.md`, sezione 1.4) o da un'ambiguità, **ti fermi e chiedi**. Non scegliere da solo.
 5. Verifichi ogni punto «Fatto quando» del task. Se un punto si può verificare solo a mano o in un browser, lo dici e spieghi come verificarlo.
 6. Commit piccoli, messaggi in italiano all'indicativo («Aggiunge il controllo dei prefissi»).
-7. Apri una pull request verso `main` e **non farne il merge**: lo fa Pietro dopo la revisione del capo progetto.
+7. Apri una pull request verso `main` e **non farne il merge**: lo fa Pietro dopo la revisione del capo progetto. Se la PR è già stata unita, ogni modifica successiva va in un branch e in una PR nuovi (vedi «Come lavori sulle issue», punto 4).
 8. Chiudi con un resoconto, nella descrizione della PR, in questo formato:
    - task e branch;
    - file creati o modificati;

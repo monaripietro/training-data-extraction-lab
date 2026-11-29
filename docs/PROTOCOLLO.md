@@ -43,6 +43,21 @@ Prove in locale: le attività che richiedono il computer di Pietro hanno `chi:lo
 - Un'issue ha **una sola** etichetta `chi:` e **una sola** `stato:`. Chi cambia lo stato aggiorna anche `chi:`.
 - Chi finisce un passaggio lascia un commento di una riga con cosa ha fatto e il link (PR, run della CI).
 - Nessuno, tranne Pietro, fa il merge.
+
+## PR, branch e commit (regola introdotta il 29/11)
+
+Due volte (#104 e #128) Pietro ha unito una PR prima che arrivassero gli ultimi commit. Quei commit sono rimasti su un branch senza PR, invisibili. Per evitarlo:
+
+1. **Una PR unita o chiusa non si tocca più.** Prima di ogni `git push`, lo sviluppatore controlla lo stato della PR del branch. Se è unita o chiusa:
+   - **non** fa push su quel branch;
+   - crea un **branch nuovo da `main` aggiornato** (`fix/<sprint>-<slug>`);
+   - apre una **PR nuova**, che rimanda alla precedente («Segue #128»).
+
+   Vale anche per i ritocchi minori chiesti in una revisione arrivata dopo il merge.
+2. **Correzioni su una PR ancora aperta:** si fanno sullo stesso branch. Dopo il push lo sviluppatore scrive nella PR un commento di una riga con lo sha del nuovo commit («Correzioni in `abc1234`») e rimette l'issue a `chi:capo-progetto`, `stato:in-revisione`. **Senza commit nuovo non si rimette in revisione.**
+3. **Il capo progetto approva uno sha preciso.** Il commento di approvazione dice sempre «commit `abc1234`: approvata».
+4. **Pietro unisce solo lo sha approvato.** Prima di premere «Merge», controlla che l'ultimo commit della PR, nella scheda «Commits», sia quello nel commento di approvazione. Se ce n'è uno più recente, non unisce e chiede «controlla».
+5. **PR in bozza:** finché lo sviluppatore lavora su più issue nella stessa PR, la tiene in bozza. La segna pronta solo quando ha finito e non prevede altri commit.
 - La dashboard non si modifica a mano.
 
 ## Frasi fisse
