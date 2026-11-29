@@ -224,6 +224,12 @@ code {
   font-size: 1rem;
 }
 
+.guida-section h4 {
+  margin: 1rem 0 .25rem;
+  font-size: .95rem;
+  color: var(--text-2);
+}
+
 .guida-section dl dt {
   font-weight: bold;
   margin-top: 0.75rem;

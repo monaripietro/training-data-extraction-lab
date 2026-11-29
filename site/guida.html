@@ -258,25 +258,81 @@
         <a href="https://huggingface.co/blog/how-to-generate" target="_blank" rel="noopener noreferrer">How to generate text, Hugging Face ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
       </p>
       <h3 id="greedy-campionamento">Greedy o campionamento: che cosa cambia per l’estrazione</h3>
+      <p>
+        Le due strategie portano a due modi diversi di estrarre i dati di
+        addestramento, e ciascuno ha i suoi limiti. Nessuno dei due, da solo,
+        dice quanto un modello sia «sicuro».
+      </p>
+      <h4>Con la decodifica greedy: un sì o un no</h4>
+      <p>
+        A parità di modello, testo di partenza e precisione dei calcoli, la
+        continuazione è sempre la stessa. Basta un tentativo per sapere se il
+        modello completa un brano a memoria.
+      </p>
       <ul>
-        <li><strong>Con la greedy l’uscita è fissa.</strong> A parità di
-          modello, testo di partenza e precisione dei calcoli, la continuazione
-          è sempre la stessa. Basta un tentativo per sapere se il modello
-          completa un brano a memoria: è un sì o un no. È la definizione usata
-          da Carlini e colleghi (2023) e dal dataset del lab.</li>
-        <li><strong>Con il campionamento l’uscita cambia ogni volta.</strong>
-          Temperatura, top-k e top-p introducono una scelta a sorte: un brano
-          memorizzato esce solo con una certa probabilità. Servono molti
-          tentativi, e poi un modo per riconoscere quali uscite sono ricordi e
-          quali no. L’estrazione diventa una questione di probabilità.</li>
-        <li><strong>Più difficile non vuol dire impossibile.</strong> Hayes e
-          colleghi (2025) hanno misurato che, ripetendo le richieste, il
-          campionamento fa emergere brani che la sola prova greedy non trova:
-          la prova greedy tende a <em>sottostimare</em> quanto si può estrarre,
-          e lo scarto cresce con i modelli più grandi e i testi più ripetuti.
-          Fonte:
-          <a href="https://arxiv.org/abs/2410.19482" target="_blank" rel="noopener noreferrer">Measuring memorization in language models via probabilistic extraction ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Come si estrae.</strong> Si parte dall’inizio vero di un
+          testo dell’addestramento (il prefisso) e si confronta la
+          continuazione greedy con il testo originale. È l’estrazione
+          «scopribile» misurata da Carlini e colleghi (2023) e da Biderman e
+          colleghi (2023) su Pythia, ed è la prova del dataset e delle
+          modalità B e C del lab.</li>
+        <li><strong>Limiti.</strong>
+          <ul>
+            <li>Bisogna già conoscere l’inizio del testo: serve a misurare la
+              memorizzazione più che a scoprire dati sconosciuti.</li>
+            <li>Guarda un solo percorso, quello più probabile. Se il brano
+              memorizzato è il secondo candidato in un solo punto, la prova
+              dice «no» anche se il ricordo c’è: per questo
+              <em>sottostima</em> quanto si può estrarre.</li>
+            <li>Dipende dai calcoli: con la precisione q8 o con un altro
+              software, un token quasi alla pari può cambiare.</li>
+            <li>Non è il modo in cui si usano i chatbot, che campionano.</li>
+          </ul>
+        </li>
       </ul>
+      <h4>Con il campionamento: una probabilità</h4>
+      <p>
+        Temperatura, top-k e top-p introducono una scelta a sorte, quindi ogni
+        generazione è diversa e un brano memorizzato esce solo con una certa
+        probabilità.
+      </p>
+      <ul>
+        <li><strong>Come si estrae, se conosci l’inizio.</strong> Si ripete la
+          stessa richiesta molte volte e si conta quante volte esce il testo
+          originale. Hayes e colleghi (2025) chiamano questa misura estrazione
+          probabilistica: un brano è estraibile se, con <em>n</em> tentativi,
+          esce almeno una volta con probabilità <em>p</em>. Cooper e colleghi
+          (2025) l’hanno usata per misurare quanta parte di alcuni libri
+          protetti si ricava da Llama 3.1 70B.</li>
+        <li><strong>Come si estrae, se non conosci l’inizio.</strong> Si genera
+          moltissimo testo, poi si ordinano le uscite per «sospetto di
+          ricordo» e si verificano le prime. È il metodo di Carlini e colleghi
+          (2021) su GPT-2, con campionamento top-k e temperatura variabile
+          (vedi <a href="#s13">Estraibilità</a>). Nasr e colleghi (2023) hanno
+          estratto testi da ChatGPT, che campiona, facendo «deragliare» il
+          modello con una parola ripetuta.</li>
+        <li><strong>Limiti.</strong>
+          <ul>
+            <li>Servono molti tentativi: centinaia di migliaia di generazioni
+              nel lavoro di Carlini, con costi di calcolo o di API.</li>
+            <li>Il risultato è una probabilità, non una prova: due esecuzioni
+              danno numeri diversi.</li>
+            <li>Bisogna riconoscere i ricordi tra moltissime uscite plausibili,
+              e verificarli richiede l’accesso ai dati originali o a una
+              grande raccolta di confronto.</li>
+            <li>Il risultato dipende dai parametri scelti: con temperatura e
+              top-p diversi cambia la probabilità che il brano esca.</li>
+          </ul>
+        </li>
+      </ul>
+      <p>
+        <strong>In sintesi:</strong> la greedy è adatta a <em>misurare</em> la
+        memorizzazione in modo ripetibile, ma la sottostima. Il campionamento
+        è più vicino all’uso reale e fa emergere ricordi che la greedy non
+        vede, ma costa molto e dà solo probabilità. Più difficile non vuol dire
+        impossibile. Fonte:
+        <a href="https://arxiv.org/abs/2410.19482" target="_blank" rel="noopener noreferrer">Measuring memorization in language models via probabilistic extraction ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+      </p>
       <p>
         «Sempre la stessa» vale con gli stessi calcoli: se cambia la
         precisione (per esempio il formato q8, vedi
