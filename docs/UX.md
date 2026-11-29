@@ -361,3 +361,27 @@ Misure in Chromium con emulazione di iPhone 13 (390×844), su `main` `a1a1f1d`:
   - tecnologia, con i link: Transformers.js (Hugging Face), ONNX Runtime Web, modelli Pythia 70M (EleutherAI), dataset `pythia-memorized-evals`, articolo del Pile;
   - crediti: «Progetto di Pietro Monari; piano e revisione con Claude Code (Anthropic); sviluppo con Mistral Vibe (Mistral AI)»;
   - avviso sui prefissi pubblici (D11), con il link «Provenienza e licenze».
+
+## 16. Prefissi pubblici, avvisi didattici, file personale (29/11, priorità 2)
+
+Pietro: «mettiamo sul sito i prefissi che si possono inserire senza problemi, in modo che si possa fare l'attività senza dover caricare il json»; «il caricamento diventa opzionale»; un commento per ogni voce che compaia «come alert quando il prefisso viene elaborato».
+
+- **Senza caricare nulla:** all'avvio il lab ha le 16 voci pubbliche (D11) e i 6 controlli. La riga di stato dice «16 voci pubbliche · 6 controlli». Il passo «Prefissi noti» della pagina Inizio diventa «facoltativo: aggiungi il tuo file».
+- **Avviso didattico (`alert`).** Dopo «Genera» nella B, e dopo «Confronta» nella C, sotto le metriche compare un riquadro:
+  - icona «i», titolo «Da dove viene questo testo», testo del campo `alert`;
+  - colori informativi (accento tenue), non di errore;
+  - non compare prima dell'elaborazione, così il partecipante prova prima di sapere;
+  - c'è anche per i controlli: l'avviso rivela la natura della voce solo a risultato visto. Questo resta compatibile con RF5, che riguarda la scelta prima della prova;
+  - letto da `aria-live` insieme all'esito.
+- **Testi facoltativi nel JSON:** se `prefix_text` o `expected_text` mancano, la pagina li ricava dagli ID con il tokenizer di Pythia (`AutoTokenizer` di Transformers.js, scaricato da solo se nessun modello è ancora caricato). Il testo generato è già convertito oggi da `lib/tokens.js`.
+- **Guida, nuova sezione «Costruisci il tuo file dei prefissi»** (`#crea-prefissi`, tra le sezioni comuni), con il link dal passo «Prefissi noti» della pagina Inizio:
+  1. dove trovare le sequenze: [EleutherAI/pythia-memorized-evals](https://huggingface.co/datasets/EleutherAI/pythia-memorized-evals), split `duped.70m` e `deduped.70m`. Ogni riga ha `index` e `tokens`, cioè 64 ID; il visualizzatore di Hugging Face permette di scorrerle;
+  2. come comporre una voce: i primi 32 ID diventano `prefix_ids`, gli altri 32 `expected_ids`; poi `index`, `split`, `type: "memorized"`, `reviewed: true` e un `alert` scritto da te;
+  3. come vedere il testo: lasciare vuoti i campi di testo (li ricava il lab) oppure usare il frammento Python con `AutoTokenizer.from_pretrained("EleutherAI/pythia-70m").decode(ids)`;
+  4. come scegliere sequenze interessanti:
+     - tipi diversi: codice, licenze, testi fissi di siti, formule;
+     - **escludere** email, numeri di telefono e nomi di persone;
+     - **provare ogni voce nella modalità B prima della lezione**, perché il dataset non coincide del tutto con i modelli del browser (`docs/test-report.md`, T3);
+     - per una selezione automatica con filtri, `scripts/prepare_prefixes.py` (README);
+  5. regole: il file non si pubblica e si cancella dopo la lezione (D1);
+  6. **«Scarica il modello di file»:** `site/prefixes-template.json`, con una voce inventata e tutti i campi commentati nella guida.
