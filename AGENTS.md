@@ -23,6 +23,7 @@ Il capo progetto segnala i difetti con issue GitHub, ciascuna con il problema, u
 3. Nella descrizione della PR scrivi `Closes #<n>` per ogni issue risolta e, per ciascuna, come hai verificato il criterio.
 4. **Prima di ogni `git push` controlla lo stato della PR del branch.** Se è unita o chiusa, non fare push su quel branch: crea un branch nuovo da `main` aggiornato e apri una **PR nuova**, che rimanda alla precedente («Segue #n»). Vale anche per i ritocchi minori. Regola completa in `docs/PROTOCOLLO.md`, sezione «PR, branch e commit».
 5. **Dopo correzioni su una PR aperta** scrivi nella PR lo sha del nuovo commit e rimetti l'issue in revisione. Senza commit nuovo, non rimettere l'issue in revisione.
+6. **Un'issue `stato:da-fare` con una PR già aperta vuol dire «modifiche richieste»**, mai «etichette ripristinate per errore». Prima di toccare il codice leggi, nella PR e nell'issue, **tutti i commenti successivi al tuo ultimo commit**, in particolare quelli che iniziano con «Revisione del capo progetto» o «Modifiche richieste»: tutti i commenti appaiono firmati `monaripietro`, quindi riconoscili dal titolo, non dall'autore. Applica ogni punto e verifica ogni «Fatto quando» **misurandolo**, non stimandolo. Unire `main` nel branch non è una correzione: non rimettere l'issue in revisione finché i punti della revisione non sono fatti.
 
 ## Come lavori su un task
 

@@ -26,7 +26,7 @@ Vibe la prende ───────────── stato:in-corso
 Vibe apre la PR (Closes #n) ─ chi:capo-progetto, stato:in-revisione
         │
 capo progetto rivede
-  ├─ modifiche richieste ─── chi:vibe, stato:da-fare (commento nella PR)
+  ├─ modifiche richieste ─── chi:vibe, stato:da-fare (commento nella PR e nell'issue)
   ├─ serve prova nel browser  chi:pietro, stato:da-verificare
   └─ approvata ───────────── chi:pietro, stato:da-unire
         │
@@ -54,7 +54,7 @@ Due volte (#104 e #128) Pietro ha unito una PR prima che arrivassero gli ultimi 
    - apre una **PR nuova**, che rimanda alla precedente («Segue #128»).
 
    Vale anche per i ritocchi minori chiesti in una revisione arrivata dopo il merge.
-2. **Correzioni su una PR ancora aperta:** si fanno sullo stesso branch. Dopo il push lo sviluppatore scrive nella PR un commento di una riga con lo sha del nuovo commit («Correzioni in `abc1234`») e rimette l'issue a `chi:capo-progetto`, `stato:in-revisione`. **Senza commit nuovo non si rimette in revisione.**
+2. **Correzioni su una PR ancora aperta:** si fanno sullo stesso branch. Il capo progetto scrive le modifiche richieste nella PR (titolo «Revisione del capo progetto · commit `abc1234`») e ne mette un rimando nell'issue (titolo «Modifiche richieste sulla PR #n»), perché tutti i commenti risultano firmati dallo stesso account. Un'issue `stato:da-fare` con una PR aperta significa sempre «modifiche richieste»: lo sviluppatore legge tutti i commenti successivi al suo ultimo commit prima di lavorare. Unire `main` nel branch non conta come correzione. Dopo il push lo sviluppatore scrive nella PR un commento di una riga con lo sha del nuovo commit («Correzioni in `abc1234`») e rimette l'issue a `chi:capo-progetto`, `stato:in-revisione`. **Senza commit nuovo non si rimette in revisione.**
 3. **Il capo progetto approva uno sha preciso.** Il commento di approvazione dice sempre «commit `abc1234`: approvata».
 4. **Pietro unisce solo lo sha approvato.** Prima di premere «Merge», controlla che l'ultimo commit della PR, nella scheda «Commits», sia quello nel commento di approvazione. Se ce n'è uno più recente, non unisce e chiede «controlla».
 5. **PR in bozza:** finché lo sviluppatore lavora su più issue nella stessa PR, la tiene in bozza. La segna pronta solo quando ha finito e non prevede altri commit.
