@@ -10,7 +10,7 @@
 import * as models from './lib/models.js?v=dev';
 import * as views from './lib/views.js?v=dev';
 import * as ui from './lib/ui.js?v=dev';
-import { validateEntries, mergeAndShuffle } from './lib/prefixes.js?v=dev';
+import { combineEntries, validateEntries, mergeAndShuffle } from './lib/prefixes.js?v=dev';
 import {
   exactMatch,
   commonPrefixLength,
@@ -27,6 +27,8 @@ const SHUFFLE_SEED = 20261128;
 const loaded = new Map();
 const cards = new Map();
 let memorizedEntries = [];
+let publicEntries = [];
+let uploadedEntries = [];
 let controlEntries = [];
 let mergedPrefixes = [];
 let selectedPrefix = null;
@@ -381,16 +383,31 @@ function firstLoaded() {
 
 let prefixFile = { state: 'empty', fileName: '', message: '' };
 
+function addedFileEntries() {
+  return memorizedEntries.length - publicEntries.length;
+}
+
+function publicCountsSuffix() {
+  return controlEntries.length > 0 ? ` · ${controlEntries.length} controlli` : '';
+}
+
 function prefixFileStatusText() {
   if (prefixFile.state === 'busy') {
     return `Lettura di ${prefixFile.fileName}…`;
   }
   if (prefixFile.state === 'ok') {
-    const controls = controlEntries.length > 0 ? ` · ${controlEntries.length} controlli` : '';
-    return `${memorizedEntries.length} voci caricate${controls}`;
+    if (publicEntries.length > 0) {
+      const added = addedFileEntries();
+      return `${publicEntries.length} voci pubbliche${publicCountsSuffix()}`
+        + (added > 0 ? ` · + ${added} voci dal file` : '');
+    }
+    return `${memorizedEntries.length} voci caricate${publicCountsSuffix()}`;
   }
   if (prefixFile.state === 'error') {
     return prefixFile.message;
+  }
+  if (publicEntries.length > 0) {
+    return `${publicEntries.length} voci pubbliche${publicCountsSuffix()}`;
   }
   return controlEntries.length > 0
     ? `Solo i ${controlEntries.length} controlli`
@@ -665,12 +682,12 @@ function readPrefixesFile(file) {
       showToast('Nessuna voce valida');
       return;
     }
-    memorizedEntries = entries;
-    const controls = controlEntries.length > 0 ? ` · ${controlEntries.length} controlli` : '';
+    uploadedEntries = entries;
+    memorizedEntries = combineEntries(publicEntries, uploadedEntries);
     setPrefixFileStatus('ok', {
       fileName: file.name,
       announceText: errors.length === 0
-        ? `Caricate ${entries.length} voci da ${file.name}${controls}.`
+        ? `${prefixFileStatusText()} (${file.name}).`
         : `Caricate ${entries.length} voci; scartate per errori: ${errors.join(' ')}`,
     });
     showToast(`File caricato: ${entries.length} voci`);
@@ -680,6 +697,23 @@ function readPrefixesFile(file) {
     setPrefixFileStatus('error', { message: 'Impossibile leggere il file.' });
   });
   reader.readAsText(file);
+}
+
+async function loadPublicPrefixes() {
+  try {
+    const response = await fetch('prefixes-public.json?v=dev');
+    if (!response.ok) {
+      return;
+    }
+    const { entries, errors } = validateEntries(await response.json());
+    if (entries.length === 0 || errors.length > 0) {
+      return;
+    }
+    publicEntries = entries;
+    memorizedEntries = combineEntries(publicEntries, uploadedEntries);
+  } catch (error) {
+    return;
+  }
 }
 
 async function loadControls() {
@@ -1417,6 +1451,10 @@ function init() {
   });
 
   loadControls().then(rebuildPrefixList);
+  loadPublicPrefixes().then(() => {
+    rebuildPrefixList();
+    renderPrefixFileStatus();
+  });
 }
 
 init();

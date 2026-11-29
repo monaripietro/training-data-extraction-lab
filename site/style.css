@@ -427,6 +427,17 @@ label {
   margin: 8px 14px 0;
 }
 
+.side-link {
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+.side-link a {
+  color: var(--text-2);
+}
+
 #trainer-tools {
   padding: 0 14px;
   overflow-y: auto;

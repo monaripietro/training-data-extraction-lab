@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import hashlib
 import json
 import random
 import re
@@ -372,6 +373,73 @@ def check_recheck_entry(entry):
             )
 
 
+def read_alerts(path):
+    data = read_json(path)
+    if not isinstance(data, dict):
+        raise PreparazioneError(f"il file {path} non contiene un oggetto")
+    public = data.get("public")
+    aula = data.get("aula")
+    alerts = data.get("alerts", {})
+    control_alert = data.get("controllo")
+    for name, value in (("public", public), ("aula", aula)):
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise PreparazioneError(f"la chiave {name} di {path} non è un elenco di id")
+    if not isinstance(alerts, dict):
+        raise PreparazioneError(f"la chiave alerts di {path} non è un oggetto")
+    if not isinstance(control_alert, str) or not control_alert:
+        raise PreparazioneError(f"la chiave controllo di {path} non è un testo valido")
+    return {"public": public, "aula": aula, "alerts": alerts, "controllo": control_alert}
+
+
+def select_alerted_entries(entries, ids, alerts, source_label):
+    if not isinstance(entries, list):
+        raise PreparazioneError(f"il file {source_label} non contiene un elenco di voci")
+    by_id = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("id"), str):
+            raise PreparazioneError(f"una voce di {source_label} non ha un id valido")
+        by_id[entry["id"]] = entry
+    selected = []
+    for entry_id in sorted(set(ids)):
+        if entry_id not in by_id:
+            raise PreparazioneError(f"l'id {entry_id} non esiste in {source_label}")
+        entry = by_id[entry_id]
+        if entry.get("reviewed") is not True:
+            raise PreparazioneError(
+                f"la voce {entry_id} non è riveduta (reviewed diverso da true)"
+            )
+        alert = alerts.get(entry_id)
+        if not isinstance(alert, str) or not alert:
+            raise PreparazioneError(f"manca l'avviso didattico per la voce {entry_id}")
+        selected.append({**entry, "alert": alert})
+    return selected
+
+
+def apply_control_alert(entries, control_alert):
+    return [{**entry, "alert": control_alert} for entry in entries]
+
+
+def run_public(args):
+    alerts_data = read_alerts(args.alerts)
+    selected = select_alerted_entries(
+        read_json(args.public_in), alerts_data["public"], alerts_data["alerts"], args.public_in
+    )
+    write_json(args.public_out, selected)
+    digest = hashlib.sha256(Path(args.public_out).read_bytes()).hexdigest()
+    Path(args.public_digest_out).write_text(digest + "\n", encoding="utf-8")
+    print(f"Scritte {len(selected)} voci pubbliche in {args.public_out}")
+    print(f"Impronta SHA-256 registrata in {args.public_digest_out}")
+
+
+def run_aula(args):
+    alerts_data = read_alerts(args.alerts)
+    selected = select_alerted_entries(
+        read_json(args.aula_in), alerts_data["aula"], alerts_data["alerts"], args.aula_in
+    )
+    write_json(args.aula_out, selected)
+    print(f"Scritte {len(selected)} voci da distribuire in aula in {args.aula_out}")
+
+
 def run_recheck(args):
     if args.cross:
         run_recheck_cross(args)
@@ -536,6 +604,8 @@ def run_controls(args):
             key: load_causal_model(repo_id) for key, repo_id in CONTROL_MODEL_REPOS.items()
         }
         evaluate_controls(entries, models)
+    alerts_data = read_alerts(args.alerts)
+    entries = apply_control_alert(entries, alerts_data["controllo"])
     write_json(args.controls_out, entries)
     print(f"Scritti {len(entries)} controlli in {args.controls_out}")
 
@@ -567,6 +637,46 @@ def parse_args(argv):
         "--prefixes-out",
         default="data/prefixes.json",
         help="file dei prefissi scritto da --finalize",
+    )
+    parser.add_argument(
+        "--public",
+        action="store_true",
+        help="estrae le voci pubbliche rivedute (D11) e ne registra l'impronta SHA-256",
+    )
+    parser.add_argument(
+        "--alerts",
+        default="scripts/prefix_alerts.json",
+        help="file con id e avvisi didattici (chiavi public, aula, controllo, alerts)",
+    )
+    parser.add_argument(
+        "--aula",
+        action="store_true",
+        help="estrae le voci da distribuire solo in aula (D11) con il loro avviso",
+    )
+    parser.add_argument(
+        "--aula-in",
+        default="data/prefixes.json",
+        help="file dei prefissi riveduti letto da --aula",
+    )
+    parser.add_argument(
+        "--aula-out",
+        default="data/prefixes-aula.json",
+        help="output delle voci per l'aula (fuori dal repository)",
+    )
+    parser.add_argument(
+        "--public-in",
+        default="data/prefixes.json",
+        help="file dei prefissi riveduti letto da --public",
+    )
+    parser.add_argument(
+        "--public-out",
+        default="site/prefixes-public.json",
+        help="output delle voci pubbliche",
+    )
+    parser.add_argument(
+        "--public-digest-out",
+        default="scripts/public_prefixes.sha256",
+        help="file dell'impronta SHA-256 delle voci pubbliche",
     )
     parser.add_argument("--controls", help="file sorgente dei controlli (T4)")
     parser.add_argument("--controls-out", default="site/controls.json", help="output dei controlli")
@@ -623,6 +733,10 @@ def main(argv=None):
             raise PreparazioneError("--cross richiede --recheck")
         if args.recheck:
             run_recheck(args)
+        elif args.public:
+            run_public(args)
+        elif args.aula:
+            run_aula(args)
         elif args.finalize:
             run_finalize(args)
         elif args.controls:

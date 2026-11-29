@@ -71,5 +71,42 @@ git commit -q --no-verify -m estratto
 expect 1 "push di un branch nuovo con un estratto rifiutato" git push origin feature
 git checkout -q main
 
+# D11: site/prefixes-public.json è l'unica eccezione, solo con impronta e contenuto verificati.
+stage scripts/prefix_alerts.json '{"public":["m01"],"aula":[],"controllo":"x","alerts":{}}'
+stage site/prefixes-public.json '[{"type":"memorized","id":"m01"}]'
+expect 1 "prefissi pubblici senza impronta" bash scripts/check_no_pile.sh; reset_stage
+stage scripts/prefix_alerts.json '{"public":["m01"],"aula":[],"controllo":"x","alerts":{}}'
+stage site/prefixes-public.json '[{"type":"memorized","id":"m01"}]'
+stage scripts/public_prefixes.sha256 "$(sha256sum site/prefixes-public.json | cut -d' ' -f1)"
+expect 0 "prefissi pubblici con impronta e id giusti" bash scripts/check_no_pile.sh; reset_stage
+stage site/prefixes-public.json '[{"type":"memorized","id":"m01"}]'
+stage scripts/public_prefixes.sha256 "$(sha256sum site/prefixes-public.json | cut -d' ' -f1)"
+expect 1 "prefissi pubblici senza prefix_alerts.json" bash scripts/check_no_pile.sh; reset_stage
+stage scripts/prefix_alerts.json '{"public":["m01"],"aula":[],"controllo":"x","alerts":{}}'
+stage site/prefixes-public.json '[{"type":"memorized","id":"m01"}]'
+stage scripts/public_prefixes.sha256 "$(printf '%s' 'altro' | sha256sum | cut -d' ' -f1)"
+expect 1 "un carattere cambiato blocca" bash scripts/check_no_pile.sh; reset_stage
+stage scripts/prefix_alerts.json '{"public":["m01"],"aula":[],"controllo":"x","alerts":{}}'
+stage site/prefixes-public.json '[{"type":"memorized","id":"m01"},{"type":"memorized","id":"m02"}]'
+stage scripts/public_prefixes.sha256 "$(sha256sum site/prefixes-public.json | cut -d' ' -f1)"
+expect 1 "un id in più blocca" bash scripts/check_no_pile.sh; reset_stage
+stage scripts/prefix_alerts.json '{"public":["m01"],"aula":[],"controllo":"x","alerts":{}}'
+stage site/prefixes-public.json '[{"type":"control","id":"m01"}]'
+stage scripts/public_prefixes.sha256 "$(sha256sum site/prefixes-public.json | cut -d' ' -f1)"
+expect 1 "una voce non memorized blocca" bash scripts/check_no_pile.sh; reset_stage
+stage site/prefixes-altro.json '[{"type":"memorized"}]'
+expect 1 "memorized con un altro nome di file" bash scripts/check_no_pile.sh; reset_stage
+stage scripts/prefix_alerts.json '{"public":["m01"],"aula":[],"controllo":"x","alerts":{}}'
+stage site/prefixes-public.json '[{"type":"memorized","id":"m01"}]'
+stage scripts/public_prefixes.sha256 "$(sha256sum site/prefixes-public.json | cut -d' ' -f1)"
+git commit -qm pubblici
+expect 0 "--tree con l'impronta nel commit" bash scripts/check_no_pile.sh --tree
+expect 0 "--range con l'impronta nel commit" bash scripts/check_no_pile.sh --range "$base..HEAD"
+printf '%s' '[{"type":"memorized","id":"x"}]' > site/prefixes-public.json
+git add site/prefixes-public.json && git commit -q --no-verify -m rotti
+expect 1 "--range con l'impronta cambiata" bash scripts/check_no_pile.sh --range "$base..HEAD"
+git reset -q --hard "$base"
+git clean -qfdx
+
 echo "fallimenti: $failures"
 exit $(( failures > 0 ))

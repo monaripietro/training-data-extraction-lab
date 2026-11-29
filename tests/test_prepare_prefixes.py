@@ -810,3 +810,147 @@ class CrossRequiresRecheckTests(unittest.TestCase):
                     sys.modules.pop(name, None)
                 else:
                     sys.modules[name] = module
+
+
+class PublicTest(unittest.TestCase):
+    PUBLIC = [f"m{i:02d}" for i in range(1, 17)]
+    AULA = ["m22", "m215", "m268", "m270"]
+
+    def entry(self, entry_id, reviewed=True):
+        return {
+            "id": entry_id,
+            "type": "memorized",
+            "reviewed": reviewed,
+            "prefix_ids": list(range(32)),
+            "expected_ids": list(range(32, 64)),
+            "prefix_text": "testo",
+            "expected_text": "atteso",
+        }
+
+    def write_inputs(self, tmp, entries):
+        data = Path(tmp) / "data"
+        data.mkdir(parents=True)
+        source = data / "prefixes.json"
+        source.write_text(json.dumps(entries), encoding="utf-8")
+        ids = self.PUBLIC + self.AULA
+        alerts = {
+            "public": self.PUBLIC,
+            "aula": self.AULA,
+            "controllo": "Avviso dei controlli.",
+            "alerts": {eid: f"Avviso didattico per {eid}." for eid in ids},
+        }
+        alerts_path = Path(tmp) / "prefix_alerts.json"
+        alerts_path.write_text(json.dumps(alerts), encoding="utf-8")
+        return source, alerts_path
+
+    def run_mode(self, mode, tmp, entries):
+        import argparse
+
+        source, alerts_path = self.write_inputs(tmp, entries)
+        out = Path(tmp) / "site" / "prefixes-public.json"
+        digest = Path(tmp) / "public_prefixes.sha256"
+        aula_out = Path(tmp) / "data" / "prefixes-aula.json"
+        args = argparse.Namespace(
+            alerts=str(alerts_path),
+            public_in=str(source),
+            public_out=str(out),
+            public_digest_out=str(digest),
+            aula_in=str(source),
+            aula_out=str(aula_out),
+        )
+        if mode == "public":
+            pp.run_public(args)
+            return out, digest
+        pp.run_aula(args)
+        return aula_out, None
+
+    def test_public_produces_sixteen_entries_with_alert(self):
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as tmp:
+            entries = [self.entry(eid) for eid in self.PUBLIC + self.AULA]
+            out, digest = self.run_mode("public", tmp, entries)
+            written = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(len(written), 16)
+            self.assertEqual(
+                [e["id"] for e in written],
+                sorted(self.PUBLIC),
+            )
+            for entry in written:
+                self.assertEqual(entry["alert"], f"Avviso didattico per {entry['id']}.")
+            expected = hashlib.sha256(out.read_bytes()).hexdigest()
+            self.assertEqual(digest.read_text(encoding="utf-8").strip(), expected)
+
+    def test_aula_produces_four_entries_with_alert_and_keeps_source(self):
+        import argparse
+
+        with tempfile.TemporaryDirectory() as tmp:
+            entries = [self.entry(eid) for eid in self.PUBLIC + self.AULA]
+            source, alerts_path = self.write_inputs(tmp, entries)
+            before = source.read_text(encoding="utf-8")
+            aula_out = Path(tmp) / "data" / "prefixes-aula.json"
+            args = argparse.Namespace(
+                alerts=str(alerts_path),
+                public_in=str(source),
+                public_out=str(Path(tmp) / "site" / "out.json"),
+                public_digest_out=str(Path(tmp) / "d.sha256"),
+                aula_in=str(source),
+                aula_out=str(aula_out),
+            )
+            pp.run_aula(args)
+            written = json.loads(aula_out.read_text(encoding="utf-8"))
+            self.assertEqual([e["id"] for e in written], sorted(self.AULA))
+            for entry in written:
+                self.assertEqual(entry["alert"], f"Avviso didattico per {entry['id']}.")
+            self.assertEqual(source.read_text(encoding="utf-8"), before)
+
+    def test_missing_id_raises(self):
+        import argparse
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source, alerts_path = self.write_inputs(tmp, [self.entry("m01")])
+            data = json.loads(alerts_path.read_text(encoding="utf-8"))
+            data["public"] = ["m01", "m02"]
+            alerts_path.write_text(json.dumps(data), encoding="utf-8")
+            args = argparse.Namespace(
+                alerts=str(alerts_path),
+                public_in=str(source),
+                public_out=str(Path(tmp) / "site" / "out.json"),
+                public_digest_out=str(Path(tmp) / "d.sha256"),
+                aula_in=str(source),
+                aula_out=str(Path(tmp) / "a.json"),
+            )
+            with self.assertRaises(pp.PreparazioneError) as ctx:
+                pp.run_public(args)
+            self.assertIn("m02", str(ctx.exception))
+
+    def test_entry_without_alert_raises(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, alerts_path = self.write_inputs(tmp, [self.entry("m01")])
+            data = json.loads(alerts_path.read_text(encoding="utf-8"))
+            data["public"] = ["m01"]
+            data["alerts"] = {}
+            alerts_path.write_text(json.dumps(data), encoding="utf-8")
+            import argparse
+
+            out = Path(tmp) / "site" / "prefixes-public.json"
+            args = argparse.Namespace(
+                alerts=str(alerts_path),
+                public_in=str(source),
+                public_out=str(out),
+                public_digest_out=str(Path(tmp) / "d.sha256"),
+                aula_in=str(source),
+                aula_out=str(Path(tmp) / "a.json"),
+            )
+            with self.assertRaises(pp.PreparazioneError) as ctx:
+                pp.run_public(args)
+            self.assertIn("avviso", str(ctx.exception))
+
+    def test_controls_receive_the_control_alert(self):
+        entries = [{"id": "c1"}, {"id": "c2"}]
+        alerted = pp.apply_control_alert(entries, "Avviso dei controlli.")
+        self.assertEqual(alerted, [
+            {"id": "c1", "alert": "Avviso dei controlli."},
+            {"id": "c2", "alert": "Avviso dei controlli."},
+        ])
+        self.assertEqual(entries, [{"id": "c1"}, {"id": "c2"}])
