@@ -307,6 +307,21 @@ function renderPairs(container, states, expectedTexts, generatedTexts) {
   });
 }
 
+function openAlertFull(text) {
+  document.getElementById('af-text').textContent = text;
+  document.getElementById('af-scrim').hidden = false;
+  const box = document.getElementById('af-box');
+  box.hidden = false;
+  document.getElementById('af-close').focus();
+}
+
+function closeAlertFull() {
+  if (!document.getElementById('af-box').hidden) {
+    document.getElementById('af-box').hidden = true;
+    document.getElementById('af-scrim').hidden = true;
+  }
+}
+
 function renderAlertBox(id, entry) {
   const box = document.getElementById(id);
   box.textContent = '';
@@ -314,12 +329,20 @@ function renderAlertBox(id, entry) {
   if (!entry.alert) {
     return;
   }
+  box.classList.add('has-more');
+  const more = ui.el('button', {
+    class: 'btn ghost alert-more',
+    type: 'button',
+    text: 'Leggi tutto',
+  });
+  more.addEventListener('click', () => openAlertFull(entry.alert));
   box.append(
     ui.el('span', { class: 'alert-icon', text: 'i', 'aria-hidden': 'true' }),
     ui.el('div', { class: 'alert-body' },
       ui.el('h3', { text: 'Da dove viene questo testo' }),
       ui.el('p', { text: entry.alert })
-    )
+    ),
+    more
   );
 }
 
@@ -640,11 +663,15 @@ function setupResponsiveLayout() {
       return;
     }
     closeSidebarPanel();
+    closeAlertFull();
     if (!morePanel.hidden) {
       setMorePanel(false);
       moreToggle.focus();
     }
   });
+
+  document.getElementById('af-close').addEventListener('click', closeAlertFull);
+  document.getElementById('af-scrim').addEventListener('click', closeAlertFull);
 }
 
 function choosePrefix(entry) {
