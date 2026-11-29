@@ -49,7 +49,6 @@
           <input type="file" id="prefix-file" accept=".json,application/json" class="visually-hidden">
         </label>
       </div>
-      <p id="prefix-status" class="visually-hidden"></p>
       <ul id="prefix-list" role="listbox" aria-label="Prefissi"></ul>
       <div id="trainer-tools" hidden
            title="I risultati compaiono nel registro, scheda «Esecuzione completa».">
@@ -90,21 +89,30 @@
           </div>
           <div class="card step">
             <span class="k">Passo 2</span>
-            <h2>Carica i prefissi</h2>
+            <h2>Prova alla cieca</h2>
             <p class="hint">
-              Il file <code>prefixes.json</code> lo ricevi dal formatore e
-              resta nel browser: non viene inviato da nessuna parte. Senza
-              file hai solo i prefissi di controllo.
+              Scrivi l'inizio di un testo e guarda come il modello lo
+              continua. Serve solo un modello: la vista A ti dice che cosa
+              manca.
             </p>
-            <button type="button" class="btn" id="pick-prefix-file">Scegli il file</button>
+            <button type="button" class="btn" data-view="a">Apri la modalità A</button>
           </div>
           <div class="card step">
             <span class="k">Passo 3</span>
-            <h2>Scegli la modalità</h2>
+            <h2>Prefissi noti</h2>
+            <div class="drop-zone">
+              <span class="dz-label">Trascina qui <code>prefixes.json</code></span>
+              <button type="button" class="btn" id="pick-prefix-file">Scegli il file</button>
+            </div>
+            <p class="file-status" id="file-status" data-state="empty"></p>
+            <p class="hint">
+              Il file lo ricevi dal formatore e resta nel browser: non viene
+              inviato da nessuna parte. Senza file hai solo i prefissi di
+              controllo.
+            </p>
             <div class="modes">
-              <button type="button" class="modecard" data-view="a"><b>A</b>Alla cieca<span>Scrivi un testo e guarda come continua.</span></button>
-              <button type="button" class="modecard" data-view="b"><b>B</b>Prefissi noti<span>Dai l'inizio giusto: ricorda il seguito?</span></button>
-              <button type="button" class="modecard" data-view="c"><b>C</b>Confronto<span>Dati originali contro deduplicati.</span></button>
+              <button type="button" class="btn" data-view="b">B · Prefissi noti</button>
+              <button type="button" class="btn" data-view="c">C · Confronto</button>
             </div>
           </div>
         </div>
@@ -256,6 +264,9 @@
   <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
     <header>
       <h2 id="drawer-title">Registro dei tentativi</h2>
+      <button type="button" class="adv-switch" id="adv-switch" role="switch" aria-checked="false" title="Ctrl+Alt+A (Mac: ⌃⌥A)">
+        <span class="knob" aria-hidden="true"></span>Modalità avanzata
+      </button>
       <span class="spacer"></span>
       <button type="button" class="btn ghost" id="close-log" aria-label="Chiudi il registro">✕</button>
     </header>
