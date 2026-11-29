@@ -7,20 +7,20 @@
 // localStorage, sessionStorage or IndexedDB. prefixes.json is read locally
 // with FileReader and never leaves the browser.
 
-import * as models from './lib/models.js';
-import * as views from './lib/views.js';
-import * as ui from './lib/ui.js';
-import { validateEntries, mergeAndShuffle } from './lib/prefixes.js';
+import * as models from './lib/models.js?v=dev';
+import * as views from './lib/views.js?v=dev';
+import * as ui from './lib/ui.js?v=dev';
+import { validateEntries, mergeAndShuffle } from './lib/prefixes.js?v=dev';
 import {
   exactMatch,
   commonPrefixLength,
   positionalMatches,
   positionStates,
-} from './lib/compare.js';
-import { decodePerToken, visibleWhitespace, visibleTokenText } from './lib/tokens.js';
-import { createProgressTracker, formatBytes } from './lib/progress.js';
-import * as batch from './lib/batch.js';
-import * as experimentLog from './lib/log.js';
+} from './lib/compare.js?v=dev';
+import { decodePerToken, visibleWhitespace, visibleTokenText } from './lib/tokens.js?v=dev';
+import { createProgressTracker, formatBytes } from './lib/progress.js?v=dev';
+import * as batch from './lib/batch.js?v=dev';
+import * as experimentLog from './lib/log.js?v=dev';
 
 const SHUFFLE_SEED = 20261128;
 
