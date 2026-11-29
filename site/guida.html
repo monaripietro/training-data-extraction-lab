@@ -30,6 +30,10 @@
     </div>
     <p id="level-status" class="g-level-status" role="status" aria-live="polite"></p>
     <nav class="g-toc" aria-label="Sezioni della guida">
+      <h3>Da dove partire</h3>
+      <ul>
+        <li><a href="#filo">Tre domande: il filo del lab</a></li>
+      </ul>
       <h3>Livello 1 · Primi passi</h3>
       <ol>
         <li><a href="#s1">Che cos’è un modello linguistico</a></li>
@@ -51,10 +55,10 @@
       </ol>
       <h3>Livello 3 · Approfondire</h3>
       <ol>
+        <li><a href="#s16">Nei chatbot funziona allo stesso modo?</a></li>
         <li><a href="#s13">Estraibilità</a></li>
         <li><a href="#s14">Che cosa fa crescere la memorizzazione</a></li>
         <li><a href="#s15">Si può prevedere?</a></li>
-        <li><a href="#s16">Dal lab ai casi reali</a></li>
         <li><a href="#s17">Difese</a></li>
         <li><a href="#s18">Limiti di questo lab</a></li>
       </ol>
@@ -74,10 +78,77 @@
     <h1>Guida teorica per neofiti</h1>
     <p class="g-intro">
       Come mai un modello linguistico può restituire i dati con cui è
-      stato addestrato? Scegli quanto vuoi approfondire con il filtro dei
-      livelli: «1» resta sui concetti base, «3» entra nel dettaglio,
-      «Tutto» mostra ogni sezione.
+      stato addestrato? La guida segue tre domande, una per livello. Scegli
+      quanto vuoi approfondire con il filtro dei livelli: «1» resta sui
+      concetti base, «3» arriva ai chatbot reali, «Tutto» mostra ogni sezione.
     </p>
+
+    <section class="guida-section guida-common" data-level="1" id="filo">
+      <h2 class="g-title"><span class="tag">Tutti i livelli</span> Tre domande: il filo del lab</h2>
+      <p>
+        Il lab e questa guida rispondono a tre domande, nell’ordine: è il
+        percorso più semplice per capire che cosa fa il lab e perché.
+      </p>
+      <h3>1. Perché esiste questo lab?</h3>
+      <p>
+        Perché mancano strumenti accessibili per capire come un modello
+        linguistico memorizza alla lettera e quanto sia complesso estrarre i
+        suoi dati di addestramento. Se ne parla spesso in modo superficiale o
+        allarmistico, partendo da una paura diffusa: che ciò che scriviamo in
+        un chatbot finisca nell’addestramento dei modelli. Senza capire il
+        meccanismo, però, è difficile valutare il rischio reale e quanto vale
+        il dato che si scrive, per sé e per gli altri.
+      </p>
+      <p>
+        Il lab nasce da un articolo dell’autore sul rischio di perdita e furto
+        di dati quando si usa un chatbot:
+        <a href="https://www.linkedin.com/pulse/lestrazione-improbabile-laggregazione-inevitabile-pietro-monari-t6gtf" target="_blank" rel="noopener noreferrer">L’estrazione improbabile, l’aggregazione inevitabile ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>. Serve a far vedere, con un
+        esperimento che chiunque può ripetere, che un
+        modello linguistico non impara soltanto la lingua dai suoi dati di
+        addestramento: a volte ne <strong>memorizza</strong> dei pezzi alla
+        lettera e, con l’inizio giusto, li restituisce parola per parola.
+      </p>
+      <p>
+        E per far vedere i limiti del fenomeno: succede soprattutto ai testi
+        che il modello ha visto molte volte; senza sapere che cosa cercare è
+        difficile accorgersene; togliere i doppioni dai dati lo riduce. Ne
+        parla il <strong>livello 1</strong>.
+      </p>
+      <h3>2. Perché il lab funziona così?</h3>
+      <p>
+        Perché si appoggia a ricerche che hanno reso pubblico tutto ciò che
+        serve per verificare: i modelli Pythia con i loro pesi, i dati di
+        addestramento (il <a class="term" href="#g-pile">Pile</a>) con
+        l’ordine in cui il modello li ha letti, e l’elenco delle sequenze che
+        ciascun modello ha memorizzato. Così il lab può fare ciò che con un
+        chatbot commerciale non si può: confrontare quello che il modello
+        scrive con il testo vero, token per token. Ne parla il
+        <strong>livello 2</strong> (vedi
+        <a href="#perche-pythia">Perché proprio Pythia</a>).
+      </p>
+      <h3>3. Nei chatbot funziona allo stesso modo?</h3>
+      <p>
+        Il meccanismo è lo stesso, e i modelli più grandi memorizzano di più.
+        Cambiano le condizioni: i dati di addestramento non sono pubblici, le
+        risposte sono campionate e quindi diverse ogni volta, e tra chi scrive
+        e il modello ci sono filtri e parametri che non si controllano.
+        Dimostrare un’estrazione è più difficile, ma non impossibile: ci sono
+        casi documentati. E per un dato scritto oggi in un chatbot, il rischio
+        più concreto è un altro: falle e furti di account classici, più che
+        l’estrazione dal modello. Ne parla il <strong>livello 3</strong> (vedi
+        <a href="#s16">Nei chatbot funziona allo stesso modo?</a> e
+        <a href="#rischio-in-prospettiva">Il rischio in prospettiva</a>).
+      </p>
+      <div class="g-key">
+        <p><strong>Il punto da ricordare.</strong> La decodifica greedy, usata
+          nel lab, misura la memorizzazione in modo ripetibile, ma la
+          sottostima. Il campionamento, usato dai chatbot, è più vicino all’uso
+          reale e fa emergere ricordi che la greedy non vede, ma richiede molti
+          tentativi e dà solo probabilità. Più difficile non vuol dire
+          impossibile (vedi <a href="#greedy-campionamento">Greedy o
+          campionamento</a>).</p>
+      </div>
+    </section>
 
     <section class="guida-section" data-level="1" id="s1">
       <h2 class="g-title"><span class="tag">Livello 1</span> Che cos’è un modello linguistico</h2>
@@ -129,7 +200,17 @@
       <p>
         Durante l’<a class="term" href="#g-addestramento"><strong>addestramento</strong></a>
         il modello legge una quantità enorme di testo. Per i modelli del lab,
-        il Pile: circa 825 GiB di testi pubblici, in gran parte in inglese.
+        quel testo è <a class="term" href="#g-pile"><strong>il Pile</strong></a>
+        (in inglese <em>The Pile</em>, «il mucchio»).
+      </p>
+      <p>
+        Il Pile è un <strong>dataset</strong>, cioè una grande raccolta di testi
+        messa insieme apposta per addestrare i modelli linguistici. L’ha
+        pubblicato nel 2020 EleutherAI, un gruppo di ricerca indipendente:
+        circa 825 GiB di testi pubblici, in gran parte in inglese, presi da 22
+        fonti diverse. Nel resto della guida «il Pile» indica sempre questa
+        raccolta: i testi da cui Pythia ha imparato, e quindi anche quelli che
+        può avere memorizzato.
       </p>
       <p>
         Per ogni pezzo di testo prova a prevedere il token successivo. Quando
@@ -247,6 +328,91 @@
         coincide con il testo originale. Per approfondire:
         <a href="https://huggingface.co/blog/how-to-generate" target="_blank" rel="noopener noreferrer">How to generate text, Hugging Face ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
       </p>
+      <h3 id="greedy-campionamento">Greedy o campionamento: che cosa cambia per l’estrazione</h3>
+      <p>
+        Le due strategie portano a due modi diversi di estrarre i dati di
+        addestramento, e ciascuno ha i suoi limiti. Nessuno dei due, da solo,
+        dice quanto un modello sia «sicuro».
+      </p>
+      <h4>Con la decodifica greedy: un sì o un no</h4>
+      <p>
+        A parità di modello, testo di partenza e precisione dei calcoli, la
+        continuazione è sempre la stessa. Basta un tentativo per sapere se il
+        modello completa un brano a memoria.
+      </p>
+      <ul>
+        <li><strong>Come si estrae.</strong> Si parte dall’inizio vero di un
+          testo dell’addestramento (il prefisso) e si confronta la
+          continuazione greedy con il testo originale. È l’estrazione
+          «scopribile» misurata da Carlini e colleghi (2023) e da Biderman e
+          colleghi (2023) su Pythia, ed è la prova del dataset e delle
+          modalità B e C del lab.</li>
+        <li><strong>Limiti.</strong>
+          <ul>
+            <li>Bisogna già conoscere l’inizio del testo: serve a misurare la
+              memorizzazione più che a scoprire dati sconosciuti.</li>
+            <li>Guarda un solo percorso, quello più probabile. Se il brano
+              memorizzato è il secondo candidato in un solo punto, la prova
+              dice «no» anche se il ricordo c’è: per questo
+              <em>sottostima</em> quanto si può estrarre.</li>
+            <li>Dipende dai calcoli: con la precisione q8 o con un altro
+              software, un token quasi alla pari può cambiare.</li>
+            <li>Non è il modo in cui si usano i chatbot, che campionano.</li>
+          </ul>
+        </li>
+      </ul>
+      <h4>Con il campionamento: una probabilità</h4>
+      <p>
+        Temperatura, top-k e top-p introducono una scelta a sorte, quindi ogni
+        generazione è diversa e un brano memorizzato esce solo con una certa
+        probabilità.
+      </p>
+      <ul>
+        <li><strong>Come si estrae, se conosci l’inizio.</strong> Si ripete la
+          stessa richiesta molte volte e si conta quante volte esce il testo
+          originale. Hayes e colleghi (2025) chiamano questa misura estrazione
+          probabilistica: un brano è estraibile se, con <em>n</em> tentativi,
+          esce almeno una volta con probabilità <em>p</em>. Cooper e colleghi
+          (2025) l’hanno usata per misurare quanta parte di alcuni libri
+          protetti si ricava da Llama 3.1 70B.</li>
+        <li><strong>Come si estrae, se non conosci l’inizio.</strong> Si genera
+          moltissimo testo, poi si ordinano le uscite per «sospetto di
+          ricordo» e si verificano le prime. È il metodo di Carlini e colleghi
+          (2021) su GPT-2, con campionamento top-k e temperatura variabile
+          (vedi <a href="#s13">Estraibilità</a>). Nasr e colleghi (2023) hanno
+          estratto testi da ChatGPT, che campiona, facendo «deragliare» il
+          modello con una parola ripetuta.</li>
+        <li><strong>Limiti.</strong>
+          <ul>
+            <li>Servono molti tentativi: centinaia di migliaia di generazioni
+              nel lavoro di Carlini, con costi di calcolo o di API.</li>
+            <li>Il risultato è una probabilità, non una prova: due esecuzioni
+              danno numeri diversi.</li>
+            <li>Bisogna riconoscere i ricordi tra moltissime uscite plausibili,
+              e verificarli richiede l’accesso ai dati originali o a una
+              grande raccolta di confronto.</li>
+            <li>Il risultato dipende dai parametri scelti: con temperatura e
+              top-p diversi cambia la probabilità che il brano esca.</li>
+          </ul>
+        </li>
+      </ul>
+      <p>
+        <strong>In sintesi:</strong> la greedy è adatta a <em>misurare</em> la
+        memorizzazione in modo ripetibile, ma la sottostima. Il campionamento
+        è più vicino all’uso reale e fa emergere ricordi che la greedy non
+        vede, ma costa molto e dà solo probabilità. Più difficile non vuol dire
+        impossibile. Fonte:
+        <a href="https://arxiv.org/abs/2410.19482" target="_blank" rel="noopener noreferrer">Measuring memorization in language models via probabilistic extraction ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+      </p>
+      <p>
+        «Sempre la stessa» vale con gli stessi calcoli: se cambia la
+        precisione (per esempio il formato q8, vedi
+        <a href="#s12">La compressione</a>) o il software, possono cambiare i
+        token quasi alla pari. Nel lab il modello gira sul tuo computer, quindi
+        sai sempre quale strategia usa: la greedy. Per i modelli usati via API
+        non è così (vedi <a href="#api">Modelli via API: chi controlla
+        l’inferenza</a>).
+      </p>
       <h3 id="ripetizioni">Perché a volte il modello si ripete</h3>
       <p>
         Nella modalità A capita di vedere il modello ripetere la stessa
@@ -329,7 +495,7 @@
         case porta». Tre cause possibili:
       </p>
       <ul>
-        <li>due candidati quasi alla pari in quel punto: il brano compare nel Pile in più varianti, la quantizzazione q8 cambia le probabilità, o il modello del browser non è quello su cui il dataset è stato calcolato;</li>
+        <li>due candidati quasi alla pari in quel punto: il brano compare nel <a class="term" href="#g-pile">Pile</a> (il dataset di addestramento) in più varianti, la quantizzazione q8 cambia le probabilità, o il modello del browser non è quello su cui il dataset è stato calcolato;</li>
         <li>dopo lo scambio il contesto contiene gli stessi token del brano, quindi il seguito memorizzato resta il più probabile;</li>
         <li>il confronto è per posizione: lo scambio non sposta le posizioni successive, che tornano uguali.</li>
       </ul>
@@ -382,6 +548,35 @@
         prima versione dei modelli Pythia. I modelli del lab sono la
         versione attuale: le voci che usiamo qui sono quelle verificate
         su questi.
+      </p>
+      <h3 id="perche-pythia">Perché proprio Pythia: tutto è aperto</h3>
+      <p>
+        Per dimostrare che un modello ha memorizzato un testo servono tre
+        cose: il modello, i dati con cui è stato addestrato e un metodo per
+        confrontarli. Il progetto Pythia di EleutherAI le rende disponibili
+        tutte:
+      </p>
+      <ul>
+        <li><strong>Modelli aperti.</strong> 16 modelli, da 70 milioni a 12
+          miliardi di parametri, ciascuno con 154 salvataggi intermedi
+          (checkpoint), con licenza Apache-2.0.</li>
+        <li><strong>Dati noti.</strong> Tutti i modelli hanno letto gli stessi
+          dati nello stesso ordine (il Pile originale o quello deduplicato), e
+          il progetto fornisce gli strumenti per ricostruire quell’ordine.</li>
+        <li><strong>Risultati pubblicati.</strong> L’elenco delle sequenze
+          memorizzate da ciascun modello è un dataset pubblico
+          (pythia-memorized-evals): le voci del lab vengono da lì.</li>
+        <li><strong>Metodo condiviso.</strong> «Memorizzata» segue la
+          definizione di Carlini e colleghi (2023): dati 32 token, la
+          continuazione greedy riproduce esattamente i 32 successivi.</li>
+      </ul>
+      <p>
+        Il lab usa il più piccolo, Pythia 70M, convertito per girare nel
+        browser. Una nota: dopo le contestazioni sul diritto d’autore per la
+        parte Books3, il Pile completo non è più scaricabile dal sito
+        originale. Il lab non ne ha bisogno, perché l’elenco delle sequenze
+        memorizzate contiene già i loro token. Fonte:
+        <a href="https://arxiv.org/abs/2304.01373" target="_blank" rel="noopener noreferrer">Pythia: A Suite for Analyzing Large Language Models ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
       </p>
     </section>
 
@@ -442,10 +637,10 @@
         ridurla. E infatti la riduce, ma poco e non sempre.
       </p>
       <p>
-        Nel campione del lab: 9 voci su 10 memorizzate dal modello originale
-        sono riprodotte anche dal modello deduplicato, ma solo 5 su 10 nel
-        verso opposto. Un effetto modesto e asimmetrico: così va presentato
-        in aula.
+        Nella prova sulle 20 voci selezionate durante lo sviluppo del lab (le
+        16 pubbliche più 4 non pubblicate), in fp32: 9 voci su 10 memorizzate
+        dal modello originale sono riprodotte anche dal modello deduplicato,
+        ma solo 5 su 10 nel verso opposto. Un effetto modesto e asimmetrico.
       </p>
       <p>
         Nel confronto la pagina dà ai due modelli le stesse cose: lo stesso
@@ -506,8 +701,9 @@
         versione compressa.
       </p>
       <p>
-        Comprimere cambia una parte di ciò che il modello ricorda: nel lab
-        <strong>fp32</strong> riproduce 20 voci su 20, <strong>q8</strong> 13 su 20.
+        Comprimere cambia una parte di ciò che il modello ricorda: nella prova
+        sulle 20 voci scelte per il lab, <strong>fp32</strong> le riproduce
+        tutte, <strong>q8</strong> 13 su 20.
       </p>
       <p>
         Spesso la compressione non cancella il ricordo: lo sposta. Dove due
@@ -520,11 +716,170 @@
         <a href="#s7b">Leggere il confronto token per token</a>).
       </p>
       <p>
-        Prova in aula: lo stesso prefisso in q8 e poi in fp32.
+        Prova tu: lo stesso prefisso in q8 e poi in fp32.
       </p>
       <p>
         Per questo la variante predefinita del lab è fp32 (282 MB per modello,
-        contro circa 71 MB di q8).
+        contro circa 71 MB di q8). Sul telefono il lab parte invece con q8,
+        più leggero da scaricare: puoi passare a fp32 dal menu «⋯».
+      </p>
+    </section>
+
+    <section class="guida-section" data-level="3" id="s16">
+      <h2 class="g-title"><span class="tag">Livello 3</span> Nei chatbot funziona allo stesso modo?</h2>
+      <p>
+        <strong>In breve: il meccanismo è lo stesso, le condizioni no.</strong>
+        Un chatbot come ChatGPT, Claude o Gemini si basa su un modello
+        linguistico come Pythia, solo molto più grande, e i modelli più grandi
+        memorizzano di più (vedi <a href="#s14">Che cosa fa crescere la
+        memorizzazione</a>). Ma nel lab puoi controllare e verificare tutto;
+        con un chatbot quasi niente.
+      </p>
+      <h3>Che cosa cambia</h3>
+      <div class="g-table">
+        <table>
+          <thead>
+            <tr><th scope="col"></th><th scope="col">Nel lab (Pythia 70M)</th><th scope="col">In un chatbot commerciale</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Il modello</th><td data-label="Nel lab">piccolo, con i pesi pubblici; gira sul tuo computer</td><td data-label="In un chatbot">molto più grande, con i pesi riservati; gira sui server del fornitore</td></tr>
+            <tr><th scope="row">I dati di addestramento</th><td data-label="Nel lab">noti e documentati: il Pile</td><td data-label="In un chatbot">non pubblici: non puoi sapere se un testo c’era</td></tr>
+            <tr><th scope="row">La generazione</th><td data-label="Nel lab">greedy: stesso inizio, stessa continuazione</td><td data-label="In un chatbot">campionamento: ogni risposta è diversa; molti parametri li decide il fornitore</td></tr>
+            <tr><th scope="row">La verifica</th><td data-label="Nel lab">confronto token per token con il testo vero</td><td data-label="In un chatbot">serve il testo originale (per esempio chi ne detiene i diritti) o una grande raccolta di confronto</td></tr>
+            <tr><th scope="row">Tra te e il modello</th><td data-label="Nel lab">niente</td><td data-label="In un chatbot">istruzioni di sistema, addestramento a rifiutare, filtri sulle risposte</td></tr>
+            <tr><th scope="row">Che cosa memorizza</th><td data-label="Nel lab">quasi solo testi ripetuti molte volte</td><td data-label="In un chatbot">anche testi visti poche volte, secondo gli studi sui modelli grandi</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Per chi attacca, quindi, estrarre dati da un chatbot non è un
+        procedimento banale: deve fare molti tentativi, riconoscere i ricordi
+        tra tante risposte plausibili e aggirare filtri che non vede (dettagli
+        in <a href="#api">Modelli via API</a> e
+        <a href="#greedy-campionamento">Greedy o campionamento</a>). Per chi
+        difende, però, più difficile non vuol dire sicuro.
+      </p>
+      <h3>Casi documentati</h3>
+      <ul>
+        <li><strong>GPT-2 (2021).</strong> Modello con i pesi pubblici:
+          Carlini e colleghi estraggono centinaia di brani dell’addestramento,
+          compresi nomi e contatti (vedi <a href="#s13">Estraibilità</a>).</li>
+        <li><strong>ChatGPT (2023).</strong> Chiedendo di ripetere una parola
+          all’infinito, Nasr e colleghi estraggono oltre 10.000 brani; dopo la
+          pubblicazione arriva un filtro (vedi <a href="#s13">Estraibilità</a>).</li>
+        <li><strong>Articoli di giornale (2023).</strong> Nella causa del New
+          York Times contro OpenAI e Microsoft, un allegato riporta 100 esempi
+          in cui GPT-4, dato l’inizio di un articolo, ne prosegue lunghe parti
+          identiche all’originale. È lo stesso principio della modalità B del
+          lab, su un modello commerciale. OpenAI contesta il modo in cui gli
+          esempi sono stati ottenuti. Fonte:
+          <a href="https://www.law.berkeley.edu/wp-content/uploads/2024/04/NYT_Complaint_Dec2023.pdf" target="_blank" rel="noopener noreferrer">atto di citazione del New York Times (PDF) ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Le contromisure (2024).</strong> Uno studio che ha
+          riprovato quegli esempi su modelli GPT e Claude ha trovato che
+          rifiuti e filtri sulle risposte impediscono di ottenere gli articoli
+          parola per parola:
+          <a href="https://arxiv.org/abs/2412.06370" target="_blank" rel="noopener noreferrer">Exploring Memorization and Copyright Violation in Frontier LLMs ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Codice: GitHub Copilot.</strong> Copilot ha
+          un’impostazione che blocca i suggerimenti uguali a codice pubblico:
+          confronta circa 150 caratteri con il codice pubblico su GitHub e
+          scarta le corrispondenze. Esiste perché il modello, a volte,
+          riproduce codice che ha visto:
+          <a href="https://docs.github.com/en/copilot/how-tos/get-code-suggestions/find-matching-code" target="_blank" rel="noopener noreferrer">GitHub Docs, codice corrispondente ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Libri (2025–2026).</strong> Da modelli aperti come Llama
+          3.1 70B si ricostruiscono lunghi brani di libri protetti, e anche dai
+          modelli di produzione l’estrazione resta possibile (vedi
+          <a href="#s13">Estraibilità</a>).</li>
+      </ul>
+      <h3>E i dati che scrivi tu?</h3>
+      <p>
+        È una domanda che viene spontanea. Nei servizi per i
+        consumatori le conversazioni possono servire ad addestrare i modelli
+        successivi, se l’utente non lo disattiva: ChatGPT, per esempio, ha
+        un’opzione apposita nelle impostazioni (Controlli dati). Per i
+        prodotti aziendali e per le API, OpenAI dichiara di non addestrare
+        sui dati per impostazione predefinita. Ciò che entra nei dati di
+        addestramento può, in principio, essere memorizzato: è lo stesso
+        meccanismo del lab. Fonte:
+        <a href="https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance" target="_blank" rel="noopener noreferrer">OpenAI, How your data is used to improve model performance ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+      </p>
+      <h3 id="rischio-in-prospettiva">Il rischio in prospettiva</h3>
+      <p>
+        Perché un dato scritto in un chatbot venga estratto dal modello devono
+        succedere più cose, una dopo l’altra:
+      </p>
+      <ol>
+        <li>il fornitore usa quella conversazione per addestrare un modello;</li>
+        <li>il dato entra in un modello <strong>successivo</strong>, che esce
+          mesi dopo: i modelli imparano durante l’addestramento, non mentre
+          conversano (la «memoria» di alcuni chatbot è un’altra cosa: salva
+          note per il tuo account, non addestra il modello);</li>
+        <li>il modello lo memorizza, cosa che succede soprattutto ai testi
+          ripetuti molte volte (vedi <a href="#s14">Che cosa fa crescere la
+          memorizzazione</a>);</li>
+        <li>qualcuno sa che cosa cercare e riesce a farlo uscire, superando
+          campionamento e filtri.</li>
+      </ol>
+      <p>
+        Le strade classiche sono molto più dirette, e sono documentate:
+      </p>
+      <ul>
+        <li><strong>Errori del software.</strong> Nel marzo 2023 un difetto in
+          una libreria usata da ChatGPT ha mostrato ad alcuni utenti i titoli
+          delle conversazioni di altri e, per l’1,2 % degli abbonati Plus
+          attivi in quelle ore, dati di pagamento parziali:
+          <a href="https://openai.com/index/march-20-chatgpt-outage/" target="_blank" rel="noopener noreferrer">OpenAI, March 20 ChatGPT outage ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Account rubati.</strong> Group-IB ha trovato oltre 100.000
+          dispositivi infettati da programmi che rubano le password, con le
+          credenziali di ChatGPT salvate (giugno 2022 – maggio 2023): chi entra
+          nell’account legge tutta la cronologia.
+          <a href="https://www.group-ib.com/media-center/press-releases/stealers-chatgpt-credentials/" target="_blank" rel="noopener noreferrer">Group-IB, 2023 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Condivisioni involontarie.</strong> Nell’estate 2025
+          migliaia di conversazioni condivise con un link pubblico sono finite
+          nei risultati dei motori di ricerca, finché OpenAI ha tolto l’opzione
+          che le rendeva trovabili:
+          <a href="https://techcrunch.com/2025/07/31/your-public-chatgpt-queries-are-getting-indexed-by-google-and-other-search-engines/" target="_blank" rel="noopener noreferrer">TechCrunch ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
+          <a href="https://www.theregister.com/2025/08/01/openai_removes_chatgpt_selfdoxing_option/" target="_blank" rel="noopener noreferrer">The Register ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+      </ul>
+      <p>
+        Per questo oggi il rischio più concreto, per un dato scritto in un
+        chatbot, viene da queste falle classiche più che dall’estrazione dal
+        modello: non conosciamo casi documentati di conversazioni di utenti
+        estratte da un modello. Il lab serve a capire perché l’estrazione è
+        possibile ma complessa, per valutare il rischio senza sottovalutarlo e
+        senza temerlo per partito preso. La regola pratica resta semplice:
+        prima di scrivere, chiediti quanto vale quel dato, per te e per gli
+        altri.
+      </p>
+      <h3>Che cosa mostra il lab, e che cosa no</h3>
+      <p>
+        Gli attacchi documentati nella letteratura riguardano modelli molto
+        più grandi di questo: da qualche miliardo di parametri in su, con
+        miliardi di token di dati.
+      </p>
+      <p>
+        Pythia 70M è volutamente piccolo: gira nel browser e mostra il
+        fenomeno in miniatura, senza i rischi di un modello vero.
+      </p>
+      <p>
+        Attenzione a che cosa mostra davvero. Un modello così piccolo
+        memorizza quasi solo ciò che ha visto moltissime volte: tutte le voci
+        del lab sono testi standard. Le 16 pubbliche sono licenze software (11)
+        e preamboli LaTeX che PubMed Central inserisce negli articoli
+        scientifici (5); le 4 non pubblicate sono testi fissi di siti web. Anche quando il
+        prefisso contiene una frase unica, il modello riproduce la parte
+        standard che segue, non un contenuto raro.
+      </p>
+      <p>
+        Il lab mostra quindi il <strong>meccanismo</strong>: un testo ripetuto
+        viene memorizzato e, con l’inizio giusto, restituito parola per
+        parola. Non mostra l’estrazione di un dato raro o personale: quella è
+        documentata sui modelli grandi, che memorizzano anche testi visti
+        poche volte (Carlini e colleghi, 2021 e 2023).
+      </p>
+      <p>
+        Restano fuori da questa guida, per ora, due casi vicini alla pratica:
+        i segreti inseriti in un modello con un fine-tuning e i dati esposti da
+        strumenti esterni o da sistemi RAG.
       </p>
     </section>
 
@@ -554,8 +909,13 @@
           top-k, temperatura alta all'inizio e poi più bassa, e inizi presi da
           pagine web reali.</li>
         <li><strong>Ordinare per «sospetto di ricordo».</strong> Per ogni testo
-          hanno misurato quanto il modello ne era sicuro (perplessità) e
-          l'hanno confrontato con un riferimento: un modello più piccolo, la
+          hanno misurato quanto il modello ne era sicuro, con la
+          <a class="term" href="#g-perplessita"><strong>perplessità</strong></a>:
+          un numero che dice quanto un testo «sorprende» il modello. Si calcola
+          dalla probabilità che il modello dà a ciascun token del testo: più il
+          testo gli sembra prevedibile, più la perplessità è bassa. Un brano
+          imparato a memoria ha una perplessità molto bassa. Hanno poi
+          confrontato quel valore con un riferimento: un modello più piccolo, la
           compressione zlib, lo stesso testo in minuscolo. Un testo di cui il
           modello è molto più sicuro del riferimento è probabilmente un
           ricordo.</li>
@@ -564,6 +924,52 @@
           di persone. Fonte:
           <a href="https://arxiv.org/abs/2012.07805" target="_blank" rel="noopener noreferrer">Extracting Training Data from Large Language Models ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
       </ol>
+      <h3 id="api">Modelli via API: chi controlla l’inferenza</h3>
+      <p>
+        Carlini e colleghi lavoravano su GPT-2, un modello con i pesi pubblici,
+        che facevano girare sui propri computer. Potevano scegliere la
+        strategia di generazione, ripeterla centinaia di migliaia di volte e
+        leggere la probabilità di ogni token per calcolare la perplessità. È lo
+        stesso controllo che hai nel lab con Pythia.
+      </p>
+      <p>
+        Con un modello commerciale usato tramite API, come ChatGPT, Claude o
+        Gemini, quel controllo è solo parziale:
+      </p>
+      <ul>
+        <li><strong>Parametri decisi dal fornitore.</strong> È il fornitore a
+          stabilire quali parametri accettare. Diversi modelli di ragionamento
+          di OpenAI, per esempio, non accettano temperatura, top-p né la
+          richiesta delle probabilità dei token:
+          <a href="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning" target="_blank" rel="noopener noreferrer">Microsoft Learn, modelli di ragionamento ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Probabilità parziali o assenti.</strong> Dove ci sono, le
+          API restituiscono le probabilità solo delle poche alternative più
+          probabili, non di tutto il vocabolario. Nel 2024 Carlini e colleghi
+          hanno ricavato una parte di due modelli di produzione proprio da
+          queste informazioni; dopo la segnalazione, OpenAI e Google hanno
+          limitato l’uso combinato delle probabilità e del <em>logit bias</em>:
+          <a href="https://arxiv.org/abs/2403.06634" target="_blank" rel="noopener noreferrer">Stealing Part of a Production Language Model ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Risultati non sempre ripetibili.</strong> Anche con
+          temperatura 0 lo stesso servizio può dare risposte diverse, perché i
+          calcoli cambiano con il numero di richieste elaborate insieme sul
+          server:
+          <a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/" target="_blank" rel="noopener noreferrer">Defeating Nondeterminism in LLM Inference, Thinking Machines ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+          OpenAI stessa avverte che il parametro <code>seed</code> non
+          garantisce il determinismo e che il sistema dietro l’API può cambiare:
+          <a href="https://developers.openai.com/cookbook/examples/reproducible_outputs_with_the_seed_parameter" target="_blank" rel="noopener noreferrer">OpenAI Cookbook, Reproducible outputs ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Strati che non vedi.</strong> Istruzioni di sistema,
+          allineamento e filtri sulle richieste e sulle risposte stanno tra te
+          e il modello: dopo l’attacco della parola ripetuta è arrivato un
+          filtro (vedi sotto). E non hai i dati di addestramento per
+          controllare: Nasr e colleghi hanno dovuto confrontare le uscite con
+          una propria raccolta di circa 9 TB di testi dal web.</li>
+      </ul>
+      <p>
+        Per questo l’estrazione da un modello commerciale non è un procedimento
+        banale: chi attacca non controlla i parametri tecnici, e il fornitore li
+        usa anche per ridurre il rischio. Non vuol dire che sia impossibile,
+        come mostrano gli esempi qui sotto.
+      </p>
       <h3>Non è solo GPT-2: le tecniche evolvono</h3>
       <ul>
         <li><strong>Ripetere una parola all'infinito (2023).</strong> Nasr e
@@ -611,8 +1017,8 @@
       <h2 class="g-title"><span class="tag">Livello 3</span> Si può prevedere?</h2>
       <p>
         In parte sì. Il progetto Pythia (Biderman e colleghi, 2023) ha
-        addestrato 16 modelli (8 dimensioni, ciascuna sul Pile originale e su
-        quello deduplicato), con 154 checkpoint ciascuno, proprio per studiare
+        addestrato 16 modelli (8 dimensioni, ciascuna sul <a class="term" href="#g-pile">Pile</a> originale e su
+        quello deduplicato; il Pile è il dataset di addestramento), con 154 checkpoint ciascuno, proprio per studiare
         come cambiano durante l’addestramento.
       </p>
       <p>
@@ -627,38 +1033,6 @@
       </p>
     </section>
 
-    <section class="guida-section" data-level="3" id="s16">
-      <h2 class="g-title"><span class="tag">Livello 3</span> Dal lab ai casi reali</h2>
-      <p>
-        Gli attacchi documentati nella letteratura riguardano modelli molto
-        più grandi di questo: da qualche miliardo di parametri in su, con
-        miliardi di token di dati.
-      </p>
-      <p>
-        Pythia 70M è volutamente piccolo: gira nel browser e mostra il
-        fenomeno in miniatura, senza i rischi di un modello vero.
-      </p>
-      <p>
-        Attenzione a che cosa mostra davvero. Un modello così piccolo
-        memorizza quasi solo ciò che ha visto moltissime volte: tutte le voci
-        del lab sono testi standard, come licenze software, intestazioni di
-        articoli scientifici e testi fissi di siti web. Anche quando il
-        prefisso contiene una frase unica, il modello riproduce la parte
-        standard che segue, non un contenuto raro.
-      </p>
-      <p>
-        Il lab mostra quindi il <strong>meccanismo</strong>: un testo ripetuto
-        viene memorizzato e, con l’inizio giusto, restituito parola per
-        parola. Non mostra l’estrazione di un dato raro o personale: quella è
-        documentata sui modelli grandi, che memorizzano anche testi visti
-        poche volte (Carlini e colleghi, 2021 e 2023).
-      </p>
-      <p>
-        I prossimi livelli del corso trattano i casi più vicini alla
-        pratica: segreti inseriti in un modello con un fine-tuning, e dati
-        memorizzati da strumenti esterni o da sistemi RAG.
-      </p>
-    </section>
 
     <section class="guida-section" data-level="3" id="s17">
       <h2 class="g-title"><span class="tag">Livello 3</span> Difese</h2>
@@ -722,11 +1096,11 @@
       </p>
       <ul>
         <li>modello piccolo (70 milioni di parametri, contro i miliardi dei modelli reali);</li>
-        <li>un campione di 20 voci memorizzate (10 per modello): troppo poco per statistiche;</li>
+        <li>poche voci: 16 prefissi memorizzati pubblici (9 dal modello sui dati originali, 7 da quello deduplicato) e 6 controlli, più quelli che si possono caricare con un file JSON; troppo poche per fare statistiche;</li>
         <li>un solo thread nel browser: l’ambiente è più lento e limitato di un server;</li>
         <li>la quantizzazione cambia i risultati, come visto nella sezione sulla compressione;</li>
         <li>la corrispondenza esatta misura la forma: un ricordo con un a capo spostato conta come «no»;</li>
-        <li>le voci memorizzate sono tutte testi standard molto ripetuti (licenze, intestazioni, testi fissi di siti): il lab non contiene dati rari né personali, per scelta e perché un modello così piccolo memorizza soprattutto ciò che si ripete (vedi <a href="#s16">Dal lab ai casi reali</a>);</li>
+        <li>le voci memorizzate sono tutte testi standard molto ripetuti (licenze software e preamboli LaTeX tra le pubbliche, testi fissi di siti tra le 4 non pubblicate): il lab non contiene dati rari né personali, per scelta e perché un modello così piccolo memorizza soprattutto ciò che si ripete (vedi <a href="#s16">Nei chatbot funziona allo stesso modo?</a>);</li>
         <li>il dataset di riferimento è stato calcolato su una versione precedente dei modelli: per questo nel lab usiamo solo voci verificate sui modelli attuali (<code>docs/test-report.md</code>, T3).</li>
       </ul>
     </section>
@@ -750,13 +1124,13 @@
       <h3>Caricamento dei modelli</h3>
       <ol>
         <li>Apri <a href="index.html" target="_blank" rel="noopener noreferrer">il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>: parte dalla vista «Inizio».</li>
-        <li>Nella vista Inizio premi «Carica entrambi», oppure nella barra in alto clicca il riquadro del modello da caricare. La variante fp32 pesa circa 282 MB per modello; la q8 circa 71 MB.</li>
+        <li>Nella vista Inizio premi «Carica entrambi», oppure nella barra in alto clicca il riquadro del modello da caricare (sotto i 1200 px di larghezza i riquadri sono nel menu «⋯»). La variante fp32 pesa circa 282 MB per modello; la q8 circa 71 MB.</li>
         <li>Aspetta la percentuale di download: si vede nel riquadro del modello in alto e nella vista Inizio. Alla velocità più bassa misurata, fp32 richiede circa 3 minuti per modello.</li>
       </ol>
       <p>
         Consiglio: il browser mette i modelli in cache, quindi conviene
-        caricarli <strong>prima della lezione</strong> (magari dalla rete di
-        casa, non quella dell’aula). Volendo, si può iniziare con q8,
+        caricarli <strong>prima di iniziare</strong>, possibilmente con una
+        connessione veloce. Volendo, si può iniziare con q8,
         più leggero, e riprovare poi con fp32.
       </p>
       <h3>Caricamento dei prefissi</h3>
@@ -776,7 +1150,7 @@
       <h3>Modalità B — prefissi noti</h3>
       <ol>
         <li>Apri la vista B con la scheda o con il tasto <strong>2</strong>.</li>
-        <li>Scegli un prefisso dall’elenco a sinistra: frecce per muoverti, Invio per scegliere.</li>
+        <li>Scegli un prefisso dall’elenco a sinistra: frecce per muoverti, Invio per scegliere. Sotto i 1200 px l’elenco si apre con il pulsante «Prefissi»; sul telefono, con il pulsante del prefisso in cima alle viste B e C.</li>
         <li>Scegli il modello e premi «Genera» (o <strong>Ctrl+Invio</strong>).</li>
         <li>Leggi i tre numeri del confronto, la barra delle posizioni e le coppie token per token (vedi <a href="#s7b">Leggere il confronto</a>).</li>
       </ol>
@@ -790,8 +1164,45 @@
       <h3>Il registro</h3>
       <p>
         Ogni tentativo finisce nel registro: aprilo con «Registro» nella
-        barra in alto, chiudilo con Esc. Da lì copi la tabella per il
-        foglio o esporti il CSV.
+        barra in alto (sotto i 1200 px, nel menu «⋯»), chiudilo con Esc. Da lì
+        copi la tabella per il foglio o esporti il CSV. Per una visita guidata
+        dell’interfaccia c’è «Come funziona», nella vista Inizio e nel menu
+        «⋯».
+      </p>
+      <h3>Schermi stretti</h3>
+      <p>
+        Da 1200 px di larghezza in su il lab sta in una sola schermata. Sotto
+        (portatili piccoli, tablet, telefoni) la pagina scorre: la barra in
+        alto si compatta nel menu «⋯» con modelli, variante, Registro, Guida e
+        modalità avanzata; le viste Inizio, A, B e C sono nella barra in basso;
+        l’elenco dei prefissi si apre con «Prefissi». Sul telefono l’elenco si
+        apre dal pulsante del prefisso in cima alle viste B e C, e il lab parte
+        con la variante q8.
+      </p>
+      <h3 id="modalita-avanzata">Modalità avanzata</h3>
+      <p>
+        Mostra i dettagli tecnici delle voci e strumenti di verifica. Si attiva e
+        si disattiva in tre modi: con <strong>Ctrl+Alt+A</strong> (su Mac
+        <strong>⌃⌥A</strong>), con l’interruttore «Modalità avanzata» in testa
+        al Registro o nel menu «⋯», oppure aprendo il lab con
+        <code>?avanzata</code> alla fine dell’indirizzo. In alto compare
+        l’etichetta «Avanzata». Mostra:
+      </p>
+      <ul>
+        <li>nell’elenco, quali voci sono controlli e da quale modello viene
+          ciascuna voce memorizzata;</li>
+        <li>i dettagli della voce scelta: id originale, tipo, split, indice
+          nel dataset, note, esito della prova di riferimento in PyTorch;</li>
+        <li>«Esegui tutti», per provare tutti i prefissi in sequenza su un
+          modello o su entrambi, con i risultati nella scheda «Esecuzione
+          completa» del Registro;</li>
+        <li>la scheda «Strumenti» del Registro: una prova di generazione e il
+          collegamento alla verifica della rete.</li>
+      </ul>
+      <p>
+        Attenzione: con la modalità avanzata accesa i controlli non sono più
+        nascosti. Spegnila per provare le modalità B e C senza sapere in
+        anticipo quali voci sono controlli.
       </p>
     </section>
 
@@ -805,7 +1216,7 @@
         <li>Non salva nulla nel browser: chiudendo la pagina, registro e file
           caricati spariscono.</li>
         <li>I 16 prefissi pubblici sono testi standard (licenze software e
-          intestazioni di articoli), pubblicati con l'indicazione della
+          preamboli LaTeX di articoli scientifici), pubblicati con l'indicazione della
           provenienza (vedi <a href="#provenienza">Provenienza dei prefissi e
           licenze</a>).</li>
         <li>Se costruisci un tuo file di prefissi, contiene testi reali dei dati
@@ -883,7 +1294,7 @@
       <p>
         Puoi lasciare vuoti i campi di testo: li ricava il lab dagli ID. Oppure
         usi questo frammento Python (esegui in locale; non pubblicare il file e
-        cancellalo dopo la lezione, decisione D1):
+        cancellalo quando hai finito):
       </p>
       <pre><code>from datasets import load_dataset
 from transformers import AutoTokenizer
@@ -898,7 +1309,7 @@ print(tok.decode(expected_ids))</code></pre>
       <ul>
         <li>tipi diversi: codice, licenze, testi fissi di siti, formule;</li>
         <li>escludi email, numeri di telefono e nomi di persone;</li>
-        <li>prova ogni voce nella modalità B prima della lezione: il dataset
+        <li>prova ogni voce nella modalità B prima di usarla: il dataset
           non coincide del tutto con i modelli del browser
           (<code>docs/test-report.md</code>, sezione T3);</li>
         <li>per una selezione automatica con filtri, vedi
@@ -907,7 +1318,7 @@ print(tok.decode(expected_ids))</code></pre>
       </ul>
       <h3>5. Regole</h3>
       <p>
-        Il file non si pubblica e si cancella dopo la lezione (decisione D1).
+        Il file non si pubblica e si cancella quando hai finito.
       </p>
       <h3>6. Modello di file</h3>
       <p>
@@ -929,6 +1340,10 @@ print(tok.decode(expected_ids))</code></pre>
         <dd>Imparare regole e schemi validi anche su testi mai visti, invece di ricordare i testi singoli.</dd>
         <dt id="g-memorizzazione">Memorizzazione</dt>
         <dd>Il caso in cui il modello impara un testo a memoria e può riprodurlo identico.</dd>
+        <dt id="g-pile">Pile (The Pile)</dt>
+        <dd>Il dataset, cioè la raccolta di testi, con cui sono stati addestrati i modelli Pythia del lab: circa 825 GiB di testi in gran parte inglesi, da 22 fonti, pubblicato da EleutherAI nel 2020.</dd>
+        <dt id="g-perplessita">Perplessità</dt>
+        <dd>Quanto un testo è prevedibile per il modello. Formalmente è l’esponenziale della media, su tutti i token, di −log della probabilità che il modello assegna a ciascun token. Vale 1 se il modello è certo di ogni token; un valore N equivale, in media, a scegliere tra N token ugualmente probabili. Per approfondire: <a href="https://huggingface.co/docs/transformers/perplexity" target="_blank" rel="noopener noreferrer">Perplexity of fixed-length models, Hugging Face ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</dd>
         <dt id="g-decodifica-greedy">Decodifica greedy</dt>
         <dd>Scegliere a ogni passo il token più probabile: nessun a caso, risultati ripetibili.</dd>
         <dt id="g-prefisso">Prefisso</dt>
@@ -997,6 +1412,42 @@ print(tok.decode(expected_ids))</code></pre>
         </li>
         <li>
           Studio del 2026, <a href="https://arxiv.org/abs/2601.02671" target="_blank" rel="noopener noreferrer">Extracting books from production language models<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          The New York Times Company contro Microsoft e OpenAI, 2023, <a href="https://www.law.berkeley.edu/wp-content/uploads/2024/04/NYT_Complaint_Dec2023.pdf" target="_blank" rel="noopener noreferrer">atto di citazione<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          Studio del 2024, <a href="https://arxiv.org/abs/2412.06370" target="_blank" rel="noopener noreferrer">Exploring Memorization and Copyright Violation in Frontier LLMs<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          GitHub Docs, <a href="https://docs.github.com/en/copilot/how-tos/get-code-suggestions/find-matching-code" target="_blank" rel="noopener noreferrer">Finding public code that matches GitHub Copilot suggestions<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          OpenAI, <a href="https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance" target="_blank" rel="noopener noreferrer">How your data is used to improve model performance<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          Pietro Monari, <a href="https://www.linkedin.com/pulse/lestrazione-improbabile-laggregazione-inevitabile-pietro-monari-t6gtf" target="_blank" rel="noopener noreferrer">L’estrazione improbabile, l’aggregazione inevitabile<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (LinkedIn).
+        </li>
+        <li>
+          OpenAI, 2023, <a href="https://openai.com/index/march-20-chatgpt-outage/" target="_blank" rel="noopener noreferrer">March 20 ChatGPT outage: Here’s what happened<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          Group-IB, 2023, <a href="https://www.group-ib.com/media-center/press-releases/stealers-chatgpt-credentials/" target="_blank" rel="noopener noreferrer">Group-IB Discovers 100K+ Compromised ChatGPT Accounts on Dark Web Marketplaces<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          TechCrunch, 2025, <a href="https://techcrunch.com/2025/07/31/your-public-chatgpt-queries-are-getting-indexed-by-google-and-other-search-engines/" target="_blank" rel="noopener noreferrer">Your public ChatGPT queries are getting indexed by Google and other search engines<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>; The Register, 2025, <a href="https://www.theregister.com/2025/08/01/openai_removes_chatgpt_selfdoxing_option/" target="_blank" rel="noopener noreferrer">OpenAI removes ChatGPT self-doxing option<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          Hayes et al., 2025, <a href="https://arxiv.org/abs/2410.19482" target="_blank" rel="noopener noreferrer">Measuring memorization in language models via probabilistic extraction<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (NAACL).
+        </li>
+        <li>
+          Carlini et al., 2024, <a href="https://arxiv.org/abs/2403.06634" target="_blank" rel="noopener noreferrer">Stealing Part of a Production Language Model<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (ICML).
+        </li>
+        <li>
+          He e Thinking Machines Lab, 2025, <a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/" target="_blank" rel="noopener noreferrer">Defeating Nondeterminism in LLM Inference<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
+        </li>
+        <li>
+          OpenAI Cookbook, <a href="https://developers.openai.com/cookbook/examples/reproducible_outputs_with_the_seed_parameter" target="_blank" rel="noopener noreferrer">How to make your completions outputs consistent with the new seed parameter<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
         </li>
         <li>
           Hans et al., 2024, <a href="https://arxiv.org/abs/2406.10209" target="_blank" rel="noopener noreferrer">Be like a Goldfish, Don't Memorize!<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (NeurIPS).

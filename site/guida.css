@@ -224,6 +224,12 @@ code {
   font-size: 1rem;
 }
 
+.guida-section h4 {
+  margin: 1rem 0 .25rem;
+  font-size: .95rem;
+  color: var(--text-2);
+}
+
 .guida-section dl dt {
   font-weight: bold;
   margin-top: 0.75rem;
@@ -365,4 +371,31 @@ code {
 main,
 .guida-section {
   min-width: 0;
+}
+
+/* Riquadro «punto da ricordare» e tabelle della guida */
+.g-key {
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin: 12px 0 4px;
+}
+.g-key p { margin: 0; }
+.g-table { max-width: 100%; overflow-x: auto; margin: 8px 0 12px; }
+.g-table table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+.g-table th, .g-table td {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.g-table thead th, .g-table tbody th { background: var(--surface-2); }
+
+@media (max-width: 599px) {
+  .g-table thead { display: none; }
+  .g-table table, .g-table tbody, .g-table tr, .g-table th, .g-table td { display: block; width: auto; }
+  .g-table tr { border: 1px solid var(--border); border-radius: 6px; margin-bottom: 8px; }
+  .g-table th, .g-table td { border: 0; }
+  .g-table td::before { content: attr(data-label) ": "; font-weight: 600; color: var(--text-2); }
 }
