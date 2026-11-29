@@ -21,6 +21,7 @@ import {
 import { decodePerToken, visibleWhitespace, visibleTokenText } from './lib/tokens.js?v=dev';
 import { createProgressTracker, formatBytes } from './lib/progress.js?v=dev';
 import * as batch from './lib/batch.js?v=dev';
+import { TOUR_STEPS, hasNext, hasPrev } from './lib/tour.js?v=dev';
 import * as experimentLog from './lib/log.js?v=dev';
 
 const SHUFFLE_SEED = 20261128;
@@ -583,6 +584,101 @@ function trainerDetails(entry) {
     ui.el('div', {}, ui.el('dt', { text: 'Riproduzione PyTorch' }), ui.el('dd', { text: reproduced })),
     ui.el('div', {}, ui.el('dt', { text: 'Token coincidenti' }), ui.el('dd', { text: matching }))
   );
+}
+
+/* ---------- Tour guidato (docs/UX.md §15) ---------- */
+
+const tourBox = document.getElementById('tour-box');
+const tourScrim = document.getElementById('tour-scrim');
+let tourStep = 0;
+let tourReturnFocus = null;
+
+function placeTourBox(target) {
+  if (window.matchMedia('(max-width: 599px)').matches) {
+    tourBox.style.top = '';
+    tourBox.style.left = '';
+    return;
+  }
+  const rect = target.getBoundingClientRect();
+  const box = 8;
+  const margin = 12;
+  let top = rect.bottom + margin;
+  if (top + tourBox.offsetHeight + box > window.innerHeight) {
+    top = Math.max(box, rect.top - tourBox.offsetHeight - margin);
+  }
+  tourBox.style.top = `${Math.round(top)}px`;
+  const left = Math.min(
+    Math.max(box, rect.left),
+    window.innerWidth - tourBox.offsetWidth - box
+  );
+  tourBox.style.left = `${Math.round(left)}px`;
+}
+
+function showTourStep(index) {
+  const step = TOUR_STEPS[index];
+  tourStep = index;
+  if (step.view !== null && document.getElementById('app').dataset.view !== step.view) {
+    setView(step.view, false);
+  }
+  for (const previous of document.querySelectorAll('.tour-target')) {
+    previous.classList.remove('tour-target');
+  }
+  const target = document.getElementById(step.targetId);
+  target.classList.add('tour-target');
+  document.getElementById('tour-step-title').textContent = `${index + 1}. ${step.title}`;
+  document.getElementById('tour-step-text').textContent = step.text;
+  document.getElementById('tour-guide').href = step.guide;
+  document.getElementById('tour-prev').disabled = !hasPrev(index);
+  document.getElementById('tour-next').textContent = hasNext(index) ? 'Avanti' : 'Fine';
+  placeTourBox(target);
+  target.scrollIntoView({ block: 'center' });
+  placeTourBox(target);
+  tourBox.querySelector('#tour-next').focus();
+}
+
+function startTour(source) {
+  tourReturnFocus = source instanceof HTMLElement
+    ? source
+    : document.getElementById('start-tour');
+  tourScrim.hidden = false;
+  tourBox.hidden = false;
+  showTourStep(0);
+}
+
+function endTour() {
+  tourBox.hidden = true;
+  tourScrim.hidden = true;
+  for (const previous of document.querySelectorAll('.tour-target')) {
+    previous.classList.remove('tour-target');
+  }
+  if (tourReturnFocus) {
+    tourReturnFocus.focus();
+    tourReturnFocus = null;
+  }
+}
+
+function setupTour() {
+  document.getElementById('start-tour').addEventListener('click', (event) => startTour(event.currentTarget));
+  document.getElementById('start-tour-menu').addEventListener('click', (event) => startTour(event.currentTarget));
+  document.getElementById('tour-close').addEventListener('click', endTour);
+  document.getElementById('tour-scrim').addEventListener('click', endTour);
+  document.getElementById('tour-next').addEventListener('click', () => {
+    if (hasNext(tourStep)) {
+      showTourStep(tourStep + 1);
+    } else {
+      endTour();
+    }
+  });
+  document.getElementById('tour-prev').addEventListener('click', () => {
+    if (hasPrev(tourStep)) {
+      showTourStep(tourStep - 1);
+    }
+  });
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !tourBox.hidden) {
+      endTour();
+    }
+  });
 }
 
 /* ---------- Pannelli responsive (UX.md §14) ---------- */
@@ -1579,6 +1675,7 @@ function init() {
     }
   });
   setupLogDrawer();
+  setupTour();
   setTrainerToolsVisibility();
   renderPrefixFileStatus();
   document.getElementById('b-model').addEventListener('change', updateGenerateButton);
