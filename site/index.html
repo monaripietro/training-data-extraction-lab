@@ -16,9 +16,9 @@
       </div>
       <nav class="tabs" id="view-tabs" aria-label="Viste">
         <button type="button" class="view-tab" data-view="inizio">Inizio</button>
-        <button type="button" class="view-tab" data-view="a" title="Tasto 1">A · Alla cieca</button>
-        <button type="button" class="view-tab" data-view="b" title="Tasto 2">B · Prefissi noti</button>
-        <button type="button" class="view-tab" data-view="c" title="Tasto 3">C · Confronto</button>
+        <button type="button" class="view-tab" data-view="a" title="Tasto 1" aria-label="A · Alla cieca">A<span class="tab-name"> · Alla cieca</span></button>
+        <button type="button" class="view-tab" data-view="b" title="Tasto 2" aria-label="B · Prefissi noti">B<span class="tab-name"> · Prefissi noti</span></button>
+        <button type="button" class="view-tab" data-view="c" title="Tasto 3" aria-label="C · Confronto">C<span class="tab-name"> · Confronto</span></button>
       </nav>
       <span class="spacer"></span>
       <span class="adv-flag" id="adv-flag" hidden>Avanzata</span>
@@ -35,8 +35,21 @@
         <button type="button" data-variant="q8" aria-pressed="false" title="q8 · 71 MB">q8 <small>71 MB</small></button>
       </div>
       <button type="button" class="btn" id="open-log">Registro <span class="badge num" id="log-badge">0</span></button>
-      <a class="btn ghost" href="guida.html" target="_blank" rel="noopener noreferrer">Guida ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+      <a class="btn ghost" id="open-guide" href="guida.html" target="_blank" rel="noopener noreferrer">Guida ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+      <button type="button" class="btn" id="open-prefixes">Prefissi</button>
+      <button type="button" class="btn" id="more-toggle" aria-expanded="false" aria-controls="more-panel" aria-label="Altre azioni">⋯</button>
     </header>
+
+    <div class="side-scrim" id="side-scrim" hidden></div>
+
+    <div class="more-panel" id="more-panel" aria-label="Altre azioni" hidden>
+      <h2>Menu</h2>
+      <div class="more-controls" id="more-controls"></div>
+      <button type="button" class="btn" id="start-tour-menu">Come funziona</button>
+      <button type="button" class="adv-switch" id="adv-switch-menu" role="switch" aria-checked="false" title="Ctrl+Alt+A (Mac: ⌃⌥A)">
+        <span class="knob" aria-hidden="true"></span>Modalità avanzata
+      </button>
+    </div>
 
     <aside class="sidebar" aria-labelledby="prefixes-title">
       <div class="side-head">
@@ -102,6 +115,9 @@
               Il primo caricamento scarica i file da Hugging Face; poi restano
               nella cache del browser. In aula conviene caricarli prima
               dell'inizio, o partire con q8.
+            </p>
+            <p class="hint phone-note" id="variant-phone-note" hidden>
+              Sul telefono si parte con q8 (71 MB); fp32 pesa 282 MB.
             </p>
             <div id="model-cards"></div>
             <button id="load-both" type="button" class="btn">Carica entrambi</button>
@@ -196,7 +212,7 @@
           <div>
             <h1 id="h-b">Modalità B · prefissi noti</h1>
             <p>
-              Scegli un prefisso a sinistra e genera 32 token: il modello
+              Scegli un prefisso e genera 32 token: il modello
               riceve gli ID, non il testo. La continuazione attesa resta
               nascosta finché non generi.
             </p>
@@ -206,10 +222,11 @@
         <div class="card prefix-box">
           <span class="pid" id="b-pid">—</span>
           <span class="lbl">Prefisso · 32 token</span>
-          <span class="txt" id="b-prefix-text">Scegli un prefisso a sinistra.</span>
+          <span class="txt" id="b-prefix-text">Scegli un prefisso.</span>
           <span class="prefix-details" id="b-prefix-details"></span>
         </div>
         <div class="actions">
+          <button type="button" class="btn pick-prefix" id="b-pick-prefix">Prefisso: — ▾</button>
           <span class="lbl" id="b-model-label">Modello</span>
           <label class="visually-hidden" for="b-model">Modello</label>
           <select id="b-model" aria-labelledby="b-model-label">
@@ -219,7 +236,7 @@
         </div>
         <p id="b-status" class="visually-hidden"></p>
         <div id="b-empty" class="empty">
-          Scegli un prefisso a sinistra e premi «Genera».
+          Scegli un prefisso e premi «Genera».
         </div>
         <div id="b-result" class="card result" hidden>
           <div class="metrics" id="b-metrics"></div>
@@ -257,10 +274,11 @@
         <div class="card prefix-box">
           <span class="pid" id="c-pid">—</span>
           <span class="lbl">Prefisso · 32 token</span>
-          <span class="txt" id="c-prefix-text">Scegli un prefisso a sinistra.</span>
+          <span class="txt" id="c-prefix-text">Scegli un prefisso.</span>
           <span class="prefix-details" id="c-prefix-details"></span>
         </div>
         <div class="actions">
+          <button type="button" class="btn pick-prefix" id="c-pick-prefix">Prefisso: — ▾</button>
           <button id="c-compare" type="button" class="btn primary" disabled title="Ctrl+Invio">Confronta</button>
           <span class="lbl">
             I modelli necessari vengono caricati e liberati in sequenza,
@@ -269,7 +287,7 @@
         </div>
         <p id="c-status" class="visually-hidden"></p>
         <div id="c-empty" class="empty">
-          Scegli un prefisso a sinistra e premi «Confronta».
+          Scegli un prefisso e premi «Confronta».
         </div>
         <div id="c-result" hidden>
           <p class="legend">

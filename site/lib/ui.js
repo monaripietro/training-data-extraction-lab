@@ -77,6 +77,10 @@ export function trainerToolsHidden(trainerViewActive) {
 }
 
 
+export function defaultVariant(isPhone) {
+  return isPhone ? 'q8' : 'fp32';
+}
+
 export function advancedModeEnabled(search) {
   const params = new URLSearchParams(search);
   return params.has('avanzata') || params.has('formatore');
