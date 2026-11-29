@@ -677,6 +677,9 @@ function setupTour() {
   window.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !tourBox.hidden) {
       endTour();
+    }
+  });
+}
 
 /* ---------- Pannelli responsive (UX.md §14) ---------- */
 
