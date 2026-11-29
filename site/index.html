@@ -134,19 +134,21 @@
           </div>
           <div class="card step">
             <span class="k">Passo 3</span>
-            <h2>Facoltativo: aggiungi il tuo file</h2>
+            <h2>Facoltativo: aggiungi i tuoi prefissi</h2>
             <div class="drop-zone">
-              <span class="dz-label">Trascina qui <code>prefixes.json</code></span>
+              <span class="dz-label">Trascina qui un file JSON</span>
               <button type="button" class="btn" id="pick-prefix-file">Scegli il file</button>
             </div>
             <p class="file-status" id="file-status" data-state="empty"></p>
             <p class="hint">
-              Il file lo ricevi dal formatore e resta nel browser: non viene
-              inviato da nessuna parte. Senza file hai solo i prefissi di
-              controllo.
+              Il lab ha già 16 prefissi pronti. Per fare prove con altri testi
+              puoi caricare i tuoi, in un file JSON.
+              <strong>Che cos'è un prefisso?</strong> L'inizio di un testo
+              (32 token) insieme al seguito che il modello dovrebbe ricordare.
             </p>
             <p>
-              <a href="guida.html#crea-prefissi" target="_blank" rel="noopener noreferrer">Come costruirlo ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+              <a href="guida.html#crea-prefissi" target="_blank" rel="noopener noreferrer">Come costruire il file ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
+              <a href="prefixes-template.json" download>Scarica il modello di file<span class="visually-hidden"> (download)</span></a>
             </p>
             <div class="modes">
               <button type="button" class="btn" data-view="b">B · Prefissi noti</button>
@@ -395,7 +397,7 @@
   </div>
 
   <div class="drop-overlay" id="drop-overlay" hidden>
-    Trascina qui <code>prefixes.json</code> per caricarlo
+    Trascina qui un file JSON per caricarlo
   </div>
   <div class="toast" id="toast"></div>
   <p id="announcer" class="visually-hidden" role="status" aria-live="polite"></p>

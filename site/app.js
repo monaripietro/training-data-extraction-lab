@@ -808,8 +808,7 @@ function renderPrefixList() {
   const list = document.getElementById('prefix-list');
   list.textContent = '';
   document.getElementById('prefix-count').textContent = String(mergedPrefixes.length);
-  const statusText = prefixFileStatusText()
-    + (prefixFile.state === 'empty' ? ' · carica prefixes.json' : '');
+  const statusText = prefixFileStatusText();
   list.append(ui.el('li', { class: 'info-row', text: statusText }));
   if (memorizedEntries.length === 0) {
     list.append(ui.el('li', {
@@ -1034,8 +1033,8 @@ async function loadControls() {
     });
   } catch (error) {
     announce(
-      'Controlli non disponibili: manca controls.json. Senza il file, ' +
-        'carica prefixes.json per usare la lista dei prefissi.'
+      'Controlli non disponibili: manca controls.json. Puoi comunque usare i '
+        + 'prefissi pubblici o caricare un tuo file JSON.'
     );
   }
 }
