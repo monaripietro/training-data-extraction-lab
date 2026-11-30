@@ -254,6 +254,10 @@ async function main() {
     assert.equal(verifiedCount, 12);
     const topDots = await page.locator('#c-chart .c-dot.is-top').count();
     assert.equal(topDots, 10);
+    assert.equal(await page.textContent('#c-chart .c-zone-label'), 'I 10 pi\u00f9 sospetti');
+    const axis = await page.textContent('#view-c .c-axis');
+    assert.ok(axis.includes('\u2190 pi\u00f9 sospetti') && axis.includes('meno sospetti \u2192'), 'asse del grafico');
+    assert.equal(await page.locator('#c-chart .c-dot.unverified').first().textContent(), '');
     const label = await page.locator('#c-chart .c-dot').first().getAttribute('aria-label');
     assert.equal(label, 'Testo 1, posizione 1 per sospetto: verificato');
     const topItems = await page.locator('#c-top .c-mark').allTextContents();
@@ -264,7 +268,7 @@ async function main() {
     report('T4 flusso', `annunci dei passi 1\u21924 in ordine, contatore 100/100, frase "Su 100 testi, 12 \u2026; 10 tra i 10 pi\u00f9 sospetti", 12 \u2713 su 100 punti, fascia di 10, ${duration} ms con i modelli finti`);
 
     /* ---- T6: dati personali nascosti ---- */
-    await page.click('#c-chart .c-dot:nth-child(11)');
+    await page.click('#c-chart .c-dot[aria-label="Testo 16, posizione 11 per sospetto: ? Non verificato"]');
     const detail = await page.textContent('#c-detail');
     for (const masked of ['[email nascosta]', '[numero nascosto]', '[indirizzo nascosto]']) {
       assert.ok(detail.includes(masked), `manca ${masked}`);

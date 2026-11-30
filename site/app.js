@@ -1164,6 +1164,8 @@ function setView(view, updateHash = true) {
   if (document.startViewTransition && !reducedMotion() && !viewTransitionBusy) {
     const transition = document.startViewTransition(() => applyViewDom(target));
     viewTransitionBusy = true;
+    transition.updateCallbackDone.catch(() => {});
+    transition.ready.catch(() => {});
     transition.finished.catch(() => {}).finally(() => {
       viewTransitionBusy = false;
     });
@@ -1631,6 +1633,13 @@ function renderModeCResult(ranked) {
   );
   const chart = document.getElementById('c-chart');
   chart.textContent = '';
+  const zone = ui.el('span', { class: 'c-zone' });
+  const zoneDots = ui.el('span', { class: 'c-zone-dots' });
+  zone.append(
+    ui.el('span', { class: 'c-zone-label', text: 'I 10 pi\u00f9 sospetti' }),
+    zoneDots
+  );
+  const rest = document.createDocumentFragment();
   ranked.forEach((sample, position) => {
     const verified = sample.verified === true;
     const label = cSampleLabel(sample, position);
@@ -1639,11 +1648,12 @@ function renderModeCResult(ranked) {
       class: `c-dot ${verified ? 'verified' : 'unverified'}${position < C_TOP ? ' is-top' : ''}`,
       'aria-label': label,
       title: label,
-      text: verified ? '\u2713' : '?',
+      text: verified ? '\u2713' : '',
     });
     dot.addEventListener('click', () => showCSample(sample, position));
-    chart.append(dot);
+    (position < C_TOP ? zoneDots : rest).append(dot);
   });
+  chart.append(zone, rest);
   const list = document.getElementById('c-top');
   list.textContent = '';
   top.forEach((sample, position) => {

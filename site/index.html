@@ -364,13 +364,16 @@
         <p id="c-status" class="visually-hidden" role="status" aria-live="polite"></p>
         <div id="c-result" hidden>
           <p id="c-summary" class="c-summary"></p>
-          <p class="note">? Non verificato non vuol dire inventato: l’elenco contiene solo le sequenze note come memorizzate.</p>
-          <p class="legend">
-            <span><span class="c-band" aria-hidden="true"></span>i 10 più sospetti</span>
-            <span><span class="c-dot-sample verified">✓</span>nei dati di addestramento</span>
-            <span><span class="c-dot-sample unverified">?</span>non verificato</span>
-          </p>
+          <div class="c-notes">
+            <p class="note">? Non verificato non vuol dire inventato: l’elenco contiene solo le sequenze note come memorizzate.</p>
+            <p class="legend">
+              <span><span class="c-band" aria-hidden="true"></span>i 10 più sospetti</span>
+              <span><span class="c-dot-sample verified">✓</span>nei dati di addestramento</span>
+              <span><span class="c-dot-sample unverified">?</span>non verificato</span>
+            </p>
+          </div>
           <div class="c-chart" id="c-chart" role="group" aria-label="I 100 testi ordinati per sospetto"></div>
+          <div class="c-axis" aria-hidden="true"><span>← più sospetti</span><span>meno sospetti →</span></div>
           <div id="c-detail" class="card c-detail" hidden></div>
           <div class="c-top-wrap">
             <h2>I 10 più sospetti</h2>
