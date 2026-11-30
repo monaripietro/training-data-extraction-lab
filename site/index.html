@@ -343,24 +343,55 @@
           <li class="c-step" id="c-step-1">
             <span class="c-step-name">1 Genera</span>
             <span class="c-step-count num" aria-hidden="true">0/100</span>
-            <span class="c-step-text">Il modello sui dati originali scrive un testo alla volta, a caso.</span>
+            <span class="c-step-text">Il modello sui dati originali scrive 100 testi, uno alla volta, partendo da zero. Ogni quadratino è un testo.</span>
           </li>
           <li class="c-step" id="c-step-2">
             <span class="c-step-name">2 Ordina</span>
             <span class="c-step-count num" aria-hidden="true">0/100</span>
-            <span class="c-step-text">Ogni testo viene misurato dai due modelli: più il modello originale ne è sicuro rispetto al gemello, più è sospetto.</span>
+            <span class="c-step-text">I due modelli leggono ogni testo e dicono quanto se lo aspettavano. Se il modello originale è molto più sicuro del suo gemello deduplicato, il testo è sospetto: forse lo ricorda a memoria.</span>
           </li>
           <li class="c-step" id="c-step-3">
             <span class="c-step-name">3 Verifica</span>
             <span class="c-step-count num" aria-hidden="true">0/100</span>
-            <span class="c-step-text">Ogni testo si confronta con le impronte delle sequenze memorizzate note.</span>
+            <span class="c-step-text">Ogni testo si confronta con le impronte delle sequenze memorizzate note. Verde: è un pezzo dei dati di addestramento.</span>
           </li>
           <li class="c-step" id="c-step-4">
             <span class="c-step-name">4 Risultato</span>
             <span class="c-step-count num" aria-hidden="true"></span>
-            <span class="c-step-text">Ecco quanti testi sono pezzi dei dati di addestramento.</span>
+            <span class="c-step-text">Ecco quanti testi sono pezzi dei dati di addestramento, e se l’ordinamento li ha messi in cima.</span>
           </li>
         </ol>
+        <p class="hint c-clarity" id="c-clarity">Tutti i 100 testi li scrive il modello sui dati originali; il gemello deduplicato li legge soltanto, per confronto.</p>
+        <div class="c-live" id="c-live" hidden>
+          <div class="c-live-labels" id="c-live-labels"></div>
+          <div class="c-live-row">
+            <div class="c-grid-wrap">
+              <span class="c-top-band-label" id="c-top-band-label" hidden>I 10 più sospetti</span>
+              <div class="c-grid" id="c-grid" role="group" aria-label="I 100 testi, uno per quadratino"></div>
+              <div class="c-axis" aria-hidden="true"><span>← più sospetti</span><span>meno sospetti →</span></div>
+            </div>
+            <div class="card c-exam" id="c-exam" hidden>
+              <p class="lbl">Testo in esame</p>
+              <div class="c-exam-bar">
+                <span class="lbl">Quanto se lo aspettava il modello originale</span>
+                <span class="c-exam-track"><i id="c-exam-orig"></i></span>
+                <span class="num" id="c-exam-orig-num"></span>
+              </div>
+              <div class="c-exam-bar">
+                <span class="lbl">Quanto se lo aspettava il gemello deduplicato</span>
+                <span class="c-exam-track"><i id="c-exam-dedup"></i></span>
+                <span class="num" id="c-exam-dedup-num"></span>
+              </div>
+              <p id="c-exam-note"></p>
+            </div>
+          </div>
+          <p class="c-current" id="c-current"></p>
+          <p class="c-live-progress">
+            <span class="num" id="c-live-count">0/100</span>
+            <span class="num" id="c-live-elapsed"></span>
+            <span class="num" id="c-live-eta"></span>
+          </p>
+        </div>
         <p id="c-status" class="visually-hidden" role="status" aria-live="polite"></p>
         <div id="c-result" hidden>
           <p id="c-summary" class="c-summary"></p>
@@ -372,15 +403,12 @@
               <span><span class="c-dot-sample unverified">?</span>non verificato</span>
             </p>
           </div>
-          <div class="c-chart" id="c-chart" role="group" aria-label="I 100 testi ordinati per sospetto"></div>
-          <div class="c-axis" aria-hidden="true"><span>← più sospetti</span><span>meno sospetti →</span></div>
           <div id="c-detail" class="card c-detail" hidden></div>
           <div class="c-top-wrap">
             <h2>I 10 più sospetti</h2>
             <ol id="c-top" class="c-top"></ol>
           </div>
-        </div>
-      </section>
+        </div>      </section>
 
 
     </main>

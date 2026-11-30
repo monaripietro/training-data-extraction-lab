@@ -66,18 +66,45 @@ function makeModel(kind) {
     }
     return { logits: { data, dims: [1, rows, vocab] } };
   };
-  callable.generate = async () => {
+  callable.generate = async (args) => {
     await delay(config.genDelayMs ?? 0);
     const index = state.generated;
     state.generated += 1;
-    const sample = config.samples?.[index] ?? null;
-    const ids = sample ? sample.ids : fallbackIds(index);
-    if (config.blockAt === index && globalThis.__cBlockRelease) {
-      await globalThis.__cBlockRelease;
+    const input = Array.from(args.inputs.data, Number);
+    if (input.length === 1) {
+      const sample = config.samples?.[index] ?? null;
+      const ids = sample ? sample.ids : fallbackIds(index);
+      if (args.streamer) {
+        await args.streamer.put(ids);
+      }
+      if (config.blockAt === index && globalThis.__cBlockRelease) {
+        await globalThis.__cBlockRelease;
+      }
+      return { tolist: () => [[0, ...ids]] };
     }
-    return { tolist: () => [[0, ...ids]] };
+    const generated = Array.from(
+      { length: 32 },
+      (_, position) => (index * 17 + position * 3) % 65536
+    );
+    return { tolist: () => [[...input, ...generated]] };
   };
   return callable;
+}
+
+export class TextStreamer {
+  constructor(tokenizer, options = {}) {
+    this.tokenizer = tokenizer;
+    this.options = options;
+  }
+
+  async put(ids) {
+    const text = this.tokenizer.decode(Array.from(ids, Number));
+    const pieces = text.length > 0 ? text.match(/[\s\S]{1,8}/g) ?? [] : [];
+    for (const piece of pieces) {
+      this.options.callback_function?.(piece);
+      await delay(globalThis.__fakeConfig?.streamDelayMs ?? 0);
+    }
+  }
 }
 
 export const AutoTokenizer = {

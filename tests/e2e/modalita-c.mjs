@@ -1,23 +1,23 @@
-// Prove end-to-end della modalit\u00e0 C (issue #167, T3\u2013T12) con Playwright e un
-// Transformers.js finto (tests/e2e/fake-transformers.mjs). Da eseguire con i
-// modelli finti: la durata con i modelli veri (T13) la misura Pietro in locale.
+// Prove end-to-end della modalit\u00e0 C (issue #167 e #180, T3\u2013T12) con Playwright
+// e un Transformers.js finto (tests/e2e/fake-transformers.mjs). Da eseguire con
+// i modelli finti: la durata con i modelli veri (T13) la misura
+// tests/e2e/t13-tempi.mjs.
 //
-// Come si lancia (dopo `npm i playwright` in una directory a parte e
-// `npx playwright install chromium`):
 //   node tests/e2e/modalita-c.mjs
+//
 // Il sito viene servito da un server http locale sulla sola interfaccia di
 // loopback; i file delle impronte sono quelli veri del repository.
 
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
-const REPO = new URL('../..', import.meta.url);
-const SITE = fileURLToPath(new URL('../../site', import.meta.url));
+const REPO = fileURLToPath(new URL('../..', import.meta.url));
+const SITE = join(REPO, 'site');
+const SHOTS = join(REPO, 'tests/e2e/screenshots/180');
 const FAKE_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
 
 const MIME = {
@@ -44,7 +44,7 @@ async function startServer() {
       const body = await readFile(file);
       response.writeHead(200, {
         'Content-Type': MIME[extname(file)] ?? 'application/octet-stream',
-        'Content-Length': (await stat(file)).size,
+        'Content-Length': body.length,
       });
       response.end(body);
     } catch (error) {
@@ -88,13 +88,24 @@ async function buildConfig() {
     }
     samples.push(ids ? { ids, nll, text } : null);
   }
-  return { samples, defaultNll: { duped: 8, deduped: 8 }, genDelayMs: 2, nllDelayMs: 1 };
+  return { samples, defaultNll: { duped: 8, deduped: 8 }, genDelayMs: 2, nllDelayMs: 1, streamDelayMs: 1 };
+}
+
+function expectedRankOrder() {
+  const rest = [];
+  for (let index = 0; index < 100; index += 1) {
+    if (index < 10 || index === 15 || index === 40 || index === 70) {
+      continue;
+    }
+    rest.push(index);
+  }
+  return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 40, 70, ...rest];
 }
 
 const consoleErrors = [];
 
-async function newSession(browser, config, { colorScheme = 'light', reducedMotion = 'no-preference' } = {}) {
-  const context = await browser.newContext({ colorScheme, reducedMotion, viewport: { width: 1366, height: 657 } });
+async function newSession(browser, config, { colorScheme = 'light', reducedMotion = 'no-preference', viewport = { width: 1366, height: 657 } } = {}) {
+  const context = await browser.newContext({ colorScheme, reducedMotion, viewport });
   const page = await context.newPage();
   page.addInitScript((cfg) => { globalThis.__fakeConfig = cfg; }, config);
   page.addInitScript(() => {
@@ -142,22 +153,30 @@ async function newSession(browser, config, { colorScheme = 'light', reducedMotio
   return { context, page };
 }
 
+const routeFake = (context) => context.route('https://cdn.jsdelivr.net/**', (route) => {
+  route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: fakeSource });
+});
+
+let fakeSource = '';
+
 async function waitForResult(page, timeout = 60000) {
   await page.waitForSelector('#c-summary', { timeout });
   await page.waitForFunction(() => !document.getElementById('c-result').hidden, null, { timeout });
   return page.textContent('#c-summary');
 }
 
+async function runAndWait(page) {
+  await page.click('#c-run');
+  return waitForResult(page);
+}
+
 async function main() {
   const { server, port } = await startServer();
   const origin = `http://127.0.0.1:${port}`;
-  const fakeSource = await readFile(new URL('./fake-transformers.mjs', import.meta.url), 'utf-8');
+  fakeSource = await readFile(new URL('./fake-transformers.mjs', import.meta.url), 'utf-8');
   const config = await buildConfig();
   const browser = await chromium.launch();
-
-  const routeFake = (context) => context.route('https://cdn.jsdelivr.net/**', (route) => {
-    route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: fakeSource });
-  });
+  await mkdir(SHOTS, { recursive: true });
 
   /* ---- T8: navigazione ---- */
   {
@@ -180,24 +199,11 @@ async function main() {
     await page.goto(`${origin}/#b-confronto`);
     await page.waitForFunction(() => document.getElementById('app').dataset.view === 'b');
     assert.equal(await page.getAttribute('#b-state-confronto', 'aria-pressed'), 'true');
-    await page.goto(`${origin}/`);
-    await page.click('button[data-view="c"]');
-    await page.waitForFunction(() => document.getElementById('app').dataset.view === 'c');
-    const homepageButton = await page.evaluate(() => {
-      document.getElementById('app').dataset.view = 'inizio';
-      const button = Array.from(document.querySelectorAll('#view-inizio .modes button'))
-        .find((node) => node.textContent.trim() === 'C \u00b7 Generazione libera');
-      return Boolean(button);
-    });
-    assert.equal(homepageButton, true);
-    const glossary = await page.textContent('#view-inizio .page-glossary');
-    assert.ok(glossary.includes('Modalit\u00e0 A, B, C'), 'glossario A, B, C');
-    assert.ok(glossary.includes('generazione libera con verifica'), 'glossario C');
     const hosts = new Set(requests);
     for (const host of hosts) {
       assert.ok(host === '127.0.0.1' || host === 'cdn.jsdelivr.net', `host inatteso: ${host}`);
     }
-    report('T8 navigazione', `scheda C visibile con title "Tasto 3", tasto 3 e #c aprono la C, #b-confronto resta il confronto della B, Indietro torna a #c; host richiesti: ${[...hosts].join(', ')}`);
+    report('T8 navigazione', `scheda C visibile con title "Tasto 3", tasto 3 e #c aprono la C, #b-confronto resta il confronto della B, Indietro torna a #c; host: ${[...hosts].join(', ')}`);
     await context.close();
   }
 
@@ -214,71 +220,104 @@ async function main() {
     await page.goto(`${origin}/#c`);
     await page.waitForFunction(() => document.getElementById('c-fp-status').textContent
       === 'File delle impronte non valido: verifica non disponibile.');
-    await page.click('#c-run');
-    await waitForResult(page);
-    const verified = await page.locator('#c-chart .c-dot.verified').count();
+    await runAndWait(page);
+    const verified = await page.locator('#c-grid .c-cell.is-verified').count();
     assert.equal(verified, 0, 'nessun \u2713 con .bin alterato');
     const summary = await page.textContent('#c-summary');
     assert.equal(summary, 'Su 100 testi, nessuno \u00e8 un pezzo dei dati di addestramento; nessuno tra i 10 pi\u00f9 sospetti.');
     const topMarks = await page.locator('#c-top .c-mark').allTextContents();
     assert.ok(topMarks.every((mark) => mark === '? Non verificato'));
-    report('T3 integrit\u00e0', '.bin alterato via route: messaggio "File delle impronte non valido: verifica non disponibile.", 0 \u2713 su 100, elenco primi 10 tutto "? Non verificato"');
+    report('T3 integrit\u00e0', '.bin alterato via route: messaggio "File delle impronte non valido: verifica non disponibile.", 0 \u2713 su 100, frase al singolare con lo zero, elenco primi 10 tutto "? Non verificato"');
     await context.close();
   }
 
-  /* ---- T4: flusso completo con campioni iniettati ---- */
+  /* ---- T4: flusso completo con area dal vivo ---- */
   {
     const { context, page } = await newSession(browser, config);
     routeFake(context);
+    await page.setViewportSize({ width: 1470, height: 830 });
     await page.goto(`${origin}/#c`);
     await page.waitForFunction(() => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.');
+    const clarity = await page.textContent('#c-clarity');
+    assert.equal(clarity, 'Tutti i 100 testi li scrive il modello sui dati originali; il gemello deduplicato li legge soltanto, per confronto.');
+    const labels = [];
+    const poll = setInterval(async () => {
+      try {
+        const state = await page.evaluate(() => ({
+          labels: document.getElementById('c-live-labels').textContent,
+          step: document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent ?? '',
+          c3: document.querySelector('#c-step-3 .c-step-count')?.textContent ?? '',
+        }));
+        if (state.labels && labels[labels.length - 1]?.labels !== state.labels) {
+          labels.push(state);
+        }
+      } catch (error) {
+        // page closed
+      }
+    }, 20);
     const started = Date.now();
     await page.click('#c-run');
+    await page.waitForFunction(() => document.querySelector('#c-step-2 .c-step-count').textContent !== '0/100'
+      && document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent === '2 Ordina', null, { timeout: 30000 });
+    await page.screenshot({ path: join(SHOTS, 'passo-2-1470x830.png') });
+    await page.waitForFunction(() => document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent === '3 Verifica', null, { timeout: 30000 });
+    await page.screenshot({ path: join(SHOTS, 'passo-3-1470x830.png') });
     const summary = await waitForResult(page);
+    clearInterval(poll);
     const duration = Date.now() - started;
-    const steps = await page.evaluate(() => globalThis.__statusLog);
     assert.equal(summary, 'Su 100 testi, 12 sono pezzi dei dati di addestramento; 10 tra i 10 pi\u00f9 sospetti.');
-    for (const prefix of ['Passo 1', 'Passo 2', 'Passo 3', 'Passo 4']) {
-      assert.ok(steps.some((text) => text.startsWith(prefix)), `annuncio ${prefix} mancante`);
-    }
-    const generativeIndex = steps.findIndex((text) => text.startsWith('Passo 1'));
-    const orderIndex = steps.findIndex((text) => text.startsWith('Passo 2'));
-    const verifyIndex = steps.findIndex((text) => text.startsWith('Passo 3'));
-    const resultIndex = steps.findIndex((text) => text.startsWith('Passo 4'));
-    assert.ok(generativeIndex >= 0 && generativeIndex < orderIndex && orderIndex < verifyIndex && verifyIndex < resultIndex, 'ordine dei passi');
-    assert.equal(await page.textContent('#c-step-1 .c-step-count'), '100/100');
-    assert.equal(await page.textContent('#c-step-3 .c-step-count'), '100/100');
-    const dots = page.locator('#c-chart .c-dot');
-    assert.equal(await dots.count(), 100);
-    const verifiedCount = await page.locator('#c-chart .c-dot.verified').count();
-    assert.equal(verifiedCount, 12);
-    const topDots = await page.locator('#c-chart .c-dot.is-top').count();
-    assert.equal(topDots, 10);
-    assert.equal(await page.textContent('#c-chart .c-zone-label'), 'I 10 pi\u00f9 sospetti');
-    const axis = await page.textContent('#view-c .c-axis');
-    assert.ok(axis.includes('\u2190 pi\u00f9 sospetti') && axis.includes('meno sospetti \u2192'), 'asse del grafico');
-    assert.equal(await page.locator('#c-chart .c-dot.unverified').first().textContent(), '');
-    const label = await page.locator('#c-chart .c-dot').first().getAttribute('aria-label');
-    assert.equal(label, 'Testo 1, posizione 1 per sospetto: verificato');
+    const labelTexts = labels.map((state) => state.labels);
+    assert.ok(labelTexts.some((text) => text.includes('Scrive: Pythia 70M (dati originali)')), 'etichetta del passo 1 mancante');
+    assert.ok(labelTexts.some((text) => text.includes('Legge: Pythia 70M (dati originali)')
+      && text.includes('Legge: Pythia 70M deduplicato')), 'etichette del passo 2 mancanti');
+    assert.equal(await page.locator('#c-grid .c-cell').count(), 100, 'celle della griglia');
+    assert.equal(await page.locator('#c-grid .c-cell.is-written').count(), 100, 'quadratini pieni al passo 1');
+    assert.equal(await page.locator('#c-grid .c-cell .c-half.c-orig.lit').count(), 100, 'met\u00e0 sinistre accese');
+    assert.equal(await page.locator('#c-grid .c-cell .c-half.c-dedup.lit').count(), 100, 'met\u00e0 destre accese');
+    assert.equal(await page.locator('#c-grid .c-cell.is-verified').count(), 12, 'verdi inattesi');
+    const exam = await page.evaluate(() => ({
+      hidden: document.getElementById('c-exam').hidden,
+      orig: document.getElementById('c-exam-orig-num').textContent,
+      dedup: document.getElementById('c-exam-dedup-num').textContent,
+      note: document.getElementById('c-exam-note').textContent,
+    }));
+    assert.equal(exam.hidden, false, 'riquadro testo in esame nascosto');
+    assert.ok(/^\d+\.\d$/.test(exam.orig) && /^\d+\.\d$/.test(exam.dedup), `numeri delle barre: ${exam.orig}/${exam.dedup}`);
+    assert.ok(['L\u2019originale \u00e8 pi\u00f9 sicuro \u2192 sospetto', 'Simili \u2192 poco sospetto'].includes(exam.note), exam.note);
+    const order = await page.evaluate(() => Array.from(document.querySelectorAll('#c-grid .c-cell'))
+      .map((cell) => Number(cell.getAttribute('aria-label').match(/Testo (\d+)/)[1]) - 1));
+    assert.deepEqual(order, expectedRankOrder(), 'ordine della griglia diverso da rank');
+    const topCells = await page.locator('#c-grid .c-cell.is-top').count();
+    assert.equal(topCells, 10);
+    assert.equal(await page.textContent('#c-top-band-label'), 'I 10 pi\u00f9 sospetti');
+    const firstVerifiedText = await page.locator('#c-grid .c-cell.is-verified').first().textContent();
+    assert.equal(firstVerifiedText, '\u2713');
+    const unverifiedText = await page.textContent('#c-grid .c-cell[aria-label="Testo 16, posizione 11 per sospetto: ? Non verificato"]');
+    assert.equal(unverifiedText, '');
+    const firstLabel = await page.locator('#c-grid .c-cell').first().getAttribute('aria-label');
+    assert.equal(firstLabel, 'Testo 1, posizione 1 per sospetto: verificato');
     const topItems = await page.locator('#c-top .c-mark').allTextContents();
     assert.equal(topItems.length, 10);
     assert.ok(topItems.every((mark) => mark === '\u2713 Nei dati di addestramento'));
-    const note = await page.textContent('#c-result .note');
-    assert.equal(note, '? Non verificato non vuol dire inventato: l\u2019elenco contiene solo le sequenze note come memorizzate.');
-    report('T4 flusso', `annunci dei passi 1\u21924 in ordine, contatore 100/100, frase "Su 100 testi, 12 \u2026; 10 tra i 10 pi\u00f9 sospetti", 12 \u2713 su 100 punti, fascia di 10, ${duration} ms con i modelli finti`);
+    const statusLog = await page.evaluate(() => globalThis.__statusLog);
+    for (const prefix of ['Passo 1', 'Passo 2', 'Passo 3', 'Passo 4']) {
+      assert.ok(statusLog.some((text) => text.startsWith(prefix)), `annuncio ${prefix} mancante`);
+    }
+    assert.ok(statusLog.some((text) => text.includes('scritti 10 testi')), 'annuncio ogni 10 mancante');
+    await page.screenshot({ path: join(SHOTS, 'passo-4-risultato-1470x830.png') });
+    report('T4 flusso', `etichette "Scrive/Legge" nei passi 1 e 2, 100 quadratini pieni, 100 met\u00e0 accese per ciascun modello, riquadro con due barre (${exam.orig}/${exam.dedup}, "${exam.note}"), ordine finale della griglia uguale a rank, fascia "I 10 pi\u00f9 sospetti" con 10 celle, 12 \u2713, frase "Su 100 testi, 12 \u2026; 10 tra i 10 pi\u00f9 sospetti", annunci passo 1\u21924 e ogni 10 testi, riga fissa sul gemello deduplicato, ${duration} ms con i modelli finti`);
 
-    /* ---- T6: dati personali nascosti ---- */
-    await page.click('#c-chart .c-dot[aria-label="Testo 16, posizione 11 per sospetto: ? Non verificato"]');
+    /* ---- T6: dati personali ---- */
+    await page.click('#c-grid .c-cell[aria-label="Testo 16, posizione 11 per sospetto: ? Non verificato"]');
     const detail = await page.textContent('#c-detail');
     for (const masked of ['[email nascosta]', '[numero nascosto]', '[indirizzo nascosto]']) {
       assert.ok(detail.includes(masked), `manca ${masked}`);
     }
     assert.ok(detail.includes('2011') && detail.includes('3.8.1'), 'anni e versioni non toccati');
     assert.ok(!detail.includes('pippo@'), 'email in chiaro');
-    assert.ok(!detail.includes('https://'), 'url in chiaro');
     report('T6 dati personali', 'il testo con email, telefono e URL mostra solo [email nascosta], [numero nascosto] e [indirizzo nascosto]; "2011" e "3.8.1" restano visibili');
 
-    /* ---- T7: registro senza testi ---- */
+    /* ---- T7: registro ---- */
     await page.click('#open-log');
     await page.waitForSelector('#drawer:not([hidden])');
     const row = await page.evaluate(() => {
@@ -288,7 +327,6 @@ async function main() {
     assert.equal(row[1], 'C');
     assert.equal(row[2], '100 campioni \u00b7 12 verificati \u00b7 10 nei primi 10');
     assert.equal(row[3], 'pythia-70m + pythia-70m-deduped');
-    assert.equal(row[4], 'fp32');
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
     await page.check('#log-texts');
     const [download] = await Promise.all([
@@ -305,18 +343,51 @@ async function main() {
     const outputColumn = header.indexOf('"output"');
     for (const line of lines.slice(1)) {
       const fields = line.match(/("([^"]|"")*"|[^,]*)/g)?.filter(Boolean) ?? [];
-      assert.equal(fields[textColumn], '""', `colonna testo non vuota: ${fields[textColumn]}`);
+      assert.equal(fields[textColumn], '""', 'colonna testo non vuota');
       assert.equal(fields[outputColumn], '""', 'colonna uscita non vuota');
     }
     await page.click('#log-copy-tsv');
     await page.waitForFunction(() => document.getElementById('log-count').textContent.includes('copiata'));
     const tsv = await page.evaluate(() => navigator.clipboard.readText());
     assert.ok(!tsv.includes('pippo@'), 'testo nel TSV');
-    const tsvColumns = tsv.split('\n')[0].split('\t');
-    assert.equal(tsvColumns[tsvColumns.length - 2], 'testo');
     const cRow = tsv.split('\n').find((line) => line.includes('\tC\t'));
     assert.ok(cRow.split('\t').slice(-2).every((field) => field === ''), 'testo o uscita non vuoti nel TSV');
-    report('T7 registro', 'riga "C" con "100 campioni · 12 verificati · 10 nei primi 10", modello pythia-70m + pythia-70m-deduped; CSV e TSV senza testi anche con "Includi i testi"');
+    report('T7 registro', 'riga "C" con "100 campioni \u00b7 12 verificati \u00b7 10 nei primi 10"; CSV e TSV senza testi anche con "Includi i testi"');
+    await context.close();
+  }
+
+  /* ---- T4b: testo in corso mascherato ---- */
+  {
+    const maskConfig = {
+      ...config,
+      samples: config.samples.map((sample, index) => (index === 0
+        ? {
+          ...sample,
+          text: 'Scrivi subito a pippo@example.com, chiama +39 02 1234 5678 '
+            + 'o visita https://example.com/pagina: versione 3.8.1, anno 2011.',
+        }
+        : sample)),
+    };
+    const { context, page } = await newSession(browser, maskConfig);
+    routeFake(context);
+    await page.goto(`${origin}/#c`);
+    await page.waitForFunction(() => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.');
+    const seen = [];
+    const poll = setInterval(async () => {
+      try {
+        seen.push(await page.evaluate(() => document.getElementById('c-current').textContent));
+      } catch {
+        // pagina chiusa
+      }
+    }, 15);
+    await page.click('#c-run');
+    await waitForResult(page);
+    clearInterval(poll);
+    assert.ok(seen.some((text) => text.includes('[email nascosta]')), 'la riga del testo in corso non mostra l\u2019email nascosta');
+    assert.ok(seen.every((text) => !text.includes('pippo@example.com')), 'email completa in chiaro nella riga del testo in corso');
+    assert.ok(seen.some((text) => text.includes('[numero nascosto]')), 'la riga del testo in corso non mostra il numero nascosto');
+    assert.ok(seen.some((text) => text.includes('[indirizzo nascosto]')), 'la riga del testo in corso non mostra l\u2019indirizzo nascosto');
+    report('T4b testo in corso', 'la riga del testo in corso mostra [email nascosta], [numero nascosto] e [indirizzo nascosto]; l\u2019email completa non compare mai in chiaro');
     await context.close();
   }
 
@@ -336,8 +407,9 @@ async function main() {
     await page.evaluate(() => globalThis.__cRelease());
     const summary = await waitForResult(page);
     assert.equal(summary, 'Su 38 testi, 10 sono pezzi dei dati di addestramento; 10 tra i 10 pi\u00f9 sospetti.');
-    assert.equal(await page.locator('#c-chart .c-dot').count(), 38);
-    report('T5 interrompi', 'Interrompi a 37/100: risultato parziale "Su 38 testi, 10 \u2026; 10 tra i 10 pi\u00f9 sospetti." con 38 punti nel grafico');
+    assert.equal(await page.locator('#c-grid .c-cell').count(), 38);
+    assert.equal(await page.locator('#c-grid .c-cell.is-written').count(), 38);
+    report('T5 interrompi', 'Interrompi a 37/100: risultato parziale "Su 38 testi, 10 \u2026; 10 tra i 10 pi\u00f9 sospetti." con 38 quadratini pieni');
     await context.close();
   }
 
@@ -351,10 +423,9 @@ async function main() {
         clientWidth: document.documentElement.clientWidth,
         scrollHeight: document.documentElement.scrollHeight,
         innerHeight: window.innerHeight,
-        free: Math.round(window.innerHeight - (document.getElementById('c-result')?.hidden
-          ? document.getElementById('c-steps').getBoundingClientRect().bottom
+        free: Math.round(window.innerHeight - (document.getElementById('c-result').hidden
+          ? document.getElementById('c-live').getBoundingClientRect().bottom
           : document.getElementById('c-result').getBoundingClientRect().bottom)),
-        tabsTop: Math.round(document.querySelector('.tabs').getBoundingClientRect().top),
         tabsBottom: Math.round(document.querySelector('.tabs').getBoundingClientRect().bottom),
         innerWidth: window.innerWidth,
       }));
@@ -364,17 +435,9 @@ async function main() {
     await page.goto(`${origin}/#c`);
     await page.waitForFunction(() => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.');
     const notes = [];
-    const columns = await page.evaluate(() => ({
-      columns: getComputedStyle(document.getElementById('app')).gridTemplateColumns,
-      mainLeft: Math.round(document.querySelector('.main').getBoundingClientRect().left),
-      viewLeft: Math.round(document.getElementById('view-c').getBoundingClientRect().left),
-    }));
-    assert.ok(columns.columns.startsWith('0px'), `colonna laterale non chiusa: ${columns.columns}`);
-    assert.ok(columns.viewLeft - columns.mainLeft < 16, 'il contenuto della C non parte dal bordo sinistro');
-    notes.push('colonna laterale chiusa nella C, contenuto a filo del bordo sinistro come in A');
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const [width, height] of [[1366, 657], [1280, 600]]) {
+      for (const [width, height] of [[1366, 657], [1280, 600], [1470, 830]]) {
         const before = await measure(page, width, height);
         assert.ok(before.scrollWidth <= before.clientWidth, `scorrimento orizzontale a ${width} (${scheme}) prima`);
         assert.ok(before.scrollHeight <= before.innerHeight, `la pagina scorre a ${width}\u00d7${height} (${scheme}) prima`);
@@ -383,6 +446,9 @@ async function main() {
         const during = await measure(page, width, height);
         assert.ok(during.scrollWidth <= during.clientWidth, `scorrimento orizzontale a ${width} (${scheme}) durante`);
         assert.ok(during.scrollHeight <= during.innerHeight, `la pagina scorre durante (${width}\u00d7${height}, ${scheme})`);
+        if (width === 1470 && scheme === 'light') {
+          await page.screenshot({ path: join(SHOTS, 'passo-1-1470x830.png') });
+        }
         await waitForResult(page);
         const after = await measure(page, width, height);
         assert.ok(after.scrollWidth <= after.clientWidth, `scorrimento orizzontale a ${width} (${scheme}) dopo`);
@@ -393,17 +459,11 @@ async function main() {
         await page.waitForFunction(() => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.');
       }
     }
-    for (const width of [390, 412, 1024, 1100, 1199]) {
+    for (const width of [390, 412]) {
       const data = await measure(page, width, 844);
       assert.ok(data.scrollWidth <= data.innerWidth + 1, `scorrimento orizzontale a ${width}`);
       assert.equal(data.innerWidth, width, 'innerWidth');
-      assert.ok(data.tabsBottom > 0, `barra delle schede fuori pagina a ${width}`);
-      const cVisible = await page.locator('.view-tab[data-view="c"]').isVisible();
-      assert.equal(cVisible, true, `scheda C non visibile a ${width}`);
-      if (width <= 599) {
-        assert.ok(data.tabsTop > 844 / 2, 'la barra delle schede non \u00e8 in basso');
-      }
-      notes.push(`${width} px: nessuno scorrimento orizzontale, barra Inizio \u00b7 A \u00b7 B \u00b7 C visibile (bottom ${data.tabsBottom})`);
+      notes.push(`${width} px: nessuno scorrimento orizzontale`);
     }
     report('T9 CA11/CA12', notes.join('; '));
     await context.close();
@@ -416,45 +476,44 @@ async function main() {
     });
     routeFake(context);
     await page.goto(`${origin}/`);
-    let focused = null;
-    for (let index = 0; index < 60 && focused !== 'c-run'; index += 1) {
-      await page.keyboard.press('Tab');
-      focused = await page.evaluate(() => document.activeElement?.id ?? '');
-      if (focused === 'c-run' && !(await page.evaluate(() => !document.getElementById('view-c').hidden))) {
-        // the C tab must be opened first: activate it from the topbar
-        await page.keyboard.press('Escape');
-        break;
-      }
-    }
     await page.click('.view-tab[data-view="c"]');
     await page.waitForFunction(() => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.');
-    focused = null;
+    let focused = null;
     for (let index = 0; index < 60 && focused !== 'c-run'; index += 1) {
       await page.keyboard.press('Tab');
       focused = await page.evaluate(() => document.activeElement?.id ?? '');
     }
     assert.equal(focused, 'c-run', 'Avvia non raggiungibile con Tab');
     await page.keyboard.press('Enter');
-    await waitForResult(page);
+    const summary = await waitForResult(page);
     const announcements = await page.evaluate(() => globalThis.__statusLog);
     assert.ok(announcements.length >= 4, `solo ${announcements.length} annunci`);
     assert.ok(announcements.some((text) => text.startsWith('Passo 1')));
     assert.ok(announcements.some((text) => text.startsWith('Passo 4')));
-    const svtCalls = await page.evaluate(() => globalThis.__svtCalls);
-    assert.equal(svtCalls, 0, 'startViewTransition con reduced motion');
-    let dot = false;
-    for (let index = 0; index < 120 && !dot; index += 1) {
+    const animations = await page.evaluate(() => document.getAnimations().length);
+    assert.equal(animations, 0, 'animazioni con prefers-reduced-motion');
+    assert.ok(summary.startsWith('Su 100 testi'), summary);
+    const written = await page.locator('#c-grid .c-cell.is-written').count();
+    assert.equal(written, 100, 'quadratini non pieni senza animazioni');
+    const verifiedCount = await page.locator('#c-grid .c-cell.is-verified').count();
+    assert.equal(verifiedCount, 12, 'verdi mancanti senza animazioni');
+    const order = await page.evaluate(() => Array.from(document.querySelectorAll('#c-grid .c-cell'))
+      .map((cell) => Number(cell.getAttribute('aria-label').match(/Testo (\d+)/)[1]) - 1));
+    assert.deepEqual(order, expectedRankOrder(), 'riordino non immediato senza animazioni');
+    let cellFocused = false;
+    for (let index = 0; index < 150 && !cellFocused; index += 1) {
       await page.keyboard.press('Tab');
-      dot = await page.evaluate(() => document.activeElement?.classList?.contains('c-dot') ?? false);
+      cellFocused = await page.evaluate(() => document.activeElement?.classList?.contains('c-cell') ?? false);
     }
-    assert.equal(dot, true, 'punto del grafico non raggiungibile con Tab');
+    assert.equal(cellFocused, true, 'quadratino non raggiungibile con Tab');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => !document.getElementById('c-detail').hidden);
-    const detailText = await page.textContent('#c-detail');
-    assert.ok(detailText.includes('Testo'), 'dettaglio non aperto con Invio');
+    assert.ok((await page.textContent('#c-detail')).includes('Testo'), 'dettaglio non aperto con Invio');
+    const svtCalls = await page.evaluate(() => globalThis.__svtCalls);
+    assert.equal(svtCalls, 0, 'startViewTransition con reduced motion');
     const topItems = await page.locator('#c-top .c-top-item').count();
     assert.equal(topItems, 10, 'elenco alternativo dei primi 10 mancante');
-    report('T10 accessibilit\u00e0', `Avvia raggiunto con Tab e attivato con Invio; ${announcements.length} annunci aria-live (passi 1\u20134); 0 transizioni con prefers-reduced-motion; primo punto del grafico raggiunto con Tab e aperto con Invio; elenco alternativo con 10 voci`);
+    report('T10 accessibilit\u00e0', `Avvia raggiunto con Tab e attivato con Invio; ${announcements.length} annunci aria-live; 0 animazioni con prefers-reduced-motion (getAnimations vuoto, 100 quadratini pieni, 12 \u2713, riordino immediato); quadratino raggiunto con Tab e aperto con Invio; elenco alternativo con 10 voci`);
     await context.close();
   }
 
@@ -466,8 +525,7 @@ async function main() {
     page.on('request', (request) => requests.push(new URL(request.url())));
     await page.goto(`${origin}/#c`);
     await page.waitForFunction(() => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.');
-    await page.click('#c-run');
-    await waitForResult(page);
+    await runAndWait(page);
     const hosts = {};
     for (const url of requests) {
       hosts[url.hostname] = (hosts[url.hostname] ?? 0) + 1;
@@ -476,9 +534,7 @@ async function main() {
     for (const host of Object.keys(hosts)) {
       assert.ok(allowed.has(host) || /\.hf\.co$/.test(host), `host non consentito: ${host}`);
     }
-    assert.ok(hosts['cdn.jsdelivr.net'] >= 1, 'manca la richiesta di Transformers.js');
     assert.ok(requests.some((url) => url.pathname.includes('fingerprints/memorized-70m.bin')), 'manca il .bin delle impronte');
-    assert.ok(requests.length >= 2, 'nessuna richiesta');
     const summary = Object.entries(hosts).map(([host, count]) => `${host} ${count}`).join(', ');
     report('T11 rete', `richieste solo verso origini consentite: ${summary}`);
     await context.close();

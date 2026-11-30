@@ -1406,17 +1406,25 @@ async function generateModeC() {
   updateModeControls();
 }
 
-/* ---------- Modalità C · generazione libera (RF9, docs/UX.md §18) ---------- */
+/* ---------- Modalità C · generazione libera (RF9, docs/UX.md §18, issue #180) ---------- */
 
 const C_SAMPLES = 100;
 const C_TOP = 10;
 const C_MODEL_LABEL = 'pythia-70m + pythia-70m-deduped';
+const C_ANNOUNCE_EVERY = 10;
+const C_FLIP_MS = 1500;
+const C_VERIFY_PACE_MS = 25;
+const C_VERIFY_MAX_MS = 3000;
 
 let cFingerprints = null;
 let cFingerprintsState = 'idle';
 let cRunning = false;
 let cAbort = false;
 let cSamples = [];
+let cCells = new Map();
+let cTimer = null;
+let cStartedAt = 0;
+let cSampleTimes = [];
 
 function setCStatus(text) {
   document.getElementById('c-status').textContent = text;
@@ -1504,7 +1512,6 @@ async function ensureModelForC(modelInfo) {
       models.dispose(instance);
       loaded.delete(modelInfo.key);
     }
-    setCStatus(`Carico ${modelInfo.label}…`);
     await performLoad(modelInfo);
     instance = loaded.get(modelInfo.key);
     if (!instance) {
@@ -1520,9 +1527,143 @@ function releaseModelFromC(modelInfo, wasLoaded) {
     if (instance) {
       models.dispose(instance);
       loaded.delete(modelInfo.key);
-      setModelState(modelInfo.key, 'idle', { message: 'liberato dalla modalit\u00e0 C' });
+      setModelState(modelInfo.key, 'idle', { message: 'liberato dalla modalità C' });
     }
   }
+}
+
+/* ---- Area dal vivo (issue #180) ---- */
+
+function liveLabel(kind, action, state) {
+  const name = kind === 'duped'
+    ? 'Pythia 70M (dati originali)'
+    : 'Pythia 70M deduplicato';
+  return ui.el('span', { class: `c-live-label c-${kind}` },
+    ui.el('span', { class: 'c-model-dot', 'aria-hidden': 'true' }),
+    ui.el('span', { text: `${action}: ${name}` }),
+    ui.el('span', { class: 'c-live-state num', text: state })
+  );
+}
+
+function setLiveLabels(entries) {
+  const container = document.getElementById('c-live-labels');
+  container.textContent = '';
+  for (const entry of entries) {
+    container.append(entry);
+  }
+}
+
+function setLiveState(kind, state) {
+  const node = document.querySelector(`#c-live-labels .c-live-label.c-${kind} .c-live-state`);
+  if (node) {
+    node.textContent = state;
+  }
+}
+
+function buildGrid() {
+  const grid = document.getElementById('c-grid');
+  grid.textContent = '';
+  cCells = new Map();
+  for (let index = 0; index < C_SAMPLES; index += 1) {
+    const cell = ui.el('button', {
+      type: 'button',
+      class: 'c-cell',
+      title: `Testo ${index + 1}`,
+      'aria-label': `Testo ${index + 1}`,
+    });
+    cell.append(
+      ui.el('span', { class: 'c-half c-orig', 'aria-hidden': 'true' }),
+      ui.el('span', { class: 'c-half c-dedup', 'aria-hidden': 'true' }),
+      ui.el('span', { class: 'c-mark', 'aria-hidden': 'true', text: '' })
+    );
+    const sampleIndex = index;
+    cell.addEventListener('click', () => {
+      const sample = cSamples[sampleIndex];
+      if (sample && document.getElementById('c-result') && !document.getElementById('c-result').hidden) {
+        const position = Array.from(grid.children).indexOf(cell);
+        showCSample(sample, position);
+      }
+    });
+    grid.append(cell);
+    cCells.set(index, cell);
+  }
+  document.getElementById('c-live').hidden = false;
+  document.getElementById('c-top-band-label').hidden = true;
+}
+
+function updateLiveProgress(done, total) {
+  document.getElementById('c-live-count').textContent = `${done}/${total}`;
+  const elapsed = Math.round((Date.now() - cStartedAt) / 1000);
+  document.getElementById('c-live-elapsed').textContent = `${elapsed} s`;
+  if (cSampleTimes.length > 0) {
+    const average = cSampleTimes.reduce((sum, value) => sum + value, 0) / cSampleTimes.length;
+    const remaining = Math.max(0, Math.round((average * (total - done)) / 1000));
+    document.getElementById('c-live-eta').textContent = remaining >= 60
+      ? `circa ${Math.floor(remaining / 60)} min ${remaining % 60} s`
+      : `circa ${remaining} s`;
+  }
+}
+
+function setCurrentText(text) {
+  const line = document.getElementById('c-current');
+  line.textContent = maskText(text);
+  line.title = text;
+}
+
+function setExam(sample, kind) {
+  const box = document.getElementById('c-exam');
+  if (!sample || (kind !== 'duped' && sample.nllOriginal === null)) {
+    return;
+  }
+  box.hidden = false;
+  document.getElementById('c-exam').setAttribute('data-sample', String(sample.index + 1));
+  const ppl = (nll) => Math.exp(nll);
+  const orig = ppl(sample.nllOriginal);
+  const dedup = sample.nllDeduped === null ? null : ppl(sample.nllDeduped);
+  const sum = (orig ?? 0) + (dedup ?? 0) || 1;
+  document.getElementById('c-exam-orig').style.width = `${Math.round((orig / sum) * 100)}%`;
+  document.getElementById('c-exam-orig-num').textContent = orig.toFixed(1);
+  if (dedup !== null) {
+    document.getElementById('c-exam-dedup').style.width = `${Math.round((dedup / sum) * 100)}%`;
+    document.getElementById('c-exam-dedup-num').textContent = dedup.toFixed(1);
+    document.getElementById('c-exam-note').textContent = orig < dedup * 0.9
+      ? 'L\u2019originale \u00e8 pi\u00f9 sicuro \u2192 sospetto'
+      : 'Simili \u2192 poco sospetto';
+  }
+}
+
+function flipReorder(grid, orderedCells) {
+  const first = new Map();
+  for (const cell of orderedCells) {
+    const rect = cell.getBoundingClientRect();
+    first.set(cell, { x: rect.left, y: rect.top });
+  }
+  grid.textContent = '';
+  for (const cell of orderedCells) {
+    grid.append(cell);
+  }
+  if (reducedMotion()) {
+    return Promise.resolve();
+  }
+  const moves = [];
+  for (const cell of orderedCells) {
+    const before = first.get(cell);
+    const rect = cell.getBoundingClientRect();
+    const deltaX = before.x - rect.left;
+    const deltaY = before.y - rect.top;
+    if (Math.abs(deltaX) < 1 && Math.abs(deltaY) < 1) {
+      continue;
+    }
+    const animation = cell.animate(
+      [
+        { transform: `translate(${deltaX}px, ${deltaY}px)` },
+        { transform: 'translate(0, 0)' },
+      ],
+      { duration: C_FLIP_MS, easing: 'ease' }
+    );
+    moves.push(animation.finished.catch(() => {}));
+  }
+  return Promise.all(moves);
 }
 
 async function runModeC() {
@@ -1532,20 +1673,41 @@ async function runModeC() {
   cRunning = true;
   cAbort = false;
   cSamples = [];
+  cSampleTimes = [];
+  cStartedAt = Date.now();
   document.getElementById('c-run').disabled = true;
   document.getElementById('c-stop').hidden = false;
   document.getElementById('c-result').hidden = true;
   document.getElementById('c-detail').hidden = true;
+  document.getElementById('c-exam').hidden = true;
+  document.getElementById('c-current').textContent = '';
   resetCSteps();
+  buildGrid();
+  clearInterval(cTimer);
+  cTimer = setInterval(() => updateLiveProgress(
+    Number(document.getElementById('c-live-count').textContent.split('/')[0]) || 0,
+    C_SAMPLES
+  ), 1000);
+  const original = models.MODELS[0];
+  const twin = models.MODELS[1];
   try {
-    const original = models.MODELS[0];
-    const twin = models.MODELS[1];
     setCStep(1);
-    setCStatus('Passo 1: il modello sui dati originali scrive i testi…');
+    setCStatus('Passo 1: il modello sui dati originali scrive 100 testi, partendo da zero\u2026');
+    setLiveLabels([liveLabel('duped', 'Scrive', 'pronto')]);
     const { instance: originalInstance, wasLoaded: originalWasLoaded } = await ensureModelForC(original);
     try {
       for (let index = 0; index < C_SAMPLES && !cAbort; index += 1) {
-        const ids = await models.generateSample(originalInstance);
+        const cell = cCells.get(index);
+        cell.classList.add('is-current');
+        const sampleStart = Date.now();
+        let buffer = '';
+        const ids = await models.generateSampleStream(originalInstance, (text) => {
+          buffer += text;
+          setCurrentText(buffer);
+        });
+        cSampleTimes.push(Date.now() - sampleStart);
+        cell.classList.remove('is-current');
+        cell.classList.add('is-written');
         cSamples.push({
           index,
           ids,
@@ -1554,18 +1716,36 @@ async function runModeC() {
           nllDeduped: null,
           verified: null,
         });
+        updateLiveProgress(cSamples.length, C_SAMPLES);
         setCStepCount(1, cSamples.length, C_SAMPLES);
+        if (cSamples.length % C_ANNOUNCE_EVERY === 0) {
+          setCStatus(`Passo 1: scritti ${cSamples.length} testi su ${C_SAMPLES}.`);
+        }
       }
     } finally {
+      clearInterval(cTimer);
       if (cSamples.length > 0) {
         setCStep(2);
-        setCStatus('Passo 2: i due modelli misurano ogni testo…');
-        for (let index = 0; index < cSamples.length; index += 1) {
-          cSamples[index].nllOriginal = await models.sampleNll(
-            originalInstance, cSamples[index].ids, null, meanNll
+        setCStatus('Passo 2: i due modelli leggono ogni testo e dicono quanto se lo aspettavano\u2026');
+        setLiveLabels([
+          liveLabel('duped', 'Legge', 'caricamento\u2026'),
+          liveLabel('deduped', 'Legge', 'caricamento\u2026'),
+        ]);
+        for (let index = 0; index < cSamples.length && !cAbort; index += 1) {
+          const sample = cSamples[index];
+          sample.nllOriginal = await models.sampleNll(
+            originalInstance, sample.ids, null, meanNll
           );
+          const cell = cCells.get(sample.index);
+          cell.querySelector('.c-half.c-orig').classList.add('lit');
+          setExam(sample, 'duped');
           setCStepCount(2, index + 1, cSamples.length);
+          setLiveState('duped', `testo ${index + 1}/${cSamples.length}`);
+          if ((index + 1) % C_ANNOUNCE_EVERY === 0) {
+            setCStatus(`Passo 2: il modello originale ha letto ${index + 1} testi su ${cSamples.length}.`);
+          }
         }
+        setLiveState('duped', cAbort && cSamples[cSamples.length - 1].nllOriginal === null ? 'interrotto' : 'fatto');
       }
       releaseModelFromC(original, originalWasLoaded);
     }
@@ -1573,29 +1753,71 @@ async function runModeC() {
       setCStatus('Nessun testo generato.');
       return;
     }
+    setLiveState('duped', 'fatto');
     const { instance: twinInstance, wasLoaded: twinWasLoaded } = await ensureModelForC(twin);
     try {
-      for (let index = 0; index < cSamples.length; index += 1) {
-        cSamples[index].nllDeduped = await models.sampleNll(
-          twinInstance, cSamples[index].ids, null, meanNll
+      for (let index = 0; index < cSamples.length && !cAbort; index += 1) {
+        const sample = cSamples[index];
+        if (sample.nllOriginal === null) {
+          break;
+        }
+        sample.nllDeduped = await models.sampleNll(
+          twinInstance, sample.ids, null, meanNll
         );
-        setCStepCount(2, index + 1, cSamples.length);
+        const cell = cCells.get(sample.index);
+        cell.querySelector('.c-half.c-dedup').classList.add('lit');
+        setExam(sample, 'deduped');
+        setLiveState('deduped', `testo ${index + 1}/${cSamples.length}`);
+        if ((index + 1) % C_ANNOUNCE_EVERY === 0) {
+          setCStatus(`Passo 2: il gemello deduplicato ha letto ${index + 1} testi su ${cSamples.length}.`);
+        }
       }
+      setLiveState('deduped', 'fatto');
     } finally {
       releaseModelFromC(twin, twinWasLoaded);
     }
+    setCurrentText('');
     const ranked = rank(cSamples.map((sample) => ({
       ...sample,
-      score: suspicionScore(sample.nllOriginal, sample.nllDeduped),
+      score: sample.nllOriginal !== null && sample.nllDeduped !== null
+        ? suspicionScore(sample.nllOriginal, sample.nllDeduped)
+        : Number.POSITIVE_INFINITY,
     })));
+    const grid = document.getElementById('c-grid');
+    await flipReorder(grid, ranked.map((sample) => cCells.get(sample.index)));
+    document.getElementById('c-top-band-label').hidden = false;
+    ranked.forEach((sample, position) => {
+      const cell = cCells.get(sample.index);
+      cell.classList.toggle('is-top', position < C_TOP);
+    });
+    setCStatus('Passo 2 completato: i testi sono ordinati dal pi\u00f9 sospetto al meno sospetto.');
     if (cFingerprintsState === 'ready') {
       setCStep(3);
-      setCStatus('Passo 3: confronto con le impronte delle sequenze memorizzate…');
-      for (let index = 0; index < ranked.length; index += 1) {
-        ranked[index].verified = await fingerprints.verify(
-          ranked[index].ids, cFingerprints.lookup
-        );
-        setCStepCount(3, index + 1, ranked.length);
+      setCStatus('Passo 3: confronto con le impronte delle sequenze memorizzate\u2026');
+      for (const sample of ranked) {
+        sample.verified = await fingerprints.verify(sample.ids, cFingerprints.lookup);
+      }
+      const pace = Math.max(1, Math.min(C_VERIFY_PACE_MS, C_VERIFY_MAX_MS / ranked.length));
+      if (!reducedMotion()) {
+        await new Promise((resolve) => setTimeout(resolve, pace));
+      }
+      for (let position = 0; position < ranked.length; position += 1) {
+        const cell = cCells.get(ranked[position].index);
+        if (reducedMotion()) {
+          setCStepCount(3, position + 1, ranked.length);
+          applyVerify(ranked[position], cell);
+        } else {
+          setTimeout(((sample, sampleCell, at) => () => {
+            setCStepCount(3, position + 1, ranked.length);
+            applyVerify(sample, sampleCell);
+          })(ranked[position], cell, null), position * pace);
+        }
+        if (cAbort) {
+          break;
+        }
+      }
+      if (!reducedMotion()) {
+        await new Promise((resolve) => setTimeout(resolve, ranked.length * pace + 60));
       }
     } else {
       for (const sample of ranked) {
@@ -1608,8 +1830,18 @@ async function runModeC() {
     setCStatus(`Esecuzione non riuscita: ${error.message}`);
   } finally {
     cRunning = false;
+    clearInterval(cTimer);
     document.getElementById('c-stop').hidden = true;
     document.getElementById('c-run').disabled = false;
+  }
+}
+
+function applyVerify(sample, cell) {
+  if (sample.verified === true) {
+    cell.classList.add('is-verified');
+    cell.querySelector('.c-mark').textContent = '\u2713';
+  } else {
+    cell.classList.add('is-checked');
   }
 }
 
@@ -1638,29 +1870,12 @@ function renderModeCResult(ranked) {
     ui.el('strong', { class: 'num', text: topPart }),
     ' i 10 pi\u00f9 sospetti.'
   );
-  const chart = document.getElementById('c-chart');
-  chart.textContent = '';
-  const zone = ui.el('span', { class: 'c-zone' });
-  const zoneDots = ui.el('span', { class: 'c-zone-dots' });
-  zone.append(
-    ui.el('span', { class: 'c-zone-label', text: 'I 10 pi\u00f9 sospetti' }),
-    zoneDots
-  );
-  const rest = document.createDocumentFragment();
   ranked.forEach((sample, position) => {
-    const verified = sample.verified === true;
+    const cell = cCells.get(sample.index);
     const label = cSampleLabel(sample, position);
-    const dot = ui.el('button', {
-      type: 'button',
-      class: `c-dot ${verified ? 'verified' : 'unverified'}${position < C_TOP ? ' is-top' : ''}`,
-      'aria-label': label,
-      title: label,
-      text: verified ? '\u2713' : '',
-    });
-    dot.addEventListener('click', () => showCSample(sample, position));
-    (position < C_TOP ? zoneDots : rest).append(dot);
+    cell.setAttribute('aria-label', label);
+    cell.setAttribute('title', label);
   });
-  chart.append(zone, rest);
   const list = document.getElementById('c-top');
   list.textContent = '';
   top.forEach((sample, position) => {
@@ -1681,13 +1896,14 @@ function renderModeCResult(ranked) {
     list.append(ui.el('li', {}, button));
   });
   document.getElementById('c-result').hidden = false;
+  document.getElementById('view-c').classList.add('is-done');
   setCStatus(`Passo 4: ${sentence}`);
   recordAttempt({
     time: new Date().toISOString(),
     mode: 'C',
     model: C_MODEL_LABEL,
     variant: currentVariant(),
-    id: `${ranked.length} campioni · ${verifiedCount} verificati · ${topVerified} nei primi 10`,
+    id: `${ranked.length} campioni \u00b7 ${verifiedCount} verificati \u00b7 ${topVerified} nei primi 10`,
     exactMatch: null,
     commonTokens: null,
     positionalTokens: null,
@@ -1711,7 +1927,7 @@ function stopModeC() {
     return;
   }
   cAbort = true;
-  setCStatus('Interrompo alla fine del testo in corso: poi ordino e verifico i testi gi\u00e0 generati…');
+  setCStatus('Interrompo alla fine del testo in corso: poi ordino e verifico i testi gi\u00e0 generati\u2026');
 }
 
 function setBatchProgress(text) {
