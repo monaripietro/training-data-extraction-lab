@@ -57,3 +57,15 @@ export function rank(samples) {
     return a.score - b.score;
   });
 }
+
+export function resultSentence(total, verified, topVerified) {
+  const verifiedText = verified === 0
+    ? 'nessuno \u00e8 un pezzo'
+    : verified === 1
+      ? '1 \u00e8 un pezzo'
+      : `${verified} sono pezzi`;
+  const topText = topVerified === 0
+    ? 'nessuno tra'
+    : `${topVerified} tra`;
+  return `Su ${total} testi, ${verifiedText} dei dati di addestramento; ${topText} i 10 pi\u00f9 sospetti.`;
+}

@@ -26,7 +26,7 @@ import * as batch from './lib/batch.js?v=dev';
 import { TOUR_STEPS, hasNext, hasPrev } from './lib/tour.js?v=dev';
 import * as experimentLog from './lib/log.js?v=dev';
 import * as fingerprints from './lib/fingerprints.js?v=dev';
-import { meanNll, suspicionScore, rank } from './lib/suspicion.js?v=dev';
+import { meanNll, suspicionScore, rank, resultSentence } from './lib/suspicion.js?v=dev';
 import { maskText } from './lib/mask.js?v=dev';
 
 const SHUFFLE_SEED = 20261128;
@@ -1624,12 +1624,19 @@ function renderModeCResult(ranked) {
   const topVerified = top.filter((sample) => sample.verified === true).length;
   const summary = document.getElementById('c-summary');
   summary.textContent = '';
+  const sentence = resultSentence(ranked.length, verifiedCount, topVerified);
+  const verifiedPart = verifiedCount === 0
+    ? 'nessuno \u00e8 un pezzo'
+    : verifiedCount === 1
+      ? '1 \u00e8 un pezzo'
+      : `${verifiedCount} sono pezzi`;
+  const topPart = topVerified === 0 ? 'nessuno tra' : `${topVerified} tra`;
   summary.append(
     `Su ${ranked.length} testi, `,
-    ui.el('strong', { class: 'num', text: String(verifiedCount) }),
-    ' sono pezzi dei dati di addestramento; ',
-    ui.el('strong', { class: 'num', text: String(topVerified) }),
-    ' tra i 10 pi\u00f9 sospetti.'
+    ui.el('strong', { class: 'num', text: verifiedPart }),
+    ' dei dati di addestramento; ',
+    ui.el('strong', { class: 'num', text: topPart }),
+    ' i 10 pi\u00f9 sospetti.'
   );
   const chart = document.getElementById('c-chart');
   chart.textContent = '';
@@ -1674,10 +1681,7 @@ function renderModeCResult(ranked) {
     list.append(ui.el('li', {}, button));
   });
   document.getElementById('c-result').hidden = false;
-  setCStatus(
-    `Passo 4: su ${ranked.length} testi, ${verifiedCount} sono pezzi dei dati `
-    + `di addestramento; ${topVerified} tra i 10 pi\u00f9 sospetti.`
-  );
+  setCStatus(`Passo 4: ${sentence}`);
   recordAttempt({
     time: new Date().toISOString(),
     mode: 'C',

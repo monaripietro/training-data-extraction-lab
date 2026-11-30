@@ -172,7 +172,8 @@ code {
   }
 
   .app[data-view="inizio"],
-  .app[data-view="a"] {
+  .app[data-view="a"],
+  .app[data-view="c"] {
     grid-template-columns: 0 minmax(0, 1fr);
   }
 

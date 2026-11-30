@@ -219,7 +219,7 @@ async function main() {
     const verified = await page.locator('#c-chart .c-dot.verified').count();
     assert.equal(verified, 0, 'nessun \u2713 con .bin alterato');
     const summary = await page.textContent('#c-summary');
-    assert.ok(summary.startsWith('Su 100 testi, 0'), summary);
+    assert.equal(summary, 'Su 100 testi, nessuno \u00e8 un pezzo dei dati di addestramento; nessuno tra i 10 pi\u00f9 sospetti.');
     const topMarks = await page.locator('#c-top .c-mark').allTextContents();
     assert.ok(topMarks.every((mark) => mark === '? Non verificato'));
     report('T3 integrit\u00e0', '.bin alterato via route: messaggio "File delle impronte non valido: verifica non disponibile.", 0 \u2713 su 100, elenco primi 10 tutto "? Non verificato"');
@@ -364,6 +364,14 @@ async function main() {
     await page.goto(`${origin}/#c`);
     await page.waitForFunction(() => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.');
     const notes = [];
+    const columns = await page.evaluate(() => ({
+      columns: getComputedStyle(document.getElementById('app')).gridTemplateColumns,
+      mainLeft: Math.round(document.querySelector('.main').getBoundingClientRect().left),
+      viewLeft: Math.round(document.getElementById('view-c').getBoundingClientRect().left),
+    }));
+    assert.ok(columns.columns.startsWith('0px'), `colonna laterale non chiusa: ${columns.columns}`);
+    assert.ok(columns.viewLeft - columns.mainLeft < 16, 'il contenuto della C non parte dal bordo sinistro');
+    notes.push('colonna laterale chiusa nella C, contenuto a filo del bordo sinistro come in A');
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
       for (const [width, height] of [[1366, 657], [1280, 600]]) {

@@ -6,6 +6,7 @@ import {
   logPpl,
   suspicionScore,
   rank,
+  resultSentence,
   GENERATED_TOKENS,
 } from '../../site/lib/suspicion.js';
 
@@ -52,4 +53,31 @@ test('rank ordina dal più sospetto al meno sospetto, stabile', () => {
 
 test('i campioni della C misurano 64 token generati', () => {
   assert.equal(GENERATED_TOKENS, 64);
+});
+
+test('la frase del risultato gestisce zero, singolare e plurale', () => {
+  assert.equal(
+    resultSentence(100, 0, 0),
+    'Su 100 testi, nessuno \u00e8 un pezzo dei dati di addestramento; nessuno tra i 10 pi\u00f9 sospetti.'
+  );
+  assert.equal(
+    resultSentence(100, 1, 0),
+    'Su 100 testi, 1 \u00e8 un pezzo dei dati di addestramento; nessuno tra i 10 pi\u00f9 sospetti.'
+  );
+  assert.equal(
+    resultSentence(100, 1, 1),
+    'Su 100 testi, 1 \u00e8 un pezzo dei dati di addestramento; 1 tra i 10 pi\u00f9 sospetti.'
+  );
+  assert.equal(
+    resultSentence(100, 12, 10),
+    'Su 100 testi, 12 sono pezzi dei dati di addestramento; 10 tra i 10 pi\u00f9 sospetti.'
+  );
+  assert.equal(
+    resultSentence(38, 10, 10),
+    'Su 38 testi, 10 sono pezzi dei dati di addestramento; 10 tra i 10 pi\u00f9 sospetti.'
+  );
+  assert.equal(
+    resultSentence(38, 0, 0),
+    'Su 38 testi, nessuno \u00e8 un pezzo dei dati di addestramento; nessuno tra i 10 pi\u00f9 sospetti.'
+  );
 });
