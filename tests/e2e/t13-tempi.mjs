@@ -2,7 +2,9 @@
 // modelli VERI da Hugging Face, in q8 e fp32, divisa per passo, in Chromium
 // senza interfaccia su WASM. Scarica i modelli Xenova/pythia-70m e -deduped.
 //
-//   node tests/e2e/t13-tempi.mjs [variante]     (predefinito: entrambe, q8 prima)
+//   node tests/e2e/t13-tempi.mjs [variante] [--senza-animazioni]
+//     (variante predefinita: entrambe, q8 prima; --senza-animazioni misura
+//     con prefers-reduced-motion, cioè senza animazioni)
 //
 // Il sito viene servito in locale su loopback; il file delle impronte è quello
 // vero del repository. La conferma finale resta di Pietro sul suo portatile.
@@ -52,8 +54,11 @@ async function readState(page) {
   }));
 }
 
-async function runVariant(browser, origin, variant) {
-  const context = await browser.newContext({ viewport: { width: 1366, height: 657 } });
+async function runVariant(browser, origin, variant, withoutAnimations) {
+  const context = await browser.newContext({
+    viewport: { width: 1366, height: 657 },
+    ...(withoutAnimations ? { reducedMotion: 'reduce' } : {}),
+  });
   const page = await context.newPage();
   page.on('pageerror', (error) => console.log(`  pageerror: ${error.message}`));
   await page.addInitScript(() => {
@@ -91,7 +96,7 @@ async function runVariant(browser, origin, variant) {
   const end3 = timeOf('Passo 4');
   const seconds = (from, to) => (to && from ? `${((to - from) / 1000).toFixed(1)} s` : '—');
   const loads = log.filter((entry) => entry.text.startsWith('Carico'));
-  console.log(`  ${variant}: ${summary}`);
+  console.log(`  ${variant}${withoutAnimations ? ' (senza animazioni)' : ' (con animazioni)'}: ${summary}`);
   console.log(`    Passo 1 Genera: ${seconds(start, end1)}`);
   console.log(`    Passo 2 Ordina: ${seconds(end1, end2)}`);
   console.log(`    Passo 3 Verifica: ${seconds(end2, end3)}`);
@@ -101,25 +106,27 @@ async function runVariant(browser, origin, variant) {
     console.log(`    caricamento: ${load.text}`);
   }
   await context.close();
-  return { variant, summary, marks: { start, end1, end2, end3 }, log };
+  return { variant, withoutAnimations, summary, marks: { start, end1, end2, end3 }, log };
 }
 
 async function main() {
-  const variants = process.argv[2] ? [process.argv[2]] : ['q8', 'fp32'];
+  const args = process.argv.slice(2).filter((arg) => arg !== '--senza-animazioni');
+  const withoutAnimations = process.argv.includes('--senza-animazioni');
+  const variants = args.length > 0 ? args : ['q8', 'fp32'];
   const server = await startServer();
   const origin = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch();
   console.log('T13: esecuzione predefinita della modalità C con i modelli veri, WASM in Chromium senza interfaccia.');
   const results = [];
   for (const variant of variants) {
-    console.log(`\n== variante ${variant}`);
-    results.push(await runVariant(browser, origin, variant));
+    console.log(`\n== variante ${variant}${withoutAnimations ? ' senza animazioni' : ''}`);
+    results.push(await runVariant(browser, origin, variant, withoutAnimations));
   }
   await browser.close();
   server.close();
   console.log('\nEsiti:');
   for (const result of results) {
-    console.log(`  ${result.variant}: ${result.summary}`);
+    console.log(`  ${result.variant}${result.withoutAnimations ? ' (senza animazioni)' : ''}: ${result.summary}`);
   }
 }
 

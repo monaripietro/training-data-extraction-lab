@@ -74,6 +74,9 @@ function makeModel(kind) {
     if (input.length === 1) {
       const sample = config.samples?.[index] ?? null;
       const ids = sample ? sample.ids : fallbackIds(index);
+      if (args.streamer) {
+        await args.streamer.put(ids);
+      }
       if (config.blockAt === index && globalThis.__cBlockRelease) {
         await globalThis.__cBlockRelease;
       }
@@ -86,6 +89,22 @@ function makeModel(kind) {
     return { tolist: () => [[...input, ...generated]] };
   };
   return callable;
+}
+
+export class TextStreamer {
+  constructor(tokenizer, options = {}) {
+    this.tokenizer = tokenizer;
+    this.options = options;
+  }
+
+  async put(ids) {
+    const text = this.tokenizer.decode(Array.from(ids, Number));
+    const pieces = text.length > 0 ? text.match(/[\s\S]{1,8}/g) ?? [] : [];
+    for (const piece of pieces) {
+      this.options.callback_function?.(piece);
+      await delay(globalThis.__fakeConfig?.streamDelayMs ?? 0);
+    }
+  }
 }
 
 export const AutoTokenizer = {
