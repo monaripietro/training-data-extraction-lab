@@ -267,7 +267,7 @@ EXPECTED_ROW_COUNTS = {
 def split_name_in(path, split):
     pattern = (
         rf"(?<![A-Za-z0-9]){re.escape(split)}"
-        r"(?:-\d+-of-\d+)?(?![A-Za-z0-9-])"
+        r"(?:-\d+-of-\d+(?:-[0-9a-f]+)?)?(?![A-Za-z0-9-])"
     )
     return re.search(pattern, path) is not None
 

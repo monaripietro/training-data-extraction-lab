@@ -186,9 +186,8 @@ class TestNoText(unittest.TestCase):
 DATASET_ID = "EleutherAI/pythia-memorized-evals"
 REPO_FILES = [
     "README.md",
-    "duped.70m/duped.70m-00000-of-00001.parquet",
-    "duped.70m/notes.jsonl",
-    "deduped.70m/deduped.70m-00000-of-00001.parquet",
+    "data/duped.70m-00000-of-00001-319f1171eab23260.parquet",
+    "data/deduped.70m-00000-of-00001-5ab269d71f5b4243.parquet",
 ]
 EXPECTED_ROWS = {"duped.70m": 463_953, "deduped.70m": 411_448}
 
@@ -253,8 +252,13 @@ class TestHfLoading(unittest.TestCase):
             DATASET_ID, repo_type="dataset", revision="abc123"
         )
         downloaded = [call.args[1] for call in self.hub.hf_hub_download.call_args_list]
-        self.assertIn("duped.70m/duped.70m-00000-of-00001.parquet", downloaded)
-        self.assertNotIn("deduped.70m/deduped.70m-00000-of-00001.parquet", downloaded)
+        self.assertEqual(
+            downloaded,
+            ["data/duped.70m-00000-of-00001-319f1171eab23260.parquet"],
+        )
+        self.assertNotIn(
+            "data/deduped.70m-00000-of-00001-5ab269d71f5b4243.parquet", downloaded
+        )
         self.assertNotIn("README.md", downloaded)
         for call in self.hub.hf_hub_download.call_args_list:
             self.assertEqual(call.args[0], DATASET_ID)
@@ -265,8 +269,7 @@ class TestHfLoading(unittest.TestCase):
         self.assertEqual(load_call.args[0], "parquet")
         self.assertEqual(
             load_call.kwargs.get("data_files"),
-            {"duped.70m": ["/local/duped.70m/duped.70m-00000-of-00001.parquet",
-                            "/local/duped.70m/notes.jsonl"]},
+            {"duped.70m": ["/local/data/duped.70m-00000-of-00001-319f1171eab23260.parquet"]},
         )
         self.assertTrue((out / "memorized-70m.bin").exists())
         manifest = json.loads((out / "memorized-70m.json").read_text(encoding="utf-8"))
@@ -281,7 +284,8 @@ class TestHfLoading(unittest.TestCase):
         )
         downloaded = [call.args[1] for call in self.hub.hf_hub_download.call_args_list]
         self.assertEqual(
-            downloaded, ["deduped.70m/deduped.70m-00000-of-00001.parquet"]
+            downloaded,
+            ["data/deduped.70m-00000-of-00001-5ab269d71f5b4243.parquet"],
         )
         load_call = self.datasets_module.load_dataset.call_args
         self.assertEqual(load_call.kwargs.get("split"), "deduped.70m")
