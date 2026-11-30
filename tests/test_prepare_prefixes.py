@@ -478,6 +478,18 @@ class SplitFileSelectionTests(unittest.TestCase):
         path = "duped.70m/train-00000-of-00001.parquet"
         self.assertEqual(pp.select_split_files([path], "duped.70m"), [path])
 
+    def test_hex_suffix_files_are_selected(self):
+        duped = "data/duped.70m-00000-of-00001-319f1171eab23260.parquet"
+        deduped = "data/deduped.70m-00000-of-00001-5ab269d71f5b4243.parquet"
+        paths = ["README.md", duped, deduped]
+        self.assertEqual(pp.select_split_files(paths, "duped.70m"), [duped])
+        self.assertEqual(pp.select_split_files(paths, "deduped.70m"), [deduped])
+
+    def test_non_hex_suffix_char_is_not_a_match(self):
+        path = "data/duped.70m-00000-of-00001-319f1171eab23260x.parquet"
+        with self.assertRaises(pp.PreparazioneError):
+            pp.select_split_files([path], "duped.70m")
+
     def test_non_data_files_are_ignored(self):
         with self.assertRaises(pp.PreparazioneError):
             pp.select_split_files(
