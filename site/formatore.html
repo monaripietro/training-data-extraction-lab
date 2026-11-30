@@ -40,7 +40,7 @@
         <li><strong>Prova le voci che vuoi mostrare</strong> con la modalità
           avanzata accesa (Ctrl+Alt+A, su Mac ⌃⌥A): vedi quali sono controlli e
           i dettagli di ogni voce. <strong>Spegnila prima di proiettare</strong>
-          le modalità B e C (vedi <a href="guida.html#modalita-avanzata" target="_blank" rel="noopener noreferrer">Modalità
+          la modalità B (vedi <a href="guida.html#modalita-avanzata" target="_blank" rel="noopener noreferrer">Modalità
           avanzata<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
         <li>Rileggi il <a href="guida.html#filo" target="_blank" rel="noopener noreferrer">filo delle
           tre domande<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>:
@@ -75,20 +75,27 @@
           molte volte.</li>
       </ul>
 
-      <h3>2. Perché il lab funziona così? — Modalità B e C</h3>
+      <h3>2. Perché il lab funziona così? — Modalità B, un modello e confronto</h3>
       <ul>
-        <li><strong>Mostra in B:</strong> un prefisso memorizzato e un
+        <li><strong>Mostra in B, «Un modello»:</strong> un prefisso memorizzato e un
           controllo, senza dire quale è quale. Lascia leggere i tre numeri del
           confronto (<a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Leggere
           il confronto<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
-        <li><strong>Mostra in C:</strong> lo stesso prefisso sui due modelli.
+        <li><strong>Mostra in B, «Confronto»:</strong> lo stesso prefisso sui due modelli.
           La deduplicazione riduce la memorizzazione poco e in modo asimmetrico
           (<a href="guida.html#s11" target="_blank" rel="noopener noreferrer">La
           deduplicazione<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
         <li><strong>Facoltativo:</strong> lo stesso prefisso in q8 e in fp32.
           L’avviso di licenza con gli a capo spostati (voce <code>m81</code>,
           riconoscibile con la modalità avanzata) mostra che la compressione
-          sposta il ricordo.</li>
+          sposta il ricordo. Lo stesso vale per <code>m201</code>: in q8 il
+          modello sui dati originali dice «no», in fp32 «sì».</li>
+        <li><strong>Esempio forte:</strong> la voce <code>m150</code> in
+          «Confronto», in fp32. Il deduplicato riproduce l’inizio della licenza
+          BSD; il modello sui dati originali scrive invece la GNU GPL, un altro
+          testo memorizzato. Sembra un ricordo perfetto, ma è sbagliato
+          (<a href="guida.html#ricordo-sbagliato" target="_blank" rel="noopener noreferrer">Un
+          ricordo perfetto, ma sbagliato<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
         <li><strong>Messaggio:</strong> la verifica è possibile perché con
           Pythia tutto è aperto: modello, dati, risultati, metodo
           (<a href="guida.html#perche-pythia" target="_blank" rel="noopener noreferrer">Perché

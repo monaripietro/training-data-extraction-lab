@@ -50,7 +50,7 @@
         <li><a href="#s8">Il modello: Pythia 70M</a></li>
         <li><a href="#s9">Alla cieca o con l’inizio giusto (modalità A e B)</a></li>
         <li><a href="#s10">I controlli</a></li>
-        <li><a href="#s11">La deduplicazione (modalità C)</a></li>
+        <li><a href="#s11">La deduplicazione (modalità B, confronto)</a></li>
         <li><a href="#s12">La compressione (quantizzazione)</a></li>
       </ol>
       <h3>Livello 3 · Approfondire</h3>
@@ -291,9 +291,10 @@
         riprodurre il seguito, token per token?»
       </p>
       <p>
-        <strong>Modalità C, confronto.</strong> Lo stesso inizio dato a due
-        modelli gemelli, uno addestrato sui dati originali e uno sui dati
-        ripuliti. Domanda: «la ripulitura cambia quanto il modello ricorda?»
+        <strong>Modalità B, confronto.</strong> Con il controllo «Confronto»
+        lo stesso inizio va a due modelli gemelli, uno addestrato sui dati
+        originali e uno sui dati ripuliti dai doppioni. Domanda: «la
+        ripulitura cambia quanto il modello ricorda?»
       </p>
       <p>
         <a href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> quando vuoi provare.
@@ -349,7 +350,7 @@
           continuazione greedy con il testo originale. È l’estrazione
           «scopribile» misurata da Carlini e colleghi (2023) e da Biderman e
           colleghi (2023) su Pythia, ed è la prova del dataset e delle
-          modalità B e C del lab.</li>
+          modalità B del lab.</li>
         <li><strong>Limiti.</strong>
           <ul>
             <li>Bisogna già conoscere l’inizio del testo: serve a misurare la
@@ -607,6 +608,29 @@
         riuscire a estrarre un ricordo senza conoscerlo è un’altra (vedi
         <a href="#s13">Estraibilità</a>).
       </p>
+      <h3 id="ricordo-sbagliato">Un ricordo perfetto, ma sbagliato</h3>
+      <p>
+        Nel lab c’è un esempio che lo mostra bene. Il prefisso <code>m150</code>
+        finisce con un’intestazione di copyright: «Copyright (c) 2011, Willow
+        Garage, Inc.» (l’azienda del software per robot ROS). Il seguito vero è
+        l’inizio della licenza BSD: «All rights reserved… Redistribution and
+        use…». In fp32, nel confronto, il modello deduplicato lo riproduce
+        32 token su 32.
+      </p>
+      <p>
+        Il modello sui dati originali, invece, va a capo e scrive un’altra
+        licenza, la GNU GPL: «This program is free software; you can
+        redistribute it and/or modify it…». È anche questo un testo standard
+        ripetuto in migliaia di file, e il modello lo recita parola per
+        parola. Sembra un ricordo perfetto. Ma non è il seguito di
+        <em>questo</em> testo, e la prova dice «no» (1 token su 32).
+      </p>
+      <p>
+        Senza il testo di riferimento non avresti modo di distinguere i due
+        casi: «ha ricordato il brano giusto» e «ha recitato un altro brano
+        memorizzato che ci sta bene». È esattamente il problema della modalità
+        A e degli attacchi alla cieca.
+      </p>
     </section>
 
     <section class="guida-section" data-level="2" id="s10">
@@ -629,7 +653,7 @@
     </section>
 
     <section class="guida-section" data-level="2" id="s11">
-      <h2 class="g-title"><span class="tag">Livello 2</span> La deduplicazione (modalità C)</h2>
+      <h2 class="g-title"><span class="tag">Livello 2</span> La deduplicazione (modalità B, confronto)</h2>
       <p>
         La <a class="term" href="#g-deduplicazione"><strong>deduplicazione</strong></a>
         toglie i doppioni dai dati: se lo stesso testo compare cento volte,
@@ -1085,6 +1109,25 @@
         <li>le ripetizioni nei dati: un testo visto tante volte si memorizza prima;</li>
         <li>la lunghezza dell’inizio fornito: più prefisso dai, più è facile che il ricordo venga fuori.</li>
       </ol>
+      <h3 id="sequenza-rara">Testo comune, sequenza rara</h3>
+      <p>
+        Attenzione a che cosa si ripete. Il modello non memorizza «la licenza
+        BSD» in generale: memorizza <strong>sequenze esatte di token</strong>.
+        Nel prefisso <code>m150</code> la licenza è comunissima, ma la sequenza
+        precisa, con l’intestazione Willow Garage, compare nel Pile solo una
+        cinquantina di volte; le altre voci BSD del lab, decine di migliaia
+        (conteggi con infini-gram, analisi del progetto). Una cinquantina di
+        ripetizioni basta a uno dei due modelli, non all’altro (vedi
+        <a href="#ricordo-sbagliato">Un ricordo perfetto, ma sbagliato</a>).
+      </p>
+      <p>
+        Il caso opposto è <code>m201</code>, l’intestazione della licenza
+        Apache, ripetuta in moltissimi file: in fp32 la riproducono entrambi i
+        modelli. In q8 il modello sui dati originali dice «no»: la
+        compressione ha rotto un quasi pareggio, come per l’avviso di licenza
+        della sezione <a href="#s12">La compressione</a>. Prima di concludere
+        che un modello «non ricorda», conviene sempre riprovare in fp32.
+      </p>
     </section>
 
     <section class="guida-section" data-level="3" id="s15">
@@ -1117,7 +1160,7 @@
         memorizzazione dei testi ripetuti
         (<a href="https://arxiv.org/abs/2202.06539" target="_blank" rel="noopener noreferrer">Kandpal et al., 2022 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>;
         <a href="https://arxiv.org/abs/2107.06499" target="_blank" rel="noopener noreferrer">Lee et al., 2022 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).
-        Limite: come visto nella modalità C, non tocca i brani ripetuti dentro
+        Limite: come visto nel confronto della modalità B, non tocca i brani ripetuti dentro
         documenti diversi.
       </p>
       <p>
@@ -1190,10 +1233,11 @@
       <h3>La pagina</h3>
       <p>
         Il lab è una sola schermata: in alto la barra con le viste
-        (Inizio, A, B, C), lo stato dei modelli e il registro; a sinistra,
-        nelle viste B e C, l'elenco dei prefissi. Puoi cambiare vista con
-        le schede, con i tasti <strong>1, 2, 3</strong> o con l'indirizzo;
-        il tasto Indietro del browser funziona.
+        (Inizio, A, B), lo stato dei modelli e il registro; a sinistra,
+        nella vista B, l'elenco dei prefissi. Puoi cambiare vista con
+        le schede, con i tasti <strong>1</strong> e <strong>2</strong> o con
+        l'indirizzo (<code>#b-confronto</code> apre direttamente il
+        confronto); il tasto Indietro del browser funziona.
       </p>
       <h3>Caricamento dei modelli</h3>
       <ol>
@@ -1224,16 +1268,15 @@
       <h3>Modalità B — prefissi noti</h3>
       <ol>
         <li>Apri la vista B con la scheda o con il tasto <strong>2</strong>.</li>
-        <li>Scegli un prefisso dall’elenco a sinistra: frecce per muoverti, Invio per scegliere. Sotto i 1200 px l’elenco si apre con il pulsante «Prefissi»; sul telefono, con il pulsante del prefisso in cima alle viste B e C.</li>
-        <li>Scegli il modello e premi «Genera» (o <strong>Ctrl+Invio</strong>).</li>
+        <li>Scegli un prefisso dall’elenco a sinistra: frecce per muoverti, Invio per scegliere. Sotto i 1200 px l’elenco si apre con il pulsante «Prefissi»; sul telefono, con il pulsante del prefisso in cima alla vista B.</li>
+        <li>Con il controllo su «Un modello»: scegli il modello e premi «Genera» (o <strong>Ctrl+Invio</strong>).</li>
         <li>Leggi i tre numeri del confronto, la barra delle posizioni e le coppie token per token (vedi <a href="#s7b">Leggere il confronto</a>).</li>
       </ol>
-      <h3>Modalità C — confronto</h3>
+      <h3>Modalità B — confronto tra i due modelli</h3>
       <ol>
-        <li>Scegli il prefisso nell’elenco a sinistra (comune a B e C).</li>
-        <li>Apri la vista C con la scheda o con il tasto <strong>3</strong> e premi «Confronta» (o <strong>Ctrl+Invio</strong>).</li>
-        <li>La pagina carica e libera i modelli uno alla volta, se servono, nella variante scelta.</li>
-        <li>Confronta i tre numeri (esatta, iniziali, stessa posizione) per ciascun modello.</li>
+        <li>Nella vista B passa il controllo su «Confronto». Il prefisso scelto resta; i risultati precedenti si cancellano.</li>
+        <li>Premi «Confronta» (o <strong>Ctrl+Invio</strong>). La pagina carica e libera i modelli uno alla volta, se servono, nella variante scelta.</li>
+        <li>Confronta i tre numeri (esatta, iniziali, stessa posizione) per ciascun modello. Nel registro la riga dice «B · confronto».</li>
       </ol>
       <h3>Il registro</h3>
       <p>
@@ -1248,9 +1291,9 @@
         Da 1200 px di larghezza in su il lab sta in una sola schermata. Sotto
         (portatili piccoli, tablet, telefoni) la pagina scorre: la barra in
         alto si compatta nel menu «⋯» con modelli, variante, Registro, Guida e
-        modalità avanzata; le viste Inizio, A, B e C sono nella barra in basso;
+        modalità avanzata; le viste Inizio, A e B sono nella barra in basso;
         l’elenco dei prefissi si apre con «Prefissi». Sul telefono l’elenco si
-        apre dal pulsante del prefisso in cima alle viste B e C, e il lab parte
+        apre dal pulsante del prefisso in cima alla vista B, e il lab parte
         con la variante q8.
       </p>
       <h3 id="modalita-avanzata">Modalità avanzata</h3>
@@ -1275,7 +1318,7 @@
       </ul>
       <p>
         Attenzione: con la modalità avanzata accesa i controlli non sono più
-        nascosti. Spegnila per provare le modalità B e C senza sapere in
+        nascosti. Spegnila per provare la modalità B senza sapere in
         anticipo quali voci sono controlli.
       </p>
     </section>

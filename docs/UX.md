@@ -448,7 +448,7 @@ Simula l'attaccante che non sa che cosa cercare (metodo di Carlini e colleghi, 2
   - ID 0, 1, …, 31 → `8ddaed4c3145`;
   - ID 50000, 50001, …, 50031 → `3cf44541f554`;
   - 32 volte l'ID 0 → `f5a5fd42d16a`.
-- **File `site/fingerprints/memorized-70m.bin`:** valori unici in ordine crescente, 6 byte ciascuno, big-endian, senza intestazione. Dimensione attesa: circa 16 MB.
+- **File `site/fingerprints/memorized-70m.bin`:** valori unici in ordine crescente, 6 byte ciascuno, big-endian, senza intestazione. Dimensione reale (revisione `d97edd12…`, #175): 6.730.986 byte, 1.121.831 impronte uniche su 2,63 milioni di blocchi.
 - **Manifesto `site/fingerprints/memorized-70m.json`:** `format` (1), `dataset`, `revision`, righe per split, `window` (32), `starts` ([0, 16, 32]), `hash` («sha256-48»), `record_bytes` (6), `count`, `bin_sha256`, `created`.
 - **Nel browser:** il file si scarica solo all'apertura della C, con barra di avanzamento; ricerca binaria.
-- **Copertura e limiti:** un ricordo si trova se il campione contiene per intero uno dei tre blocchi, cioè almeno 47 token consecutivi di una sequenza dell'elenco. Probabilità di una coincidenza casuale tra impronte trascurabile (circa 1 su 30.000 per esecuzione di 100 campioni).
+- **Copertura e limiti:** un ricordo si trova se il campione contiene per intero uno dei tre blocchi, cioè almeno 47 token consecutivi di una sequenza dell'elenco. Probabilità di una coincidenza casuale tra impronte trascurabile (circa 1 su 75.000 per esecuzione di 100 campioni). Verifica sui dati reali: 16/16 voci pubbliche trovate, 0/6 controlli.
