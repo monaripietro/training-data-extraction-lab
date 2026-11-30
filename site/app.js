@@ -1766,6 +1766,9 @@ async function runModeC() {
           liveLabel('duped', 'Legge', 'caricamento\u2026'),
           liveLabel('deduped', 'Legge', 'caricamento\u2026'),
         ]);
+        for (const cell of cCells.values()) {
+          cell.classList.remove('is-written');
+        }
         for (let index = 0; index < cSamples.length && !cAbort; index += 1) {
           const sample = cSamples[index];
           const readStart = Date.now();
@@ -1832,6 +1835,7 @@ async function runModeC() {
     })));
     const grid = document.getElementById('c-grid');
     await flipReorder(grid, ranked.map((sample) => cCells.get(sample.index)));
+    setLiveLabels([]);
     document.getElementById('c-axis').hidden = false;
     document.getElementById('c-top-band-label').hidden = false;
     ranked.forEach((sample, position) => {

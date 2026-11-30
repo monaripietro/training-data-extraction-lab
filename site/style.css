@@ -2014,11 +2014,15 @@ body.drawer-open .drawer {
 }
 
 .c-top-band-label {
-  position: absolute;
-  top: -14px;
-  left: 0;
-  font-size: 9px;
-  color: var(--text-2);
+  display: block;
+  margin: 0 0 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.c-top-band-label[hidden] {
+  display: none;
 }
 
 .c-axis {
@@ -2433,6 +2437,18 @@ body.drawer-open .drawer {
   gap: 0 14px;
 }
 
+@media (max-width: 599px) {
+  #view-c.is-done .c-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #view-c.is-done .c-step-text,
+  #view-c.is-done .c-step-count {
+    display: none;
+  }
+}
+
 @media (max-height: 680px) {
   #view-c.is-done .c-clarity {
     display: none;
@@ -2440,11 +2456,25 @@ body.drawer-open .drawer {
 
   #view-c.is-done .c-grid {
     grid-template-columns: repeat(10, 12px);
+    margin-top: 0;
   }
 
   #view-c.is-done .c-cell {
     width: 12px;
     height: 12px;
+  }
+
+  #view-c.is-done .c-top-band-label {
+    margin: 0 0 2px;
+    font-size: 9px;
+  }
+
+  #view-c.is-done .c-axis {
+    margin-top: 0;
+  }
+
+  #view-c.is-done .c-live-row {
+    margin: 0;
   }
 }
 
