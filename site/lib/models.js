@@ -148,27 +148,6 @@ export async function generateSample(loaded, transformersModule = null) {
   return extractSample(await model.generate(args));
 }
 
-// Mode C, live view (issue #180): generation with a text streamer so the
-// page can show the tokens while the model writes them. When the library
-// (or a test double) has no TextStreamer the callback receives the whole
-// text once, at the end of the generation.
-export async function generateSampleStream(loaded, onToken, transformersModule = null) {
-  const { model, tokenizer } = loaded;
-  const lib = transformersModule ?? (await getTransformers());
-  const args = buildSampleArgs(lib.Tensor);
-  if (typeof lib.TextStreamer === 'function') {
-    args.streamer = new lib.TextStreamer(tokenizer, {
-      skip_prompt: true,
-      callback_function: (text) => onToken(text),
-    });
-  }
-  const ids = await extractSample(await model.generate(args));
-  if (!args.streamer) {
-    onToken(tokenizer.decode(ids));
-  }
-  return ids;
-}
-
 function extractSample(output) {
   const sequence = typeof output.tolist === 'function' ? output.tolist() : output;
   const row = Array.isArray(sequence) && Array.isArray(sequence[0]) ? sequence[0] : sequence;
