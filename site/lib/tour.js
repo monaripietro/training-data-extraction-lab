@@ -26,7 +26,7 @@ export const TOUR_STEPS = [
     targetId: 'view-tabs',
     view: 'inizio',
     title: 'Le modalità',
-    text: 'A è alla cieca, con frasi suggerite e 32 token generati; B usa i prefissi noti, su un modello o in confronto tra i due.',
+    text: 'A è alla cieca; B usa i prefissi noti, su un modello o in confronto; C fa scrivere il modello da solo e verifica quali testi sono ricordi.',
     guide: 'guida.html#s7b',
   },
   {
@@ -42,6 +42,13 @@ export const TOUR_STEPS = [
     title: 'Un modello o confronto',
     text: 'Con «Confronto» lo stesso prefisso va ai due modelli gemelli: cambiano solo i dati di addestramento, originali o senza doppioni.',
     guide: 'guida.html#s11',
+  },
+  {
+    targetId: 'c-run',
+    view: 'c',
+    title: 'Generazione libera',
+    text: 'Il modello scrive 100 testi da solo; il lab li ordina per sospetto di ricordo e verifica quali sono nei dati di addestramento.',
+    guide: 'guida.html#s13',
   },
   {
     targetId: 'open-log',

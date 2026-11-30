@@ -11,7 +11,12 @@ import {
   tokenizeText,
   TRANSFORMERS_VERSION,
   TRANSFORMERS_URL,
+  samplingParams,
+  buildSampleArgs,
+  generateSample,
+  sampleNll,
 } from '../../site/lib/models.js';
+import { meanNll } from '../../site/lib/suspicion.js';
 
 class FakeTensor {
   constructor(type, data, dims) {
@@ -117,4 +122,63 @@ test('tokenizeText turns free text into plain id numbers', async () => {
   };
   const ids = await tokenizeText(fakeLoaded, 'testo libero');
   assert.deepEqual(ids, [5, 6, 7]);
+});
+
+test('sampling params follow the mode C spec (UX 18)', () => {
+  const params = samplingParams();
+  assert.equal(params.do_sample, true);
+  assert.equal(params.top_k, 40);
+  assert.equal(params.temperature, 1);
+  assert.equal(params.max_new_tokens, 64);
+  assert.equal(params.eos_token_id, null);
+});
+
+test('buildSampleArgs starts from the document-boundary token 0', () => {
+  const args = buildSampleArgs(FakeTensor);
+  assert.deepEqual(Array.from(args.inputs.data), [0n]);
+  assert.deepEqual(args.inputs.dims, [1, 1]);
+  assert.deepEqual(Array.from(args.attention_mask.data), [1n]);
+  assert.equal(args.do_sample, true);
+});
+
+test('generateSample returns the 64 sampled ids', async () => {
+  const ids = Array.from({ length: 64 }, (_, index) => 900 + index);
+  const calls = [];
+  const model = {
+    generate: async (args) => {
+      calls.push(args);
+      return { tolist: () => [[0, ...ids]] };
+    },
+  };
+  const loaded = { model, tokenizer: { decode: (x) => String(x.length) } };
+  const result = await generateSample(loaded, fakeModule);
+  assert.deepEqual(result, ids);
+  assert.equal(calls.length, 1);
+});
+
+test('generateSample rejects outputs that do not echo the start token', async () => {
+  const ids = Array.from({ length: 64 }, () => 1);
+  const model = { generate: async () => ({ tolist: () => [[5, ...ids]] }) };
+  await assert.rejects(() => generateSample({ model }, fakeModule), /fine documento/);
+});
+
+test('sampleNll averages the negative log-likelihood of the 64 ids', async () => {
+  const vocab = 8;
+  const rows = 65;
+  const data = new Float32Array(rows * vocab);
+  const ids = Array.from({ length: 64 }, (_, index) => index % vocab);
+  for (let row = 0; row < rows; row += 1) {
+    const target = row === 0 ? 0 : ids[row - 1];
+    data[row * vocab + target] = 4;
+  }
+  const model = async () => ({ logits: { data, dims: [1, rows, vocab] } });
+  const value = await sampleNll({ model }, ids, fakeModule, meanNll);
+  assert.ok(value > 0 && value < 0.2);
+});
+
+test('sampleNll rejects logits with too few positions', async () => {
+  const data = new Float32Array(8);
+  const model = async () => ({ logits: { data, dims: [1, 2, 8] } });
+  const ids = Array.from({ length: 64 }, () => 1);
+  await assert.rejects(() => sampleNll({ model }, ids, fakeModule, meanNll), /posizioni/);
 });

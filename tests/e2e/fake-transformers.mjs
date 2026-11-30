@@ -1,0 +1,94 @@
+// Finto Transformers.js per le prove end-to-end della modalit\u00e0 C (T4\u2013T12):
+// nessuna rete, sequenze e logit decisi dalla configurazione iniettata dal
+// test in globalThis.__fakeConfig. Viene servito da Playwright sulla route di
+// cdn.jsdelivr.net.
+
+const config = globalThis.__fakeConfig ?? { samples: [] };
+
+export class Tensor {
+  constructor(type, data, dims) {
+    this.type = type;
+    this.data = data;
+    this.dims = dims;
+  }
+  tolist() {
+    return this.data;
+  }
+}
+
+function idsKey(list) {
+  return Array.from(list, Number).join(',');
+}
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function sampleByIds(ids) {
+  const key = idsKey(ids);
+  return (config.samples ?? []).find((sample) => sample && idsKey(sample.ids) === key) ?? null;
+}
+
+function fallbackIds(index) {
+  return Array.from({ length: 64 }, (_, position) => 10 + ((index * 131 + position * 7) % 900));
+}
+
+class FakeTokenizer {
+  decode(ids) {
+    const sample = sampleByIds(ids);
+    if (sample) {
+      return sample.text ?? '';
+    }
+    return '';
+  }
+  async __call__() {
+    return { input_ids: { data: [0n], dims: [1, 1] } };
+  }
+}
+
+function makeModel(kind) {
+  const state = { generated: 0 };
+  const modelKind = kind;
+  const callable = async (args) => {
+    await delay(config.nllDelayMs ?? 0);
+    const input = Array.from(args.input_ids.data, Number);
+    const ids = input.slice(1);
+    const sample = sampleByIds(ids);
+    const nll = sample ? sample.nll[modelKind] : (config.defaultNll?.[modelKind] ?? 8);
+    const vocab = Math.max(1, ...ids) + 2;
+    const rows = input.length;
+    const data = new Float32Array(rows * vocab).fill(-1000);
+    for (let row = 1; row < rows; row += 1) {
+      const target = ids[row - 1];
+      data[row * vocab + target] = 0;
+      const decoy = target === 0 ? 1 : 0;
+      data[row * vocab + decoy] = nll;
+    }
+    return { logits: { data, dims: [1, rows, vocab] } };
+  };
+  callable.generate = async () => {
+    await delay(config.genDelayMs ?? 0);
+    const index = state.generated;
+    state.generated += 1;
+    const sample = config.samples?.[index] ?? null;
+    const ids = sample ? sample.ids : fallbackIds(index);
+    if (config.blockAt === index && globalThis.__cBlockRelease) {
+      await globalThis.__cBlockRelease;
+    }
+    return { tolist: () => [[0, ...ids]] };
+  };
+  return callable;
+}
+
+export const AutoTokenizer = {
+  async from_pretrained(repoId) {
+    return new FakeTokenizer();
+  },
+};
+
+export const AutoModelForCausalLM = {
+  async from_pretrained(repoId, options = {}) {
+    const kind = String(repoId).includes('deduped') ? 'deduped' : 'duped';
+    return makeModel(kind);
+  },
+};

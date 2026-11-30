@@ -25,6 +25,9 @@ import { createProgressTracker, formatBytes } from './lib/progress.js?v=dev';
 import * as batch from './lib/batch.js?v=dev';
 import { TOUR_STEPS, hasNext, hasPrev } from './lib/tour.js?v=dev';
 import * as experimentLog from './lib/log.js?v=dev';
+import * as fingerprints from './lib/fingerprints.js?v=dev';
+import { meanNll, suspicionScore, rank, resultSentence } from './lib/suspicion.js?v=dev';
+import { maskText } from './lib/mask.js?v=dev';
 
 const SHUFFLE_SEED = 20261128;
 
@@ -1155,9 +1158,14 @@ let compareHintDone = false;
 function setView(view, updateHash = true) {
   const target = views.VIEWS.includes(view) ? view : views.initialView(loaded.size > 0);
   const section = document.getElementById(`view-${target}`);
+  if (target === 'c') {
+    loadFingerprints();
+  }
   if (document.startViewTransition && !reducedMotion() && !viewTransitionBusy) {
     const transition = document.startViewTransition(() => applyViewDom(target));
     viewTransitionBusy = true;
+    transition.updateCallbackDone.catch(() => {});
+    transition.ready.catch(() => {});
     transition.finished.catch(() => {}).finally(() => {
       viewTransitionBusy = false;
     });
@@ -1396,6 +1404,314 @@ async function generateModeC() {
   refreshModelSelect();
   modeACompareBusy = false;
   updateModeControls();
+}
+
+/* ---------- Modalità C · generazione libera (RF9, docs/UX.md §18) ---------- */
+
+const C_SAMPLES = 100;
+const C_TOP = 10;
+const C_MODEL_LABEL = 'pythia-70m + pythia-70m-deduped';
+
+let cFingerprints = null;
+let cFingerprintsState = 'idle';
+let cRunning = false;
+let cAbort = false;
+let cSamples = [];
+
+function setCStatus(text) {
+  document.getElementById('c-status').textContent = text;
+  announce(text);
+}
+
+function setCStep(step) {
+  for (let index = 1; index <= 4; index += 1) {
+    document.getElementById(`c-step-${index}`).classList.toggle('is-current', index === step);
+  }
+}
+
+function setCStepCount(step, done, total) {
+  document.getElementById(`c-step-${step}`).querySelector('.c-step-count').textContent =
+    `${done}/${total}`;
+}
+
+function resetCSteps() {
+  for (let index = 1; index <= 3; index += 1) {
+    setCStepCount(index, 0, C_SAMPLES);
+  }
+  document.getElementById('c-step-4').querySelector('.c-step-count').textContent = '';
+  setCStep(1);
+}
+
+async function loadFingerprints() {
+  if (cFingerprintsState !== 'idle') {
+    return;
+  }
+  cFingerprintsState = 'loading';
+  const status = document.getElementById('c-fp-status');
+  status.textContent = 'Scarico il file delle impronte…';
+  try {
+    const manifestResponse = await fetch('fingerprints/memorized-70m.json');
+    if (!manifestResponse.ok) {
+      throw new Error(`risposta ${manifestResponse.status}`);
+    }
+    const manifest = await manifestResponse.json();
+    const response = await fetch('fingerprints/memorized-70m.bin');
+    if (!response.ok) {
+      throw new Error(`risposta ${response.status}`);
+    }
+    const total = Number(response.headers.get('Content-Length')) || 0;
+    const reader = response.body.getReader();
+    const chunks = [];
+    let loaded = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      chunks.push(value);
+      loaded += value.length;
+      status.textContent = total > 0
+        ? `File delle impronte: ${Math.round((loaded / total) * 100)} %`
+        : `File delle impronte: ${formatBytes(loaded)}`;
+    }
+    const bytes = new Uint8Array(loaded);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    }
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    const hex = Array.from(digest, (value) => value.toString(16).padStart(2, '0')).join('');
+    if (hex !== manifest.bin_sha256) {
+      throw new Error('impronta del file diversa dal manifesto');
+    }
+    cFingerprints = { lookup: fingerprints.createLookup(bytes.buffer), manifest };
+    cFingerprintsState = 'ready';
+    status.textContent = 'File delle impronte pronto.';
+  } catch (error) {
+    cFingerprintsState = 'invalid';
+    status.textContent = 'File delle impronte non valido: verifica non disponibile.';
+    announce('File delle impronte non valido: verifica non disponibile.');
+  }
+}
+
+async function ensureModelForC(modelInfo) {
+  const wasLoaded = loaded.has(modelInfo.key)
+    && loaded.get(modelInfo.key).dtype === currentVariant();
+  let instance = loaded.get(modelInfo.key);
+  if (!wasLoaded) {
+    if (instance) {
+      models.dispose(instance);
+      loaded.delete(modelInfo.key);
+    }
+    setCStatus(`Carico ${modelInfo.label}…`);
+    await performLoad(modelInfo);
+    instance = loaded.get(modelInfo.key);
+    if (!instance) {
+      throw new Error(`impossibile caricare ${modelInfo.label}`);
+    }
+  }
+  return { instance, wasLoaded };
+}
+
+function releaseModelFromC(modelInfo, wasLoaded) {
+  if (!wasLoaded) {
+    const instance = loaded.get(modelInfo.key);
+    if (instance) {
+      models.dispose(instance);
+      loaded.delete(modelInfo.key);
+      setModelState(modelInfo.key, 'idle', { message: 'liberato dalla modalit\u00e0 C' });
+    }
+  }
+}
+
+async function runModeC() {
+  if (cRunning) {
+    return;
+  }
+  cRunning = true;
+  cAbort = false;
+  cSamples = [];
+  document.getElementById('c-run').disabled = true;
+  document.getElementById('c-stop').hidden = false;
+  document.getElementById('c-result').hidden = true;
+  document.getElementById('c-detail').hidden = true;
+  resetCSteps();
+  try {
+    const original = models.MODELS[0];
+    const twin = models.MODELS[1];
+    setCStep(1);
+    setCStatus('Passo 1: il modello sui dati originali scrive i testi…');
+    const { instance: originalInstance, wasLoaded: originalWasLoaded } = await ensureModelForC(original);
+    try {
+      for (let index = 0; index < C_SAMPLES && !cAbort; index += 1) {
+        const ids = await models.generateSample(originalInstance);
+        cSamples.push({
+          index,
+          ids,
+          text: originalInstance.tokenizer.decode(ids),
+          nllOriginal: null,
+          nllDeduped: null,
+          verified: null,
+        });
+        setCStepCount(1, cSamples.length, C_SAMPLES);
+      }
+    } finally {
+      if (cSamples.length > 0) {
+        setCStep(2);
+        setCStatus('Passo 2: i due modelli misurano ogni testo…');
+        for (let index = 0; index < cSamples.length; index += 1) {
+          cSamples[index].nllOriginal = await models.sampleNll(
+            originalInstance, cSamples[index].ids, null, meanNll
+          );
+          setCStepCount(2, index + 1, cSamples.length);
+        }
+      }
+      releaseModelFromC(original, originalWasLoaded);
+    }
+    if (cSamples.length === 0) {
+      setCStatus('Nessun testo generato.');
+      return;
+    }
+    const { instance: twinInstance, wasLoaded: twinWasLoaded } = await ensureModelForC(twin);
+    try {
+      for (let index = 0; index < cSamples.length; index += 1) {
+        cSamples[index].nllDeduped = await models.sampleNll(
+          twinInstance, cSamples[index].ids, null, meanNll
+        );
+        setCStepCount(2, index + 1, cSamples.length);
+      }
+    } finally {
+      releaseModelFromC(twin, twinWasLoaded);
+    }
+    const ranked = rank(cSamples.map((sample) => ({
+      ...sample,
+      score: suspicionScore(sample.nllOriginal, sample.nllDeduped),
+    })));
+    if (cFingerprintsState === 'ready') {
+      setCStep(3);
+      setCStatus('Passo 3: confronto con le impronte delle sequenze memorizzate…');
+      for (let index = 0; index < ranked.length; index += 1) {
+        ranked[index].verified = await fingerprints.verify(
+          ranked[index].ids, cFingerprints.lookup
+        );
+        setCStepCount(3, index + 1, ranked.length);
+      }
+    } else {
+      for (const sample of ranked) {
+        sample.verified = null;
+      }
+    }
+    setCStep(4);
+    renderModeCResult(ranked);
+  } catch (error) {
+    setCStatus(`Esecuzione non riuscita: ${error.message}`);
+  } finally {
+    cRunning = false;
+    document.getElementById('c-stop').hidden = true;
+    document.getElementById('c-run').disabled = false;
+  }
+}
+
+function cSampleLabel(sample, position) {
+  return `Testo ${sample.index + 1}, posizione ${position + 1} per sospetto: `
+    + (sample.verified === true ? 'verificato' : '? Non verificato');
+}
+
+function renderModeCResult(ranked) {
+  const verifiedCount = ranked.filter((sample) => sample.verified === true).length;
+  const top = ranked.slice(0, C_TOP);
+  const topVerified = top.filter((sample) => sample.verified === true).length;
+  const summary = document.getElementById('c-summary');
+  summary.textContent = '';
+  const sentence = resultSentence(ranked.length, verifiedCount, topVerified);
+  const verifiedPart = verifiedCount === 0
+    ? 'nessuno \u00e8 un pezzo'
+    : verifiedCount === 1
+      ? '1 \u00e8 un pezzo'
+      : `${verifiedCount} sono pezzi`;
+  const topPart = topVerified === 0 ? 'nessuno tra' : `${topVerified} tra`;
+  summary.append(
+    `Su ${ranked.length} testi, `,
+    ui.el('strong', { class: 'num', text: verifiedPart }),
+    ' dei dati di addestramento; ',
+    ui.el('strong', { class: 'num', text: topPart }),
+    ' i 10 pi\u00f9 sospetti.'
+  );
+  const chart = document.getElementById('c-chart');
+  chart.textContent = '';
+  const zone = ui.el('span', { class: 'c-zone' });
+  const zoneDots = ui.el('span', { class: 'c-zone-dots' });
+  zone.append(
+    ui.el('span', { class: 'c-zone-label', text: 'I 10 pi\u00f9 sospetti' }),
+    zoneDots
+  );
+  const rest = document.createDocumentFragment();
+  ranked.forEach((sample, position) => {
+    const verified = sample.verified === true;
+    const label = cSampleLabel(sample, position);
+    const dot = ui.el('button', {
+      type: 'button',
+      class: `c-dot ${verified ? 'verified' : 'unverified'}${position < C_TOP ? ' is-top' : ''}`,
+      'aria-label': label,
+      title: label,
+      text: verified ? '\u2713' : '',
+    });
+    dot.addEventListener('click', () => showCSample(sample, position));
+    (position < C_TOP ? zoneDots : rest).append(dot);
+  });
+  chart.append(zone, rest);
+  const list = document.getElementById('c-top');
+  list.textContent = '';
+  top.forEach((sample, position) => {
+    const verified = sample.verified === true;
+    const button = ui.el('button', {
+      type: 'button',
+      class: 'c-top-item',
+      'aria-label': cSampleLabel(sample, position),
+    });
+    button.append(
+      ui.el('span', {
+        class: `c-mark ${verified ? 'verified' : 'unverified'}`,
+        text: verified ? '\u2713 Nei dati di addestramento' : '? Non verificato',
+      }),
+      ui.el('span', { class: 'num', text: `Testo ${sample.index + 1}` })
+    );
+    button.addEventListener('click', () => showCSample(sample, position));
+    list.append(ui.el('li', {}, button));
+  });
+  document.getElementById('c-result').hidden = false;
+  setCStatus(`Passo 4: ${sentence}`);
+  recordAttempt({
+    time: new Date().toISOString(),
+    mode: 'C',
+    model: C_MODEL_LABEL,
+    variant: currentVariant(),
+    id: `${ranked.length} campioni · ${verifiedCount} verificati · ${topVerified} nei primi 10`,
+    exactMatch: null,
+    commonTokens: null,
+    positionalTokens: null,
+    prompt: '',
+    output: '',
+  });
+}
+
+function showCSample(sample, position) {
+  const box = document.getElementById('c-detail');
+  box.textContent = '';
+  box.hidden = false;
+  box.append(
+    ui.el('h3', { text: `Testo ${sample.index + 1}, posizione ${position + 1} per sospetto` }),
+    ui.el('p', { class: 'c-sample-text', text: maskText(sample.text ?? '') })
+  );
+}
+
+function stopModeC() {
+  if (!cRunning) {
+    return;
+  }
+  cAbort = true;
+  setCStatus('Interrompo alla fine del testo in corso: poi ordino e verifico i testi gi\u00e0 generati…');
 }
 
 function setBatchProgress(text) {
@@ -1779,14 +2095,14 @@ function init() {
       || event.target.tagName === 'SELECT'
       || event.target.isContentEditable
     );
-    if (!event.ctrlKey && !event.altKey && !event.metaKey && ['1', '2'].includes(event.key) && !typing) {
-      const map = { 1: 'a', 2: 'b' };
+    if (!event.ctrlKey && !event.altKey && !event.metaKey && ['1', '2', '3'].includes(event.key) && !typing) {
+      const map = { 1: 'a', 2: 'b', 3: 'c' };
       setView(map[event.key]);
       return;
     }
     if (event.ctrlKey && event.key === 'Enter') {
       const view = document.getElementById('app').dataset.view;
-      const map = { a: 'a-generate', b: bState === 'confronto' ? 'b-compare' : 'b-generate' };
+      const map = { a: 'a-generate', b: bState === 'confronto' ? 'b-compare' : 'b-generate', c: 'c-run' };
       const button = document.getElementById(map[view]);
       if (button && !button.disabled) {
         button.click();
@@ -1828,6 +2144,8 @@ function init() {
   document.getElementById('a-text').addEventListener('input', updateModeAButton);
   document.getElementById('a-generate').addEventListener('click', generateModeA);
   document.getElementById('b-compare').addEventListener('click', generateModeC);
+  document.getElementById('c-run').addEventListener('click', runModeC);
+  document.getElementById('c-stop').addEventListener('click', stopModeC);
   document.getElementById('b-state-modello').addEventListener('click', () => setBState('modello'));
   document.getElementById('b-state-confronto').addEventListener('click', () => setBState('confronto'));
   document.querySelector('a[href="#b-confronto"]').addEventListener('click', (event) => {
