@@ -2021,6 +2021,19 @@ body.drawer-open .drawer {
   color: var(--text-2);
 }
 
+.c-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--text-2);
+}
+
+.c-axis[hidden] {
+  display: none;
+}
+
 .c-grid {
   display: grid;
   grid-template-columns: repeat(10, 18px);
@@ -2041,15 +2054,16 @@ body.drawer-open .drawer {
 }
 
 .c-cell.is-current {
+  border-color: var(--run);
   animation: c-pulse 0.9s ease-in-out infinite;
 }
 
-.c-cell.is-written,
 .c-cell.is-checked {
   background: var(--surface-2);
 }
 
 .c-cell.is-written {
+  background: var(--run);
   animation: c-pop 150ms ease-out;
 }
 
@@ -2359,7 +2373,33 @@ body.drawer-open .drawer {
   border-radius: 3px;
 }
 
-#view-c .c-cell .c-mark {
+@media (min-width: 1200px) {
+  #view-c .c-grid {
+    grid-template-columns: repeat(10, 28px);
+    gap: 4px;
+  }
+
+  #view-c .c-cell {
+    width: 28px;
+    height: 28px;
+  }
+
+  #view-c .c-cell .c-mark {
+    font-size: 12px;
+  }
+}
+
+#view-c.is-done .c-grid {
+  grid-template-columns: repeat(10, 14px);
+  gap: 2px;
+}
+
+#view-c.is-done .c-cell {
+  width: 14px;
+  height: 14px;
+}
+
+#view-c.is-done .c-cell .c-mark {
   font-size: 9px;
 }
 
@@ -2405,10 +2445,6 @@ body.drawer-open .drawer {
   #view-c.is-done .c-cell {
     width: 12px;
     height: 12px;
-  }
-
-  #view-c.is-done #c-exam {
-    display: none;
   }
 }
 

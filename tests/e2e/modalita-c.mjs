@@ -241,13 +241,20 @@ async function main() {
     const clarity = await page.textContent('#c-clarity');
     assert.equal(clarity, 'Tutti i 100 testi li scrive il modello sui dati originali; il gemello deduplicato li legge soltanto, per confronto.');
     const labels = [];
+    const peaks = { written: 0, origLit: 0, dedupLit: 0 };
     const poll = setInterval(async () => {
       try {
         const state = await page.evaluate(() => ({
           labels: document.getElementById('c-live-labels').textContent,
           step: document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent ?? '',
           c3: document.querySelector('#c-step-3 .c-step-count')?.textContent ?? '',
+          written: document.querySelectorAll('#c-grid .c-cell.is-written').length,
+          origLit: document.querySelectorAll('#c-grid .c-cell .c-half.c-orig.lit').length,
+          dedupLit: document.querySelectorAll('#c-grid .c-cell .c-half.c-dedup.lit').length,
         }));
+        peaks.written = Math.max(peaks.written, state.written);
+        peaks.origLit = Math.max(peaks.origLit, state.origLit);
+        peaks.dedupLit = Math.max(peaks.dedupLit, state.dedupLit);
         if (state.labels && labels[labels.length - 1]?.labels !== state.labels) {
           labels.push(state);
         }
@@ -259,9 +266,7 @@ async function main() {
     await page.click('#c-run');
     await page.waitForFunction(() => document.querySelector('#c-step-2 .c-step-count').textContent !== '0/100'
       && document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent === '2 Ordina', null, { timeout: 30000 });
-    await page.screenshot({ path: join(SHOTS, 'passo-2-1470x830.png') });
     await page.waitForFunction(() => document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent === '3 Verifica', null, { timeout: 30000 });
-    await page.screenshot({ path: join(SHOTS, 'passo-3-1470x830.png') });
     const summary = await waitForResult(page);
     clearInterval(poll);
     const duration = Date.now() - started;
@@ -271,9 +276,9 @@ async function main() {
     assert.ok(labelTexts.some((text) => text.includes('Legge: Pythia 70M (dati originali)')
       && text.includes('Legge: Pythia 70M deduplicato')), 'etichette del passo 2 mancanti');
     assert.equal(await page.locator('#c-grid .c-cell').count(), 100, 'celle della griglia');
-    assert.equal(await page.locator('#c-grid .c-cell.is-written').count(), 100, 'quadratini pieni al passo 1');
-    assert.equal(await page.locator('#c-grid .c-cell .c-half.c-orig.lit').count(), 100, 'met\u00e0 sinistre accese');
-    assert.equal(await page.locator('#c-grid .c-cell .c-half.c-dedup.lit').count(), 100, 'met\u00e0 destre accese');
+    assert.equal(peaks.written, 100, 'quadratini pieni al passo 1');
+    assert.equal(peaks.origLit, 100, 'met\u00e0 sinistre accese');
+    assert.equal(peaks.dedupLit, 100, 'met\u00e0 destre accese');
     assert.equal(await page.locator('#c-grid .c-cell.is-verified').count(), 12, 'verdi inattesi');
     const exam = await page.evaluate(() => ({
       hidden: document.getElementById('c-exam').hidden,
@@ -281,8 +286,8 @@ async function main() {
       dedup: document.getElementById('c-exam-dedup-num').textContent,
       note: document.getElementById('c-exam-note').textContent,
     }));
-    assert.equal(exam.hidden, false, 'riquadro testo in esame nascosto');
-    assert.ok(/^\d+\.\d$/.test(exam.orig) && /^\d+\.\d$/.test(exam.dedup), `numeri delle barre: ${exam.orig}/${exam.dedup}`);
+    assert.equal(exam.hidden, true, 'riquadro testo in esame non nascosto a esecuzione finita');
+    assert.ok(/^\d{1,3}(\.\d{3})*(,\d)?$/.test(exam.orig) && /^\d{1,3}(\.\d{3})*(,\d)?$/.test(exam.dedup), `numeri delle barre: ${exam.orig}/${exam.dedup}`);
     assert.ok(['L\u2019originale \u00e8 pi\u00f9 sicuro \u2192 sospetto', 'Simili \u2192 poco sospetto'].includes(exam.note), exam.note);
     const order = await page.evaluate(() => Array.from(document.querySelectorAll('#c-grid .c-cell'))
       .map((cell) => Number(cell.getAttribute('aria-label').match(/Testo (\d+)/)[1]) - 1));
@@ -304,7 +309,6 @@ async function main() {
       assert.ok(statusLog.some((text) => text.startsWith(prefix)), `annuncio ${prefix} mancante`);
     }
     assert.ok(statusLog.some((text) => text.includes('scritti 10 testi')), 'annuncio ogni 10 mancante');
-    await page.screenshot({ path: join(SHOTS, 'passo-4-risultato-1470x830.png') });
     report('T4 flusso', `etichette "Scrive/Legge" nei passi 1 e 2, 100 quadratini pieni, 100 met\u00e0 accese per ciascun modello, riquadro con due barre (${exam.orig}/${exam.dedup}, "${exam.note}"), ordine finale della griglia uguale a rank, fascia "I 10 pi\u00f9 sospetti" con 10 celle, 12 \u2713, frase "Su 100 testi, 12 \u2026; 10 tra i 10 pi\u00f9 sospetti", annunci passo 1\u21924 e ogni 10 testi, riga fissa sul gemello deduplicato, ${duration} ms con i modelli finti`);
 
     /* ---- T6: dati personali ---- */
@@ -391,6 +395,83 @@ async function main() {
     await context.close();
   }
 
+  /* ---- T4c: revisione #183, esecuzione rallentata: celle visibili, asse, numeri, doppia esecuzione, screenshot a met\u00e0 passo ---- */
+  {
+    const slowConfig = { ...config, genDelayMs: 40, nllDelayMs: 15, streamDelayMs: 1 };
+    const { context, page } = await newSession(browser, slowConfig, { viewport: { width: 1470, height: 830 } });
+    routeFake(context);
+    await page.goto(`${origin}/#c`);
+    await page.waitForFunction(() => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.');
+    await page.click('#c-run');
+    await page.waitForFunction(() => document.querySelector('#c-step-1 .c-step-count').textContent === '50/100', null, { timeout: 60000 });
+    assert.ok(await page.evaluate(() => document.getElementById('c-axis').hidden), 'asse visibile al passo 1');
+    const contrast = await page.evaluate(() => {
+      const lum = (el) => {
+        const [r, g, b] = getComputedStyle(el).backgroundColor.match(/[\d.]+/g).map(Number);
+        const f = (v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      const written = document.querySelector('#c-grid .c-cell.is-written');
+      const empty = document.querySelector('#c-grid .c-cell:not(.is-written):not(.is-current)');
+      const a = lum(written);
+      const b = lum(empty);
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+    assert.ok(contrast >= 3, `contrasto cella piena/vuota: ${contrast.toFixed(2)} < 3:1`);
+    await page.screenshot({ path: join(SHOTS, 'passo-1-1470x830.png') });
+    await page.waitForFunction(() => /,\d$/.test(document.getElementById('c-exam-orig-num').textContent), null, { timeout: 30000 });
+    const commaNum = await page.evaluate(() => document.getElementById('c-exam-orig-num').textContent);
+    assert.ok(/^\d+,\d$/.test(commaNum), `numero con la virgola decimale: ${commaNum}`);
+    await page.waitForFunction(() => document.querySelector('#c-step-2 .c-step-count').textContent === '60/100'
+      && document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent === '2 Ordina', null, { timeout: 60000 });
+    const step2 = await page.evaluate(() => ({
+      axis: document.getElementById('c-axis').hidden,
+      progress: document.querySelector('.c-live-progress').textContent.trim(),
+      orig: document.getElementById('c-exam-orig-num').textContent,
+      dedup: document.getElementById('c-exam-dedup-num').textContent,
+    }));
+    assert.ok(/testo \d+\/100/.test(step2.progress), `contatore del passo 2: "${step2.progress}"`);
+    assert.ok(/^\d{1,3}(\.\d{3})*(,\d)?$/.test(step2.orig), `numero all'italiana: ${step2.orig}`);
+    assert.equal(step2.axis, true, 'asse visibile prima del riordino');
+    await page.screenshot({ path: join(SHOTS, 'passo-2-1470x830.png') });
+    await page.waitForFunction(() => /^\d{1,3}(\.\d{3})*(,\d)?$/.test(document.getElementById('c-exam-dedup-num').textContent), null, { timeout: 60000 });
+    const dedupNum = await page.evaluate(() => document.getElementById('c-exam-dedup-num').textContent);
+    assert.ok(/^\d{1,3}(\.\d{3})*(,\d)?$/.test(dedupNum), `numero del gemello all'italiana: ${dedupNum}`);
+    await page.waitForFunction(() => document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent === '3 Verifica', null, { timeout: 60000 });
+    await page.waitForFunction(() => document.querySelector('#c-step-3 .c-step-count').textContent === '50/100', null, { timeout: 30000 });
+    const step3 = await page.evaluate(() => ({
+      axis: document.getElementById('c-axis').hidden,
+      lit: document.querySelectorAll('#c-grid .c-cell .c-half.lit').length,
+      written: document.querySelectorAll('#c-grid .c-cell.is-written').length,
+      verified: document.querySelectorAll('#c-grid .c-cell.is-verified').length,
+    }));
+    assert.equal(step3.lit, 0, 'met\u00e0 accese al passo 3');
+    assert.equal(step3.written, 0, 'celle piene di colore al passo 3');
+    assert.ok(step3.verified >= 1, 'nessun verificato durante la scansione');
+    assert.ok(!step3.axis, 'asse nascosto dopo il riordino');
+    await page.screenshot({ path: join(SHOTS, 'passo-3-1470x830.png') });
+    await waitForResult(page, 120000);
+    assert.ok(await page.evaluate(() => !document.getElementById('c-axis').hidden), 'asse nascosto a risultato aperto');
+    await page.screenshot({ path: join(SHOTS, 'passo-4-risultato-1470x830.png') });
+    await page.waitForFunction(() => !document.getElementById('c-run').disabled);
+    await page.click('#c-run');
+    await page.waitForFunction(() => document.querySelector('#c-step-1 .c-step-count').textContent === '50/100', null, { timeout: 60000 });
+    const secondRun = await page.evaluate(() => ({
+      isDone: document.getElementById('view-c').classList.contains('is-done'),
+      stepText: getComputedStyle(document.querySelector('#view-c .c-step-text')).whiteSpace,
+      progressDisplay: getComputedStyle(document.querySelector('.c-live-progress')).display,
+      count: document.getElementById('c-live-count').textContent,
+      written: document.querySelectorAll('#c-grid .c-cell.is-written').length,
+    }));
+    assert.equal(secondRun.isDone, false, 'is-don resta dopo il secondo avvio');
+    assert.notEqual(secondRun.stepText, 'nowrap', 'testi dei passi troncati alla seconda esecuzione');
+    assert.notEqual(secondRun.progressDisplay, 'none', 'contatore nascosto alla seconda esecuzione');
+    assert.equal(secondRun.count, '50/100', `contatore alla seconda esecuzione: "${secondRun.count}"`);
+    assert.equal(secondRun.written, 50, 'celle piene alla seconda esecuzione');
+    report('T4c rallentata', `contrasto cella piena/vuota ${contrast.toFixed(1)}:1 al passo 1, contatore "testo 60/100" e numeri all'italiana (${step2.orig}/${step2.dedup}) al passo 2, met\u00e0 spente al passo 3, asse solo dopo il riordino, seconda esecuzione con vista azzerata; screenshot a met\u00e0 di ogni passo a 1470\u00d7830`);
+    await context.close();
+  }
+
   /* ---- T5: Interrompi a met\u00e0 ---- */
   {
     const blockedConfig = { ...config, blockAt: 37 };
@@ -408,8 +489,8 @@ async function main() {
     const summary = await waitForResult(page);
     assert.equal(summary, 'Su 38 testi, 10 sono pezzi dei dati di addestramento; 10 tra i 10 pi\u00f9 sospetti.');
     assert.equal(await page.locator('#c-grid .c-cell').count(), 38);
-    assert.equal(await page.locator('#c-grid .c-cell.is-written').count(), 38);
-    report('T5 interrompi', 'Interrompi a 37/100: risultato parziale "Su 38 testi, 10 \u2026; 10 tra i 10 pi\u00f9 sospetti." con 38 quadratini pieni');
+    assert.equal(await page.locator('#c-grid .c-cell.is-verified').count(), 10);
+    report('T5 interrompi', 'Interrompi a 37/100: risultato parziale "Su 38 testi, 10 \u2026; 10 tra i 10 pi\u00f9 sospetti." con 38 celle ordinate e 10 \u2713');
     await context.close();
   }
 
@@ -447,7 +528,6 @@ async function main() {
         assert.ok(during.scrollWidth <= during.clientWidth, `scorrimento orizzontale a ${width} (${scheme}) durante`);
         assert.ok(during.scrollHeight <= during.innerHeight, `la pagina scorre durante (${width}\u00d7${height}, ${scheme})`);
         if (width === 1470 && scheme === 'light') {
-          await page.screenshot({ path: join(SHOTS, 'passo-1-1470x830.png') });
         }
         await waitForResult(page);
         const after = await measure(page, width, height);
@@ -485,6 +565,7 @@ async function main() {
     }
     assert.equal(focused, 'c-run', 'Avvia non raggiungibile con Tab');
     await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelectorAll('#c-grid .c-cell.is-written').length === 100, null, { timeout: 60000 });
     const summary = await waitForResult(page);
     const announcements = await page.evaluate(() => globalThis.__statusLog);
     assert.ok(announcements.length >= 4, `solo ${announcements.length} annunci`);
@@ -493,8 +574,6 @@ async function main() {
     const animations = await page.evaluate(() => document.getAnimations().length);
     assert.equal(animations, 0, 'animazioni con prefers-reduced-motion');
     assert.ok(summary.startsWith('Su 100 testi'), summary);
-    const written = await page.locator('#c-grid .c-cell.is-written').count();
-    assert.equal(written, 100, 'quadratini non pieni senza animazioni');
     const verifiedCount = await page.locator('#c-grid .c-cell.is-verified').count();
     assert.equal(verifiedCount, 12, 'verdi mancanti senza animazioni');
     const order = await page.evaluate(() => Array.from(document.querySelectorAll('#c-grid .c-cell'))

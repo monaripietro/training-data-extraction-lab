@@ -1432,6 +1432,7 @@ let cCells = new Map();
 let cTimer = null;
 let cStartedAt = 0;
 let cSampleTimes = [];
+let cReadTimes = [];
 
 function setCStatus(text) {
   document.getElementById('c-status').textContent = text;
@@ -1596,19 +1597,41 @@ function buildGrid() {
   }
   document.getElementById('c-live').hidden = false;
   document.getElementById('c-top-band-label').hidden = true;
+  document.getElementById('c-axis').hidden = true;
 }
 
-function updateLiveProgress(done, total) {
-  document.getElementById('c-live-count').textContent = `${done}/${total}`;
+function resetCLiveArea() {
+  document.getElementById('view-c').classList.remove('is-done');
+  setLiveLabels([]);
+  document.getElementById('c-axis').hidden = true;
+  document.getElementById('c-exam').hidden = true;
+  document.getElementById('c-detail').hidden = true;
+  document.getElementById('c-current').textContent = '';
+  document.getElementById('c-live-count').textContent = `0/${C_SAMPLES}`;
+  document.getElementById('c-live-elapsed').textContent = '0 s';
+  document.getElementById('c-live-eta').textContent = '';
+  cProgress = { done: 0, total: C_SAMPLES, prefix: '', remainingUnits: 0, times: [] };
+}
+
+let cProgress = { done: 0, total: C_SAMPLES, prefix: '', remainingUnits: 0, times: [] };
+
+function renderLiveProgress() {
+  const { done, total, prefix, remainingUnits, times } = cProgress;
+  document.getElementById('c-live-count').textContent = `${prefix}${done}/${total}`;
   const elapsed = Math.round((Date.now() - cStartedAt) / 1000);
   document.getElementById('c-live-elapsed').textContent = `${elapsed} s`;
-  if (cSampleTimes.length > 0) {
-    const average = cSampleTimes.reduce((sum, value) => sum + value, 0) / cSampleTimes.length;
-    const remaining = Math.max(0, Math.round((average * (total - done)) / 1000));
+  if (times.length > 0) {
+    const average = times.reduce((sum, value) => sum + value, 0) / times.length;
+    const remaining = Math.max(0, Math.round((average * remainingUnits) / 1000));
     document.getElementById('c-live-eta').textContent = remaining >= 60
       ? `circa ${Math.floor(remaining / 60)} min ${remaining % 60} s`
       : `circa ${remaining} s`;
   }
+}
+
+function updateLiveProgress(done, total, prefix = '', remainingUnits = 0, times = cSampleTimes) {
+  cProgress = { done, total, prefix, remainingUnits, times };
+  renderLiveProgress();
 }
 
 function setCurrentText(text) {
@@ -1625,14 +1648,20 @@ function setExam(sample, kind) {
   box.hidden = false;
   document.getElementById('c-exam').setAttribute('data-sample', String(sample.index + 1));
   const ppl = (nll) => Math.exp(nll);
+  const formatPpl = (value) => {
+    const rounded = Math.round(value * 10) / 10;
+    const [int, dec] = rounded.toFixed(1).split('.');
+    const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return dec === '0' ? grouped : `${grouped},${dec}`;
+  };
   const orig = ppl(sample.nllOriginal);
   const dedup = sample.nllDeduped === null ? null : ppl(sample.nllDeduped);
   const sum = (orig ?? 0) + (dedup ?? 0) || 1;
   document.getElementById('c-exam-orig').style.width = `${Math.round((orig / sum) * 100)}%`;
-  document.getElementById('c-exam-orig-num').textContent = orig.toFixed(1);
+  document.getElementById('c-exam-orig-num').textContent = formatPpl(orig);
   if (dedup !== null) {
     document.getElementById('c-exam-dedup').style.width = `${Math.round((dedup / sum) * 100)}%`;
-    document.getElementById('c-exam-dedup-num').textContent = dedup.toFixed(1);
+    document.getElementById('c-exam-dedup-num').textContent = formatPpl(dedup);
     document.getElementById('c-exam-note').textContent = orig < dedup * 0.9
       ? 'L\u2019originale \u00e8 pi\u00f9 sicuro \u2192 sospetto'
       : 'Simili \u2192 poco sospetto';
@@ -1681,20 +1710,18 @@ async function runModeC() {
   cAbort = false;
   cSamples = [];
   cSampleTimes = [];
+  cReadTimes = [];
   cStartedAt = Date.now();
   document.getElementById('c-run').disabled = true;
   document.getElementById('c-stop').hidden = false;
   document.getElementById('c-result').hidden = true;
   document.getElementById('c-detail').hidden = true;
   document.getElementById('c-exam').hidden = true;
-  document.getElementById('c-current').textContent = '';
+  resetCLiveArea();
   resetCSteps();
   buildGrid();
   clearInterval(cTimer);
-  cTimer = setInterval(() => updateLiveProgress(
-    Number(document.getElementById('c-live-count').textContent.split('/')[0]) || 0,
-    C_SAMPLES
-  ), 1000);
+  cTimer = setInterval(renderLiveProgress, 1000);
   const original = models.MODELS[0];
   const twin = models.MODELS[1];
   try {
@@ -1723,7 +1750,7 @@ async function runModeC() {
           nllDeduped: null,
           verified: null,
         });
-        updateLiveProgress(cSamples.length, C_SAMPLES);
+        updateLiveProgress(cSamples.length, C_SAMPLES, '', C_SAMPLES - cSamples.length);
         setCStepCount(1, cSamples.length, C_SAMPLES);
         if (cSamples.length % C_ANNOUNCE_EVERY === 0) {
           setCStatus(`Passo 1: scritti ${cSamples.length} testi su ${C_SAMPLES}.`);
@@ -1732,6 +1759,7 @@ async function runModeC() {
     } finally {
       clearInterval(cTimer);
       if (cSamples.length > 0) {
+        cAbort = false;
         setCStep(2);
         setCStatus('Passo 2: i due modelli leggono ogni testo e dicono quanto se lo aspettavano\u2026');
         setLiveLabels([
@@ -1740,13 +1768,19 @@ async function runModeC() {
         ]);
         for (let index = 0; index < cSamples.length && !cAbort; index += 1) {
           const sample = cSamples[index];
+          const readStart = Date.now();
           sample.nllOriginal = await models.sampleNll(
             originalInstance, sample.ids, null, meanNll
           );
+          cReadTimes.push(Date.now() - readStart);
           const cell = cCells.get(sample.index);
           cell.querySelector('.c-half.c-orig').classList.add('lit');
           setExam(sample, 'duped');
           setCStepCount(2, index + 1, cSamples.length);
+          updateLiveProgress(
+            index + 1, cSamples.length, 'testo ',
+            (cSamples.length - (index + 1)) + cSamples.length, cReadTimes
+          );
           setLiveState('duped', `testo ${index + 1}/${cSamples.length}`);
           if ((index + 1) % C_ANNOUNCE_EVERY === 0) {
             setCStatus(`Passo 2: il modello originale ha letto ${index + 1} testi su ${cSamples.length}.`);
@@ -1768,12 +1802,18 @@ async function runModeC() {
         if (sample.nllOriginal === null) {
           break;
         }
+        const readStart = Date.now();
         sample.nllDeduped = await models.sampleNll(
           twinInstance, sample.ids, null, meanNll
         );
+        cReadTimes.push(Date.now() - readStart);
         const cell = cCells.get(sample.index);
         cell.querySelector('.c-half.c-dedup').classList.add('lit');
         setExam(sample, 'deduped');
+        updateLiveProgress(
+          index + 1, cSamples.length, 'testo ',
+          cSamples.length - (index + 1), cReadTimes
+        );
         setLiveState('deduped', `testo ${index + 1}/${cSamples.length}`);
         if ((index + 1) % C_ANNOUNCE_EVERY === 0) {
           setCStatus(`Passo 2: il gemello deduplicato ha letto ${index + 1} testi su ${cSamples.length}.`);
@@ -1792,6 +1832,7 @@ async function runModeC() {
     })));
     const grid = document.getElementById('c-grid');
     await flipReorder(grid, ranked.map((sample) => cCells.get(sample.index)));
+    document.getElementById('c-axis').hidden = false;
     document.getElementById('c-top-band-label').hidden = false;
     ranked.forEach((sample, position) => {
       const cell = cCells.get(sample.index);
@@ -1801,6 +1842,11 @@ async function runModeC() {
     if (cFingerprintsState === 'ready') {
       setCStep(3);
       setCStatus('Passo 3: confronto con le impronte delle sequenze memorizzate\u2026');
+      for (const cell of cCells.values()) {
+        cell.classList.remove('is-written', 'is-checked', 'is-current');
+        cell.querySelector('.c-half.c-orig').classList.remove('lit');
+        cell.querySelector('.c-half.c-dedup').classList.remove('lit');
+      }
       for (const sample of ranked) {
         sample.verified = await fingerprints.verify(sample.ids, cFingerprints.lookup);
       }
@@ -1818,9 +1864,6 @@ async function runModeC() {
             setCStepCount(3, position + 1, ranked.length);
             applyVerify(sample, sampleCell);
           })(ranked[position], cell, null), position * pace);
-        }
-        if (cAbort) {
-          break;
         }
       }
       if (!reducedMotion()) {
@@ -1903,6 +1946,7 @@ function renderModeCResult(ranked) {
     list.append(ui.el('li', {}, button));
   });
   document.getElementById('c-result').hidden = false;
+  document.getElementById('c-exam').hidden = true;
   document.getElementById('view-c').classList.add('is-done');
   setCStatus(`Passo 4: ${sentence}`);
   recordAttempt({
