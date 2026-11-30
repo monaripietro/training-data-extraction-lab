@@ -48,6 +48,8 @@ code {
   padding: 0 12px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 
 .main {
@@ -602,8 +604,13 @@ label {
   font-size: 13.5px;
 }
 
-.view-head .help {
+.view-help {
   margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: flex-start;
 }
 
 .card {
@@ -2191,4 +2198,44 @@ body.drawer-open .drawer {
 
 #view-c .c-zone-label {
   font-size: 9px;
+}
+
+/* Barra in alto sopra i 1200 px (issue #179): gruppo di destra a 8 px,
+   16 px tra i gruppi, Guida con lo stesso stile di Registro. */
+@media (min-width: 1200px) {
+  .topbar {
+    gap: 16px;
+  }
+
+  .topbar .models,
+  .topbar #variant-seg,
+  .topbar #open-log,
+  .topbar #open-guide,
+  .topbar #adv-flag {
+    margin-left: -8px;
+  }
+}
+
+@media (max-width: 599px) {
+  .view-help {
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+}
+
+.view-head > div:not(.view-help) {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.view-help {
+  flex: 0 0 auto;
+}
+
+/* A 1200-1279 px le schede mostrano solo le lettere, per evitare che la
+   barra vada a capo (issue #179, prova 3). */
+@media (min-width: 1200px) and (max-width: 1279px) {
+  .view-tab .tab-name {
+    display: none;
+  }
 }

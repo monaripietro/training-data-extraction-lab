@@ -733,8 +733,15 @@ function setMorePanel(open) {
   moreToggle.setAttribute('aria-expanded', String(open));
 }
 
+let topbarWasNarrow = null;
+
 function layoutTopbar() {
   const topbar = document.querySelector('.topbar');
+  if (!narrowLayout.matches && topbarWasNarrow === true) {
+    setMorePanel(false);
+    closeSidebarPanel();
+  }
+  topbarWasNarrow = narrowLayout.matches;
   const order = [
     document.querySelector('.brand'),
     document.querySelector('.tabs'),
