@@ -121,8 +121,10 @@
         addestramento (il <a class="term" href="#g-pile">Pile</a>) con
         l’ordine in cui il modello li ha letti, e l’elenco delle sequenze che
         ciascun modello ha memorizzato. Così il lab può fare ciò che con un
-        chatbot commerciale non si può: confrontare quello che il modello
-        scrive con il testo vero, token per token. Ne parla il
+        chatbot commerciale non si può fare allo stesso modo: confrontare
+        quello che il modello scrive con il testo vero di un corpus noto,
+        token per token. Sui chatbot le estrazioni documentate usano verifiche
+        indirette, per esempio grandi raccolte di testi dal web. Ne parla il
         <strong>livello 2</strong> (vedi
         <a href="#perche-pythia">Perché proprio Pythia</a>).
       </p>
@@ -440,7 +442,8 @@
         e hanno proposto il campionamento top-p per evitarlo:
         <a href="https://arxiv.org/abs/1904.09751" target="_blank" rel="noopener noreferrer">The Curious Case of Neural Text Degeneration ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
         Nel lab la ripetizione non è un errore della pagina: è il
-        comportamento del modello. E non va confusa con un ricordo.
+        comportamento del modello. Da sola, però, la ripetizione non dice
+        niente sulla memorizzazione: non la dimostra e non la esclude.
       </p>
     </section>
 
@@ -672,7 +675,11 @@
       </p>
       <p>
         Ripetere aiuta la memorizzazione, quindi deduplicare dovrebbe
-        ridurla. E infatti la riduce, ma poco e non sempre.
+        ridurla. Negli studi pubblicati la riduce molto: in un esperimento
+        di <a href="https://aclanthology.org/2022.acl-long.577/" target="_blank" rel="noopener noreferrer">Lee e colleghi, ACL 2022 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> i modelli addestrati su dati
+        deduplicati emettono testo memorizzato circa dieci volte meno spesso.
+        Nel piccolo campione del lab, invece, l’effetto è modesto, e non va
+        generalizzato.
       </p>
       <p>
         Nella prova sulle 20 voci selezionate durante lo sviluppo del lab (le
@@ -910,10 +917,13 @@
           corretto il difetto (<a href="https://arxiv.org/abs/2509.10540" target="_blank" rel="noopener noreferrer">EchoLeak ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
       </ul>
       <p>
-        Per questo oggi il rischio più concreto, per un dato scritto in un
-        chatbot, viene da queste strade più che dall’estrazione dal modello:
-        non conosciamo casi documentati di conversazioni di utenti estratte da
-        un modello commerciale. Il rischio di estrazione non è nullo, cresce
+        Per questo, secondo le evidenze disponibili, il rischio più concreto
+        per un dato scritto in un chatbot viene da queste strade più che
+        dall’estrazione dal modello. È una valutazione, non una misura di
+        frequenza: gli esempi mostrano che queste vie esistono e sono più
+        dirette, non quante volte accadono. In più, non conosciamo casi
+        documentati di conversazioni di utenti estratte da un modello
+        commerciale. Il rischio di estrazione non è nullo, cresce
         con la dimensione dei modelli e riguarda soprattutto stringhe distintive
         e ripetute, come credenziali, chiavi e codice. Il lab serve a capire
         perché l’estrazione è possibile ma complessa, per valutarla senza
@@ -1260,7 +1270,8 @@
         <li>Aspetta la percentuale di download: si vede nel riquadro del modello in alto e nella vista Inizio. Alla velocità più bassa misurata, fp32 richiede circa 3 minuti per modello.</li>
       </ol>
       <p>
-        Consiglio: il browser mette i modelli in cache, quindi conviene
+        Consiglio: il browser può tenere i file dei modelli nella sua cache,
+        ma non è garantito (può liberarla quando serve spazio), quindi conviene
         caricarli <strong>prima di iniziare</strong>, possibilmente con una
         connessione veloce. Volendo, si può iniziare con q8,
         più leggero, e riprovare poi con fp32.
@@ -1344,8 +1355,10 @@
         <li>La pagina non invia nulla: i modelli girano nel tuo browser, e le
           uniche richieste di rete servono a scaricare i modelli e la libreria
           che li esegue.</li>
-        <li>Non salva nulla nel browser: chiudendo la pagina, registro e file
-          caricati spariscono.</li>
+        <li>Non salva i tuoi dati: chiudendo la pagina, testi scritti, registro e
+          file caricati spariscono. Nel browser possono restare solo i file dei
+          modelli scaricati, nella cache, che il browser può liberare quando
+          vuole.</li>
         <li>I 16 prefissi pubblici sono testi standard (licenze software e
           preamboli LaTeX di articoli scientifici), pubblicati con l'indicazione della
           provenienza (vedi <a href="#provenienza">Provenienza dei prefissi e
