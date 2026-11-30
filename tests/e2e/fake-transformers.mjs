@@ -66,16 +66,24 @@ function makeModel(kind) {
     }
     return { logits: { data, dims: [1, rows, vocab] } };
   };
-  callable.generate = async () => {
+  callable.generate = async (args) => {
     await delay(config.genDelayMs ?? 0);
     const index = state.generated;
     state.generated += 1;
-    const sample = config.samples?.[index] ?? null;
-    const ids = sample ? sample.ids : fallbackIds(index);
-    if (config.blockAt === index && globalThis.__cBlockRelease) {
-      await globalThis.__cBlockRelease;
+    const input = Array.from(args.inputs.data, Number);
+    if (input.length === 1) {
+      const sample = config.samples?.[index] ?? null;
+      const ids = sample ? sample.ids : fallbackIds(index);
+      if (config.blockAt === index && globalThis.__cBlockRelease) {
+        await globalThis.__cBlockRelease;
+      }
+      return { tolist: () => [[0, ...ids]] };
     }
-    return { tolist: () => [[0, ...ids]] };
+    const generated = Array.from(
+      { length: 32 },
+      (_, position) => (index * 17 + position * 3) % 65536
+    );
+    return { tolist: () => [[...input, ...generated]] };
   };
   return callable;
 }
