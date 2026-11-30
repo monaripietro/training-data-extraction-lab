@@ -30,10 +30,16 @@
       <h2 class="g-title">Prima dell’incontro</h2>
       <ul>
         <li><strong>Carica i modelli in anticipo</strong>, con una connessione
-          veloce: fp32 pesa circa 282 MB per modello, q8 circa 71 MB. Poi
-          restano nella cache del browser. Se la rete del luogo è incerta, prova
+          veloce: fp32 pesa circa 282 MB per modello, q8 circa 71 MB. Il
+          browser di solito li tiene nella sua cache, ma non è garantito:
+          controlla il giorno stesso che siano ancora caricati. Se la rete del luogo è incerta, prova
           prima la <a href="netcheck.html" target="_blank" rel="noopener noreferrer">verifica
           della rete<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
+        <li><strong>Prova in anticipo ogni esempio che vuoi mostrare</strong>
+          (per esempio <code>m81</code>, <code>m150</code>, <code>m201</code>)
+          sullo stesso computer, browser e variante che userai: gli esiti
+          descritti qui e nella guida vanno ricontrollati sulla versione da
+          proiettare.</li>
         <li><strong>Usa fp32</strong> per le dimostrazioni: è la variante che
           riproduce tutte le voci della prova. Sul telefono il lab parte con q8
           (vedi <a href="guida.html#s12" target="_blank" rel="noopener noreferrer">La compressione<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
@@ -67,7 +73,8 @@
           una frase suggerita comune (una licenza) e una frase inventata.</li>
         <li><strong>Fai notare:</strong> senza sapere che cosa cercare non si
           può dire se la continuazione è un ricordo o solo testo plausibile.
-          Se il modello si ripete, non è un ricordo
+          Se il modello si ripete, è un effetto noto della decodifica greedy:
+          da solo non dimostra né esclude un ricordo
           (<a href="guida.html#ripetizioni" target="_blank" rel="noopener noreferrer">Perché
           a volte il modello si ripete<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
         <li><strong>Messaggio:</strong> un modello non impara solo la lingua; a
@@ -82,7 +89,10 @@
           confronto (<a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Leggere
           il confronto<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
         <li><strong>Mostra in B, «Confronto»:</strong> lo stesso prefisso sui due modelli.
-          La deduplicazione riduce la memorizzazione poco e in modo asimmetrico
+          Nel campione del lab la deduplicazione riduce la memorizzazione poco e
+          in modo asimmetrico; negli studi pubblicati l’effetto è molto più
+          forte (circa dieci volte meno testo memorizzato emesso). Non
+          generalizzare il risultato del lab
           (<a href="guida.html#s11" target="_blank" rel="noopener noreferrer">La
           deduplicazione<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
         <li><strong>Facoltativo:</strong> lo stesso prefisso in q8 e in fp32.
@@ -109,7 +119,9 @@
           (<a href="guida.html#s16" target="_blank" rel="noopener noreferrer">Nei
           chatbot funziona allo stesso modo?<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
         <li><strong>Spiega il limite di entrambe le strategie:</strong> la
-          greedy misura in modo ripetibile ma sottostima; il campionamento è
+          greedy misura in modo ripetibile la riproduzione esatta, ma tende a
+          sottostimare l’estrazione e un «sì» non dice quanto il brano sia
+          probabile campionando; il campionamento è
           più vicino all’uso reale ma richiede molti tentativi
           (<a href="guida.html#greedy-campionamento" target="_blank" rel="noopener noreferrer">Greedy
           o campionamento<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
@@ -132,9 +144,10 @@
 
       <h3>Chiusura: tre messaggi</h3>
       <ol>
-        <li>L’estrazione dal modello è possibile ma complessa: oggi i dati
-          escono più spesso da account rubati, errori dei fornitori, link
-          condivisi e agenti manipolati.</li>
+        <li>L’estrazione dal modello è possibile ma complessa. Esistono altre
+          vie di esposizione documentate e più dirette: account rubati, errori
+          dei fornitori, link condivisi, agenti manipolati. Gli esempi non
+          dicono quale sia la più frequente.</li>
         <li>Prima delle regole d’uso, distinguere inferenza, memoria,
           addestramento e conservazione.</li>
         <li>Misure proporzionate più che divieti: contratti aziendali che
@@ -153,16 +166,19 @@
           servire ad addestrare modelli futuri, secondo il servizio e le
           impostazioni. <a href="guida.html#quattro-piani" target="_blank" rel="noopener noreferrer">Quattro piani<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
         <dt>«Allora posso scrivere qualunque cosa?»</dt>
-        <dd>No. Il rischio più concreto viene da account, errori e
-          condivisioni; e i dati che non perdono valore (segreti industriali,
+        <dd>No. Ci sono vie di esposizione più dirette dell’estrazione:
+          account, errori, condivisioni; e i dati che non perdono valore (segreti industriali,
           dati sanitari, credenziali) restano critici.
           <a href="guida.html#rischio-in-prospettiva" target="_blank" rel="noopener noreferrer">Il rischio in prospettiva<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
         <dt>«Perché non provate con ChatGPT?»</dt>
-        <dd>Perché non si può verificare: dati di addestramento non pubblici,
-          risposte campionate, filtri. Con Pythia si confronta con il testo
-          vero. <a href="guida.html#perche-pythia" target="_blank" rel="noopener noreferrer">Perché proprio Pythia<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
+        <dd>Perché non si può fare la stessa verifica su un corpus noto: dati
+          di addestramento non pubblici, risposte campionate, filtri. Le
+          estrazioni documentate su ChatGPT hanno usato verifiche indirette,
+          per esempio grandi raccolte di testi dal web. Con Pythia si confronta
+          con il testo vero. <a href="guida.html#perche-pythia" target="_blank" rel="noopener noreferrer">Perché proprio Pythia<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
         <dt>«Il modello ripete una frase: è un ricordo?»</dt>
-        <dd>No, è un effetto della decodifica greedy.
+        <dd>Non si può dire dalla ripetizione: è un effetto noto della
+          decodifica greedy, che da solo non dimostra né esclude un ricordo.
           <a href="guida.html#ripetizioni" target="_blank" rel="noopener noreferrer">Ripetizioni<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
         <dt>«Perché il risultato cambia tra q8 e fp32?»</dt>
         <dd>La compressione cambia di poco le probabilità, e dove due token
@@ -172,7 +188,9 @@
         <dd>Si estrae lo stesso, con molti tentativi: il risultato diventa una
           probabilità. <a href="guida.html#greedy-campionamento" target="_blank" rel="noopener noreferrer">Greedy o campionamento<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
         <dt>«Togliere i doppioni risolve?»</dt>
-        <dd>Aiuta, ma poco e non sempre.
+        <dd>Negli studi aiuta molto (circa dieci volte meno testo memorizzato
+          emesso); nel piccolo campione del lab l’effetto è modesto e non va
+          generalizzato.
           <a href="guida.html#s11" target="_blank" rel="noopener noreferrer">La deduplicazione<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
         <dt>«E se un’azienda adatta un modello ai propri documenti?»</dt>
         <dd>Lì il rischio è misurabile: pochi documenti, ciascuno pesa di più.
@@ -180,7 +198,8 @@
           dell’<a href="https://www.linkedin.com/pulse/lestrazione-improbabile-laggregazione-inevitabile-pietro-monari-t6gtf" target="_blank" rel="noopener noreferrer">articolo
           da cui nasce il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</dd>
         <dt>«Il lab manda i miei dati da qualche parte?»</dt>
-        <dd>No: i modelli girano nel browser e la pagina non salva nulla.
+        <dd>No: i modelli girano nel browser e la pagina non salva i tuoi dati.
+          Possono restare in cache solo i file dei modelli.
           <a href="guida.html#privacy" target="_blank" rel="noopener noreferrer">Privacy<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd>
       </dl>
     </section>

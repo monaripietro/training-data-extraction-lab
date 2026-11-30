@@ -121,8 +121,10 @@
         addestramento (il <a class="term" href="#g-pile">Pile</a>) con
         l’ordine in cui il modello li ha letti, e l’elenco delle sequenze che
         ciascun modello ha memorizzato. Così il lab può fare ciò che con un
-        chatbot commerciale non si può: confrontare quello che il modello
-        scrive con il testo vero, token per token. Ne parla il
+        chatbot commerciale non si può fare allo stesso modo: confrontare
+        quello che il modello scrive con il testo vero di un corpus noto,
+        token per token. Sui chatbot le estrazioni documentate usano verifiche
+        indirette, per esempio grandi raccolte di testi dal web. Ne parla il
         <strong>livello 2</strong> (vedi
         <a href="#perche-pythia">Perché proprio Pythia</a>).
       </p>
@@ -144,8 +146,10 @@
       </p>
       <div class="g-key">
         <p><strong>Il punto da ricordare.</strong> La decodifica greedy, usata
-          nel lab, misura la memorizzazione in modo ripetibile, ma la
-          sottostima. Il campionamento, usato dai chatbot, è più vicino all’uso
+          nel lab, misura in modo ripetibile se un brano viene riprodotto
+          esattamente, in una configurazione precisa. Un «no» non esclude
+          l’estrazione, e un «sì» non dice quanto sia probabile che il brano
+          esca campionando. Il campionamento, usato dai chatbot, è più vicino all’uso
           reale e fa emergere ricordi che la greedy non vede, ma richiede molti
           tentativi e dà solo probabilità. Più difficile non vuol dire
           impossibile (vedi <a href="#greedy-campionamento">Greedy o
@@ -174,8 +178,10 @@
       <h2 class="g-title"><span class="tag">Livello 1</span> I token</h2>
       <p>
         Un <a class="term" href="#g-token"><strong>token</strong></a> è un pezzo
-        di parola. I modelli non leggono le parole intere: le spezzano in pezzi
-        e lavorano con quelli.
+        di testo: spesso una parola intera o un pezzo di parola, a volte un
+        segno di punteggiatura, uno spazio o un singolo byte. Dipende dal
+        tokenizer, il programma che fa la divisione. I modelli lavorano con
+        questi pezzi, non con le lettere.
       </p>
       <p>
         Esempio (inventato, per capire il principio): la frase
@@ -357,8 +363,11 @@
               memorizzazione più che a scoprire dati sconosciuti.</li>
             <li>Guarda un solo percorso, quello più probabile. Se il brano
               memorizzato è il secondo candidato in un solo punto, la prova
-              dice «no» anche se il ricordo c’è: per questo
-              <em>sottostima</em> quanto si può estrarre.</li>
+              dice «no» anche se il ricordo c’è: per questo tende a
+              <em>sottostimare</em> quanto si può estrarre.</li>
+            <li>Vale anche il contrario: un «sì» dice che il brano è il
+              percorso più probabile, non quanto spesso uscirebbe con il
+              campionamento.</li>
             <li>Dipende dai calcoli: con la precisione q8 o con un altro
               software, un token quasi alla pari può cambiare.</li>
             <li>Non è il modo in cui si usano i chatbot, che campionano.</li>
@@ -401,8 +410,9 @@
         </li>
       </ul>
       <p>
-        <strong>In sintesi:</strong> la greedy è adatta a <em>misurare</em> la
-        memorizzazione in modo ripetibile, ma la sottostima. Il campionamento
+        <strong>In sintesi:</strong> la greedy è adatta a <em>misurare</em> in
+        modo ripetibile la riproduzione esatta in una configurazione, non il
+        rischio complessivo: tende a sottostimare l’estrazione. Il campionamento
         è più vicino all’uso reale e fa emergere ricordi che la greedy non
         vede, ma costa molto e dà solo probabilità. Più difficile non vuol dire
         impossibile. Fonte:
@@ -432,7 +442,8 @@
         e hanno proposto il campionamento top-p per evitarlo:
         <a href="https://arxiv.org/abs/1904.09751" target="_blank" rel="noopener noreferrer">The Curious Case of Neural Text Degeneration ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
         Nel lab la ripetizione non è un errore della pagina: è il
-        comportamento del modello. E non va confusa con un ricordo.
+        comportamento del modello. Da sola, però, la ripetizione non dice
+        niente sulla memorizzazione: non la dimostra e non la esclude.
       </p>
     </section>
 
@@ -455,9 +466,10 @@
         parole inglesi: abbastanza perché indovinarli tutti per caso sia
         praticamente impossibile, e abbastanza pochi da tenere leggibile il
         confronto. Altri studi usano misure diverse (Carlini e colleghi, nel
-        2023, usano 50 token di inizio e 50 di seguito): la scelta della
-        lunghezza cambia i numeri, non il fenomeno. Nel lab tutte e tre le
-        modalità generano 32 token, così i risultati si possono confrontare.
+        2023, usano 50 token di seguito, con inizi di lunghezza variabile): la
+        scelta della lunghezza cambia i numeri, non il fenomeno. Nel lab le
+        modalità A e B generano 32 token, così i risultati si possono
+        confrontare.
       </p>
     </section>
 
@@ -570,9 +582,11 @@
         <li><strong>Risultati pubblicati.</strong> L’elenco delle sequenze
           memorizzate da ciascun modello è un dataset pubblico
           (pythia-memorized-evals): le voci del lab vengono da lì.</li>
-        <li><strong>Metodo condiviso.</strong> «Memorizzata» segue la
-          definizione di Carlini e colleghi (2023): dati 32 token, la
-          continuazione greedy riproduce esattamente i 32 successivi.</li>
+        <li><strong>Metodo condiviso.</strong> Il criterio viene da Carlini e
+          colleghi (2023): un testo è memorizzato se, dato il suo inizio, la
+          continuazione greedy lo riproduce esattamente. La misura usata per
+          Pythia è 32 + 32: dati 32 token, la continuazione greedy riproduce i
+          32 successivi.</li>
       </ul>
       <p>
         Il lab usa il più piccolo, Pythia 70M, convertito per girare nel
@@ -661,7 +675,11 @@
       </p>
       <p>
         Ripetere aiuta la memorizzazione, quindi deduplicare dovrebbe
-        ridurla. E infatti la riduce, ma poco e non sempre.
+        ridurla. Negli studi pubblicati la riduce molto: in un esperimento
+        di <a href="https://aclanthology.org/2022.acl-long.577/" target="_blank" rel="noopener noreferrer">Lee e colleghi, ACL 2022 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> i modelli addestrati su dati
+        deduplicati emettono testo memorizzato circa dieci volte meno spesso.
+        Nel piccolo campione del lab, invece, l’effetto è modesto, e non va
+        generalizzato.
       </p>
       <p>
         Nella prova sulle 20 voci selezionate durante lo sviluppo del lab (le
@@ -724,8 +742,9 @@
         Per far pesare meno un modello si può
         <a class="term" href="#g-quantizzazione"><strong>quantizzare</strong></a>:
         comprimere i suoi numeri usando meno bit. Nel lab ci sono due varianti:
-        <strong>fp32</strong>, la precisione intera, e <strong>q8</strong>, la
-        versione compressa.
+        <strong>fp32</strong>, numeri in virgola mobile a 32 bit (precisione
+        singola, il modello come è stato pubblicato), e <strong>q8</strong>, la
+        versione compressa a 8 bit.
       </p>
       <p>
         Comprimere cambia una parte di ciò che il modello ricorda: nella prova
@@ -898,10 +917,13 @@
           corretto il difetto (<a href="https://arxiv.org/abs/2509.10540" target="_blank" rel="noopener noreferrer">EchoLeak ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
       </ul>
       <p>
-        Per questo oggi il rischio più concreto, per un dato scritto in un
-        chatbot, viene da queste strade più che dall’estrazione dal modello:
-        non conosciamo casi documentati di conversazioni di utenti estratte da
-        un modello commerciale. Il rischio di estrazione non è nullo, cresce
+        Per questo, secondo le evidenze disponibili, il rischio più concreto
+        per un dato scritto in un chatbot viene da queste strade più che
+        dall’estrazione dal modello. È una valutazione, non una misura di
+        frequenza: gli esempi mostrano che queste vie esistono e sono più
+        dirette, non quante volte accadono. In più, non conosciamo casi
+        documentati di conversazioni di utenti estratte da un modello
+        commerciale. Il rischio di estrazione non è nullo, cresce
         con la dimensione dei modelli e riguarda soprattutto stringhe distintive
         e ripetute, come credenziali, chiavi e codice. Il lab serve a capire
         perché l’estrazione è possibile ma complessa, per valutarla senza
@@ -919,9 +941,11 @@
           prime tre ipotesi), a un costo 100 volte e in un tempo 240 volte
           inferiori a quelli di analisti umani; anonimizzare il testo non è
           bastato (<a href="https://arxiv.org/abs/2310.07298" target="_blank" rel="noopener noreferrer">Staab e colleghi, 2024 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>);</li>
-        <li>un agente con accesso al web ha ricondotto alla persona reale
-          profili pseudonimi di Hacker News, ritrovandone fino a circa due
-          terzi con una precisione del 90 %
+        <li>in un esperimento sul web aperto, un agente ha identificato
+          correttamente 226 utenti di Hacker News su 338 (67 %), con il 90 % di
+          precisione e un costo di 1–4 dollari per profilo. I ricercatori
+          avevano rimosso gli identificativi diretti dai profili prima del
+          test
           (<a href="https://arxiv.org/abs/2602.16800" target="_blank" rel="noopener noreferrer">Lermen e colleghi, 2026 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).</li>
       </ul>
       <div class="g-table">
@@ -1180,8 +1204,9 @@
       <p>
         <strong>Goldfish loss</strong>: durante l'addestramento si escludono a
         caso alcuni token dal calcolo dell'errore, così il modello non impara
-        mai una sequenza completa e non riesce a ripeterla parola per parola,
-        con un effetto minimo sulle prestazioni
+        mai una sequenza completa. Negli esperimenti la memorizzazione
+        estraibile cala molto, con un effetto minimo sulle prestazioni, ma non
+        c’è la garanzia che sparisca
         (<a href="https://arxiv.org/abs/2406.10209" target="_blank" rel="noopener noreferrer">Hans et al., NeurIPS 2024 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).
         Limite: gli attacchi di inferenza di appartenenza funzionano ancora,
         solo un po' meno.
@@ -1246,7 +1271,8 @@
         <li>Aspetta la percentuale di download: si vede nel riquadro del modello in alto e nella vista Inizio. Alla velocità più bassa misurata, fp32 richiede circa 3 minuti per modello.</li>
       </ol>
       <p>
-        Consiglio: il browser mette i modelli in cache, quindi conviene
+        Consiglio: il browser può tenere i file dei modelli nella sua cache,
+        ma non è garantito (può liberarla quando serve spazio), quindi conviene
         caricarli <strong>prima di iniziare</strong>, possibilmente con una
         connessione veloce. Volendo, si può iniziare con q8,
         più leggero, e riprovare poi con fp32.
@@ -1330,8 +1356,10 @@
         <li>La pagina non invia nulla: i modelli girano nel tuo browser, e le
           uniche richieste di rete servono a scaricare i modelli e la libreria
           che li esegue.</li>
-        <li>Non salva nulla nel browser: chiudendo la pagina, registro e file
-          caricati spariscono.</li>
+        <li>Non salva i tuoi dati: chiudendo la pagina, testi scritti, registro e
+          file caricati spariscono. Nel browser possono restare solo i file dei
+          modelli scaricati, nella cache, che il browser può liberare quando
+          vuole.</li>
         <li>I 16 prefissi pubblici sono testi standard (licenze software e
           preamboli LaTeX di articoli scientifici), pubblicati con l'indicazione della
           provenienza (vedi <a href="#provenienza">Provenienza dei prefissi e
@@ -1353,7 +1381,9 @@
           fornisce questi modelli nell'UE deve pubblicare una sintesi dei dati
           di addestramento secondo il modello della Commissione (luglio 2025) e
           avere una politica sul diritto d'autore. Gli obblighi valgono dal 2
-          agosto 2025; i controlli dell'Ufficio IA dal 2 agosto 2026.
+          agosto 2025; i controlli dell'Ufficio IA dal 2 agosto 2026. Per i
+          modelli già sul mercato prima del 2 agosto 2025, l’adeguamento è
+          dovuto entro il 2 agosto 2027.
           <a href="https://digital-strategy.ec.europa.eu/en/faqs/template-general-purpose-ai-model-providers-summarise-their-training-content" target="_blank" rel="noopener noreferrer">FAQ della Commissione ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></li>
         <li><strong>OWASP Top 10 per le applicazioni LLM (2025).</strong> La voce
           LLM02, «divulgazione di informazioni sensibili», tratta anche i dati
@@ -1448,7 +1478,7 @@ print(tok.decode(expected_ids))</code></pre>
       <h2 class="g-title"><span class="tag">Tutti i livelli</span> Glossario</h2>
       <dl>
         <dt id="g-token">Token</dt>
-        <dd>Un pezzo di parola: l’unità minima di testo con cui lavora il modello.</dd>
+        <dd>Un pezzo di testo (parola, pezzo di parola, segno o byte, secondo il tokenizer): l’unità con cui lavora il modello.</dd>
         <dt id="g-modello-linguistico">Modello linguistico</dt>
         <dd>Un programma che prevede il testo successivo, dato il testo che lo precede.</dd>
         <dt id="g-addestramento">Addestramento</dt>
