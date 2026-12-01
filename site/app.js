@@ -1420,8 +1420,14 @@ const C_TOP = 10;
 const C_MODEL_LABEL = 'pythia-70m + pythia-70m-deduped';
 const C_ANNOUNCE_EVERY = 10;
 const C_FLIP_MS = 1500;
-const C_VERIFY_PACE_MS = 25;
-const C_VERIFY_MAX_MS = 3000;
+
+const nextFrame = () => new Promise((resolve) => {
+  requestAnimationFrame(() => setTimeout(resolve, 0));
+});
+
+function modelReadyForC(modelInfo) {
+  return loaded.has(modelInfo.key) && loaded.get(modelInfo.key).dtype === currentVariant();
+}
 
 let cFingerprints = null;
 let cFingerprintsState = 'idle';
@@ -1602,11 +1608,17 @@ function buildGrid() {
 
 function resetCLiveArea() {
   document.getElementById('view-c').classList.remove('is-done');
+  document.getElementById('view-c').getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
   setLiveLabels([]);
   document.getElementById('c-axis').hidden = true;
-  document.getElementById('c-exam').hidden = true;
+  const exam = document.getElementById('c-exam');
+  exam.hidden = true;
+  exam.classList.remove('is-verify');
+  document.getElementById('c-exam-verify').hidden = true;
   document.getElementById('c-detail').hidden = true;
-  document.getElementById('c-current').textContent = '';
+  document.getElementById('c-current-text').textContent = '';
+  document.getElementById('c-current-text').title = '';
+  document.getElementById('c-current-label').hidden = true;
   document.getElementById('c-live-count').textContent = `0/${C_SAMPLES}`;
   document.getElementById('c-live-elapsed').textContent = '0 s';
   document.getElementById('c-live-eta').textContent = '';
@@ -1635,9 +1647,26 @@ function updateLiveProgress(done, total, prefix = '', remainingUnits = 0, times 
 }
 
 function setCurrentText(text) {
-  const line = document.getElementById('c-current');
+  const label = document.getElementById('c-current-label');
+  const line = document.getElementById('c-current-text');
   line.textContent = maskText(text);
   line.title = text;
+  label.hidden = !text;
+}
+
+function setVerifyExam(sample, position, done) {
+  const box = document.getElementById('c-exam');
+  box.hidden = false;
+  box.classList.add('is-verify');
+  const line = document.getElementById('c-exam-verify');
+  line.hidden = false;
+  line.textContent = `Testo ${sample.index + 1} in verifica (posizione ${position + 1}): `
+    + `blocchi controllati: 33.`
+    + (done
+      ? sample.verified === true
+        ? ' Esito: \u2713 un blocco \u00e8 nei dati di addestramento.'
+        : ' Esito: nessun blocco trovato.'
+      : '');
 }
 
 function setExam(sample, kind) {
@@ -1646,6 +1675,8 @@ function setExam(sample, kind) {
     return;
   }
   box.hidden = false;
+  box.classList.remove('is-verify');
+  document.getElementById('c-exam-verify').hidden = true;
   document.getElementById('c-exam').setAttribute('data-sample', String(sample.index + 1));
   const ppl = (nll) => Math.exp(nll);
   const formatPpl = (value) => {
@@ -1727,34 +1758,35 @@ async function runModeC() {
   try {
     setCStep(1);
     setCStatus('Passo 1: il modello sui dati originali scrive 100 testi, partendo da zero\u2026');
-    setLiveLabels([liveLabel('duped', 'Scrive', 'pronto')]);
+    setLiveLabels([liveLabel('duped', 'Scrive', modelReadyForC(original) ? 'gi\u00e0 caricato' : 'caricamento\u2026')]);
+    await nextFrame();
     const { instance: originalInstance, wasLoaded: originalWasLoaded } = await ensureModelForC(original);
+    setLiveState('duped', 'pronto');
     try {
       for (let index = 0; index < C_SAMPLES && !cAbort; index += 1) {
         const cell = cCells.get(index);
         cell.classList.add('is-current');
         const sampleStart = Date.now();
-        let buffer = '';
-        const ids = await models.generateSampleStream(originalInstance, (text) => {
-          buffer += text;
-          setCurrentText(buffer);
-        });
+        const ids = await models.generateSample(originalInstance);
         cSampleTimes.push(Date.now() - sampleStart);
         cell.classList.remove('is-current');
         cell.classList.add('is-written');
+        const text = originalInstance.tokenizer.decode(ids);
         cSamples.push({
           index,
           ids,
-          text: originalInstance.tokenizer.decode(ids),
+          text,
           nllOriginal: null,
           nllDeduped: null,
           verified: null,
         });
+        setCurrentText(text);
         updateLiveProgress(cSamples.length, C_SAMPLES, '', C_SAMPLES - cSamples.length);
         setCStepCount(1, cSamples.length, C_SAMPLES);
         if (cSamples.length % C_ANNOUNCE_EVERY === 0) {
           setCStatus(`Passo 1: scritti ${cSamples.length} testi su ${C_SAMPLES}.`);
         }
+        await nextFrame();
       }
     } finally {
       clearInterval(cTimer);
@@ -1763,12 +1795,13 @@ async function runModeC() {
         setCStep(2);
         setCStatus('Passo 2: i due modelli leggono ogni testo e dicono quanto se lo aspettavano\u2026');
         setLiveLabels([
-          liveLabel('duped', 'Legge', 'caricamento\u2026'),
-          liveLabel('deduped', 'Legge', 'caricamento\u2026'),
+          liveLabel('duped', 'Legge', modelReadyForC(original) ? 'gi\u00e0 caricato' : 'caricamento\u2026'),
+          liveLabel('deduped', 'Legge', modelReadyForC(twin) ? 'gi\u00e0 caricato' : 'caricamento\u2026'),
         ]);
         for (const cell of cCells.values()) {
           cell.classList.remove('is-written');
         }
+        await nextFrame();
         for (let index = 0; index < cSamples.length && !cAbort; index += 1) {
           const sample = cSamples[index];
           const readStart = Date.now();
@@ -1788,6 +1821,7 @@ async function runModeC() {
           if ((index + 1) % C_ANNOUNCE_EVERY === 0) {
             setCStatus(`Passo 2: il modello originale ha letto ${index + 1} testi su ${cSamples.length}.`);
           }
+          await nextFrame();
         }
         setLiveState('duped', cAbort && cSamples[cSamples.length - 1].nllOriginal === null ? 'interrotto' : 'fatto');
       }
@@ -1798,7 +1832,10 @@ async function runModeC() {
       return;
     }
     setLiveState('duped', 'fatto');
+    setLiveState('deduped', modelReadyForC(twin) ? 'gi\u00e0 caricato' : 'caricamento\u2026');
+    await nextFrame();
     const { instance: twinInstance, wasLoaded: twinWasLoaded } = await ensureModelForC(twin);
+    await nextFrame();
     try {
       for (let index = 0; index < cSamples.length && !cAbort; index += 1) {
         const sample = cSamples[index];
@@ -1821,6 +1858,7 @@ async function runModeC() {
         if ((index + 1) % C_ANNOUNCE_EVERY === 0) {
           setCStatus(`Passo 2: il gemello deduplicato ha letto ${index + 1} testi su ${cSamples.length}.`);
         }
+        await nextFrame();
       }
       setLiveState('deduped', 'fatto');
     } finally {
@@ -1834,6 +1872,7 @@ async function runModeC() {
         : Number.POSITIVE_INFINITY,
     })));
     const grid = document.getElementById('c-grid');
+    await nextFrame();
     await flipReorder(grid, ranked.map((sample) => cCells.get(sample.index)));
     setLiveLabels([]);
     document.getElementById('c-axis').hidden = false;
@@ -1851,27 +1890,19 @@ async function runModeC() {
         cell.querySelector('.c-half.c-orig').classList.remove('lit');
         cell.querySelector('.c-half.c-dedup').classList.remove('lit');
       }
-      for (const sample of ranked) {
+      await nextFrame();
+      for (let position = 0; position < ranked.length && !cAbort; position += 1) {
+        const sample = ranked[position];
+        const cell = cCells.get(sample.index);
+        cell.classList.add('is-current');
+        setVerifyExam(sample, position, false);
         sample.verified = await fingerprints.verify(sample.ids, cFingerprints.lookup);
-      }
-      const pace = Math.max(1, Math.min(C_VERIFY_PACE_MS, C_VERIFY_MAX_MS / ranked.length));
-      if (!reducedMotion()) {
-        await new Promise((resolve) => setTimeout(resolve, pace));
-      }
-      for (let position = 0; position < ranked.length; position += 1) {
-        const cell = cCells.get(ranked[position].index);
-        if (reducedMotion()) {
-          setCStepCount(3, position + 1, ranked.length);
-          applyVerify(ranked[position], cell);
-        } else {
-          setTimeout(((sample, sampleCell, at) => () => {
-            setCStepCount(3, position + 1, ranked.length);
-            applyVerify(sample, sampleCell);
-          })(ranked[position], cell, null), position * pace);
-        }
-      }
-      if (!reducedMotion()) {
-        await new Promise((resolve) => setTimeout(resolve, ranked.length * pace + 60));
+        applyVerify(sample, cell);
+        cell.classList.remove('is-current');
+        setVerifyExam(sample, position, true);
+        setCStepCount(3, position + 1, ranked.length);
+        updateLiveProgress(position + 1, ranked.length, 'verificati ', 0, []);
+        await nextFrame();
       }
     } else {
       for (const sample of ranked) {

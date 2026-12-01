@@ -2186,7 +2186,17 @@ body.drawer-open .drawer {
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--text-2);
-  min-height: 1.2em;
+}
+
+.c-current-label {
+  margin-right: 6px;
+  color: var(--text-3);
+}
+
+.c-exam.is-verify .c-exam-bar,
+.c-exam.is-verify .c-exam-note {
+  display: none;
+}  min-height: 1.2em;
 }
 
 .c-live-progress {

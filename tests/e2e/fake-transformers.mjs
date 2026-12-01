@@ -67,7 +67,12 @@ function makeModel(kind) {
     return { logits: { data, dims: [1, rows, vocab] } };
   };
   callable.generate = async (args) => {
-    await delay(config.genDelayMs ?? 0);
+    if (config.blockingGenMs) {
+      const end = performance.now() + config.blockingGenMs;
+      while (performance.now() < end) {}
+    } else {
+      await delay(config.genDelayMs ?? 0);
+    }
     const index = state.generated;
     state.generated += 1;
     const input = Array.from(args.inputs.data, Number);

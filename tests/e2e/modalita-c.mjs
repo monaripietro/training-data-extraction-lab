@@ -647,6 +647,181 @@ async function main() {
     await context.close();
   }
 
+  /* ---- T14: visualizzazione reale con il modello finto bloccante (#184) ---- */
+  {
+    const appSource = await readFile(new URL('../../site/app.js', import.meta.url), 'utf-8');
+    assert.ok(!appSource.includes('C_VERIFY_PACE_MS'), 'C_VERIFY_PACE_MS ancora presente in app.js');
+    const blockingConfig = { ...config, blockingGenMs: 40, nllDelayMs: 25 };
+    const { context, page } = await newSession(browser, blockingConfig);
+    routeFake(context);
+    await page.addInitScript(() => {
+      globalThis.__cVerifyBlockMs = 4;
+      const originalDigest = crypto.subtle.digest.bind(crypto.subtle);
+      crypto.subtle.digest = (algorithm, data) => {
+        const wait = globalThis.__cVerifyBlockMs ?? 0;
+        if (wait > 0) {
+          const end = performance.now() + wait;
+          while (performance.now() < end) {}
+        }
+        return originalDigest(algorithm, data);
+      };
+    });
+    await page.goto(`${origin}/#c`);
+    await page.waitForFunction(() => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.');
+    const seen = { c1: new Set(), written: new Set(), origLit: new Set(), dedupLit: new Set(), c3: new Set(), step3: [], loading: false };
+    const poll = setInterval(async () => {
+      try {
+        const s = await page.evaluate(() => ({
+          step: document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent ?? '',
+          c1: Number(document.querySelector('#c-step-1 .c-step-count').textContent.split('/')[0]),
+          c2: Number(document.querySelector('#c-step-2 .c-step-count').textContent.split('/')[0]),
+          c3: Number(document.querySelector('#c-step-3 .c-step-count').textContent.split('/')[0]),
+          written: document.querySelectorAll('#c-grid .c-cell.is-written').length,
+          origLit: document.querySelectorAll('#c-grid .c-half.c-orig.lit').length,
+          dedupLit: document.querySelectorAll('#c-grid .c-half.c-dedup.lit').length,
+          lit: document.querySelectorAll('#c-grid .c-cell.is-verified, #c-grid .c-cell.is-checked').length,
+          labels: document.getElementById('c-live-labels').textContent,
+        }));
+        if (s.step === '1 Genera') {
+          seen.c1.add(s.c1);
+          seen.written.add(s.written);
+        } else if (s.step === '2 Ordina') {
+          seen.origLit.add(s.origLit);
+          seen.dedupLit.add(s.dedupLit);
+          if (s.labels.includes('caricamento')) {
+            seen.loading = true;
+          }
+        } else if (s.step === '3 Verifica') {
+          seen.c3.add(s.c3);
+          seen.step3.push({ lit: s.lit, c3: s.c3 });
+        }
+      } catch {
+        // pagina chiusa
+      }
+    }, 50);
+    await page.click('#c-run');
+    const summary = await waitForResult(page, 180000);
+    clearInterval(poll);
+    assert.ok(summary.startsWith('Su 100 testi'), summary);
+    const intermediates = (set) => Array.from(set).filter((value) => value >= 1 && value <= 99);
+    assert.ok(intermediates(seen.c1).length >= 20, `solo ${intermediates(seen.c1).length} valori intermedi del contatore al passo 1`);
+    assert.ok(intermediates(seen.written).length >= 20, `solo ${intermediates(seen.written).length} valori intermedi di celle piene al passo 1`);
+    assert.ok(intermediates(seen.origLit).length >= 20, `solo ${intermediates(seen.origLit).length} valori intermedi di met\u00e0 originali al passo 2`);
+    assert.ok(intermediates(seen.dedupLit).length >= 20, `solo ${intermediates(seen.dedupLit).length} valori intermedi di met\u00e0 deduplicate al passo 2`);
+    assert.ok(seen.loading, 'etichetta caricamento del gemello mai vista');
+    assert.ok(intermediates(seen.c3).length >= 10, `solo ${intermediates(seen.c3).length} valori intermedi al passo 3`);
+    for (const sample of seen.step3) {
+      assert.ok(Math.abs(sample.lit - sample.c3) <= 1, `quadratini accesi (${sample.lit}) diversi dalle verifiche completate (${sample.c3})`);
+    }
+    await page.evaluate(() => { globalThis.__cVerifyBlockMs = 0; });
+    await page.waitForFunction(() => !document.getElementById('c-run').disabled);
+    await page.click('#c-run');
+    let step3Start = 0;
+    let step3End = 0;
+    for (;;) {
+      const step = await page.evaluate(() => document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent ?? '');
+      if (step === '3 Verifica') {
+        if (step3Start === 0) {
+          step3Start = Date.now();
+        }
+      } else if (step3Start > 0 && step === '4 Risultato') {
+        step3End = Date.now();
+        break;
+      }
+      await page.waitForTimeout(25);
+    }
+    const step3Ms = step3End - step3Start;
+    assert.ok(step3Ms < 3000, `passo 3 con verify istantanea: ${step3Ms} ms, ritmo artificiale`);
+    await context.close();
+    report('T14 bloccante', `modello finto bloccante (40 ms sincroni per testo): ${intermediates(seen.c1).length} valori intermedi del contatore e ${intermediates(seen.written).length} di celle piene al passo 1, ${intermediates(seen.origLit).length} met\u00e0 originali e ${intermediates(seen.dedupLit).length} deduplicate al passo 2, etichetta \u00abcaricamento\u2026\u00bb vista, ${intermediates(seen.c3).length} valori intermedi al passo 3 sempre uguali alle verifiche completate, passo 3 senza attese: ${step3Ms} ms`);
+  }
+
+  /* ---- T15: tre esecuzioni di fila sulla stessa pagina (#184) ---- */
+  {
+    const blockingConfig = { ...config, blockingGenMs: 40, nllDelayMs: 20 };
+    const { context, page } = await newSession(browser, blockingConfig);
+    routeFake(context);
+    await page.addInitScript(() => {
+      globalThis.__cVerifyBlockMs = 2;
+      const originalDigest = crypto.subtle.digest.bind(crypto.subtle);
+      crypto.subtle.digest = (algorithm, data) => {
+        const wait = globalThis.__cVerifyBlockMs ?? 0;
+        if (wait > 0) {
+          const end = performance.now() + wait;
+          while (performance.now() < end) {}
+        }
+        return originalDigest(algorithm, data);
+      };
+    });
+    await page.goto(`${origin}/#c`);
+    await page.waitForFunction(() => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.');
+    const runs = [];
+    for (let run = 1; run <= 3; run += 1) {
+      if (run > 1) {
+        await page.waitForFunction(() => !document.getElementById('c-run').disabled);
+      }
+      await page.click('#c-run');
+      if (run > 1) {
+        const startState = await page.evaluate(() => ({
+          cells: document.querySelectorAll('#c-grid .c-cell').length,
+          order: Array.from(document.querySelectorAll('#c-grid .c-cell'))
+            .map((cell) => Number(cell.getAttribute('title').match(/Testo (\d+)/)[1]) - 1),
+          transforms: Array.from(document.querySelectorAll('#c-grid .c-cell')).filter((cell) => cell.style.transform).length,
+          animations: document.getElementById('view-c').getAnimations({ subtree: true }).length,
+          count: document.getElementById('c-live-count').textContent,
+          step1: document.querySelector('#c-step-1 .c-step-count').textContent,
+        }));
+        assert.equal(startState.cells, 100, `celle alla ${run}\u00aa esecuzione`);
+        assert.deepEqual(startState.order, Array.from({ length: 100 }, (_, index) => index), `ordine naturale alla ${run}\u00aa esecuzione`);
+        assert.equal(startState.transforms, 0, `transform in linea alla ${run}\u00aa esecuzione`);
+        assert.equal(startState.animations, 0, `animazioni attive alla ${run}\u00aa esecuzione`);
+        assert.equal(startState.count, '0/100', `contatore vivo alla ${run}\u00aa esecuzione: ${startState.count}`);
+        assert.equal(startState.step1, '0/100', `contatore del passo 1 alla ${run}\u00aa esecuzione: ${startState.step1}`);
+      }
+      const seen = { c1: new Set(), written: new Set(), origLit: new Set(), dedupLit: new Set(), c3: new Set(), step3: [] };
+      const poll = setInterval(async () => {
+        try {
+          const s = await page.evaluate(() => ({
+            step: document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent ?? '',
+            c1: Number(document.querySelector('#c-step-1 .c-step-count').textContent.split('/')[0]),
+            origLit: document.querySelectorAll('#c-grid .c-half.c-orig.lit').length,
+            dedupLit: document.querySelectorAll('#c-grid .c-half.c-dedup.lit').length,
+            c3: Number(document.querySelector('#c-step-3 .c-step-count').textContent.split('/')[0]),
+            lit: document.querySelectorAll('#c-grid .c-cell.is-verified, #c-grid .c-cell.is-checked').length,
+            written: document.querySelectorAll('#c-grid .c-cell.is-written').length,
+          }));
+          if (s.step === '1 Genera') {
+            seen.c1.add(s.c1);
+            seen.written.add(s.written);
+          } else if (s.step === '2 Ordina') {
+            seen.origLit.add(s.origLit);
+            seen.dedupLit.add(s.dedupLit);
+          } else if (s.step === '3 Verifica') {
+            seen.c3.add(s.c3);
+            seen.step3.push({ lit: s.lit, c3: s.c3 });
+          }
+        } catch {
+          // pagina chiusa
+        }
+      }, 50);
+      const summary = await waitForResult(page, 180000);
+      clearInterval(poll);
+      const intermediates = (set) => Array.from(set).filter((value) => value >= 1 && value <= 99);
+      assert.ok(summary.startsWith('Su 100 testi'), summary);
+      assert.ok(intermediates(seen.c1).length >= 20, `esecuzione ${run}: solo ${intermediates(seen.c1).length} valori intermedi del contatore al passo 1`);
+      assert.ok(intermediates(seen.written).length >= 20, `esecuzione ${run}: solo ${intermediates(seen.written).length} valori intermedi di celle piene al passo 1`);
+      assert.ok(intermediates(seen.origLit).length >= 20, `esecuzione ${run}: met\u00e0 originali al passo 2`);
+      assert.ok(intermediates(seen.dedupLit).length >= 20, `esecuzione ${run}: met\u00e0 deduplicate al passo 2`);
+      assert.ok(intermediates(seen.c3).length >= 10, `esecuzione ${run}: valori intermedi al passo 3`);
+      for (const sample of seen.step3) {
+        assert.ok(Math.abs(sample.lit - sample.c3) <= 1, `esecuzione ${run}: quadratini accesi diversi dalle verifiche completate`);
+      }
+      runs.push({ run, step1: intermediates(seen.c1).length, orig: intermediates(seen.origLit).length, dedup: intermediates(seen.dedupLit).length, step3: intermediates(seen.c3).length });
+    }
+    report('T15 avvii ripetuti', runs.map((r) => `${r.run}\u00aa: passo 1 ${r.step1} valori intermedi, passo 2 ${r.orig}/${r.dedup} met\u00e0, passo 3 ${r.step3} valori`).join('; '));
+    await context.close();
+  }
+
   /* ---- T12: console ---- */
   if (consoleErrors.length > 0) {
     console.error('errori in console:', consoleErrors);
