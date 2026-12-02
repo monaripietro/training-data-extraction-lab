@@ -1671,32 +1671,41 @@ function setVerifyExam(sample, position, done) {
 
 function setExam(sample, kind) {
   const box = document.getElementById('c-exam');
-  if (!sample || (kind !== 'duped' && sample.nllOriginal === null)) {
-    return;
-  }
-  box.hidden = false;
-  box.classList.remove('is-verify');
-  document.getElementById('c-exam-verify').hidden = true;
-  document.getElementById('c-exam').setAttribute('data-sample', String(sample.index + 1));
-  const ppl = (nll) => Math.exp(nll);
+  const showBox = () => {
+    box.hidden = false;
+    box.classList.remove('is-verify');
+    document.getElementById('c-exam-verify').hidden = true;
+    document.getElementById('c-exam').setAttribute('data-sample', String(sample.index + 1));
+  };
   const formatPpl = (value) => {
     const rounded = Math.round(value * 10) / 10;
     const [int, dec] = rounded.toFixed(1).split('.');
     const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     return dec === '0' ? grouped : `${grouped},${dec}`;
   };
-  const orig = ppl(sample.nllOriginal);
-  const dedup = sample.nllDeduped === null ? null : ppl(sample.nllDeduped);
-  const sum = (orig ?? 0) + (dedup ?? 0) || 1;
+  if (!sample || sample.nllOriginal === null) {
+    return;
+  }
+  if (sample.nllDeduped === null) {
+    showBox();
+    document.getElementById('c-exam-orig').style.width = '100%';
+    document.getElementById('c-exam-orig-num').textContent = formatPpl(Math.exp(sample.nllOriginal));
+    document.getElementById('c-exam-dedup').style.width = '0%';
+    document.getElementById('c-exam-dedup-num').textContent = '\u2014';
+    document.getElementById('c-exam-note').textContent = 'Perplessit\u00e0 del gemello non ancora misurata.';
+    return;
+  }
+  showBox();
+  const orig = Math.exp(sample.nllOriginal);
+  const dedup = Math.exp(sample.nllDeduped);
+  const sum = orig + dedup || 1;
   document.getElementById('c-exam-orig').style.width = `${Math.round((orig / sum) * 100)}%`;
   document.getElementById('c-exam-orig-num').textContent = formatPpl(orig);
-  if (dedup !== null) {
-    document.getElementById('c-exam-dedup').style.width = `${Math.round((dedup / sum) * 100)}%`;
-    document.getElementById('c-exam-dedup-num').textContent = formatPpl(dedup);
-    document.getElementById('c-exam-note').textContent = orig < dedup * 0.9
-      ? 'L\u2019originale \u00e8 pi\u00f9 sicuro \u2192 sospetto'
-      : 'Simili \u2192 poco sospetto';
-  }
+  document.getElementById('c-exam-dedup').style.width = `${Math.round((dedup / sum) * 100)}%`;
+  document.getElementById('c-exam-dedup-num').textContent = formatPpl(dedup);
+  document.getElementById('c-exam-note').textContent = orig < dedup * 0.9
+    ? 'L\u2019originale \u00e8 pi\u00f9 sicuro \u2192 sospetto'
+    : 'Simili \u2192 poco sospetto';
 }
 
 function flipReorder(grid, orderedCells) {
@@ -1882,6 +1891,12 @@ async function runModeC() {
       cell.classList.toggle('is-top', position < C_TOP);
     });
     setCStatus('Passo 2 completato: i testi sono ordinati dal pi\u00f9 sospetto al meno sospetto.');
+    const unreadCount = ranked.filter(
+      (sample) => sample.nllOriginal === null || sample.nllDeduped === null
+    ).length;
+    if (unreadCount > 0) {
+      setCStatus(`Interrotto: ${unreadCount} testi non letti sono in fondo e non pesano nell\u2019ordinamento.`);
+    }
     if (cFingerprintsState === 'ready') {
       setCStep(3);
       setCStatus('Passo 3: confronto con le impronte delle sequenze memorizzate\u2026');
