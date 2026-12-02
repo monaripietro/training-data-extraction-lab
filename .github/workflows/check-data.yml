@@ -21,7 +21,7 @@ jobs:
         run: bash tests/test_check_no_pile.sh
       - name: Test dello script dei prefissi (solo dati sintetici)
         run: python3 -m unittest discover tests
-      - name: Ogni issue con stato: deve avere un test misurabile
+      - name: "Ogni issue con etichetta stato: deve avere un test misurabile"
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
