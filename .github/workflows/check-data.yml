@@ -26,8 +26,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
-            --jq '{issues: ([.[] | .[]] | map(select(has("pull_request") | not)))}' > /tmp/issues.json
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq '[.[] | select(has("pull_request") | not)]' | jq -s '{issues: add}' > /tmp/issues.json
           python3 scripts/check_issue_tests.py --from-json /tmp/issues.json
       - name: Imposta Node.js
         uses: actions/setup-node@v4
