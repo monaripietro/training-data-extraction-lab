@@ -23,9 +23,12 @@ jobs:
         run: python3 -m unittest discover tests
       - name: Ogni issue con stato: deve avere un test misurabile
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: python3 scripts/check_issue_tests.py
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq '{issues: ([.[] | .[]] | map(select(has("pull_request") | not)))}' > /tmp/issues.json
+          python3 scripts/check_issue_tests.py --from-json /tmp/issues.json
       - name: Imposta Node.js
         uses: actions/setup-node@v4
         with:
