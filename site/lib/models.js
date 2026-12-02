@@ -183,7 +183,7 @@ export async function sampleNll(loaded, ids, transformersModule = null, meanNllF
   }
   const perToken = [];
   for (let position = 0; position < ids.length; position += 1) {
-    perToken.push(row(position + 1));
+    perToken.push(row(position));
   }
   return meanNllFn(perToken, ids);
 }

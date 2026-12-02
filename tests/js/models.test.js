@@ -168,12 +168,30 @@ test('sampleNll averages the negative log-likelihood of the 64 ids', async () =>
   const data = new Float32Array(rows * vocab);
   const ids = Array.from({ length: 64 }, (_, index) => index % vocab);
   for (let row = 0; row < rows; row += 1) {
-    const target = row === 0 ? 0 : ids[row - 1];
-    data[row * vocab + target] = 4;
+    const target = row < ids.length ? ids[row] : 0;
+    data[row * vocab + target] = 20;
   }
   const model = async () => ({ logits: { data, dims: [1, rows, vocab] } });
   const value = await sampleNll({ model }, ids, fakeModule, meanNll);
-  assert.ok(value > 0 && value < 0.2);
+  assert.ok(value >= 0 && value < 0.001);
+});
+
+test('sampleNll evaluates each target with the row that precedes it', async () => {
+  const vocab = 8;
+  const rows = 65;
+  const ids = Array.from({ length: 64 }, (_, index) => index % vocab);
+  const buildModel = (shift) => {
+    const data = new Float32Array(rows * vocab);
+    for (let row = 0; row < rows; row += 1) {
+      const target = row - shift >= 0 && row - shift < ids.length ? ids[row - shift] : 0;
+      data[row * vocab + target] = 20;
+    }
+    return async () => ({ logits: { data, dims: [1, rows, vocab] } });
+  };
+  const correct = await sampleNll({ model: buildModel(0) }, ids, fakeModule, meanNll);
+  assert.ok(correct < 0.001);
+  const shifted = await sampleNll({ model: buildModel(1) }, ids, fakeModule, meanNll);
+  assert.ok(shifted > 10);
 });
 
 test('sampleNll rejects logits with too few positions', async () => {
