@@ -41,3 +41,13 @@ class VersioneRiferimentiLocali(unittest.TestCase):
                 if ref.startswith("./") and "?v=dev" not in ref:
                     errori.append(f"{path.name}: {ref}")
         self.assertEqual(errori, [])
+
+    def test_fetch_file_locali_con_versione(self):
+        errori = []
+        for path in sorted(SITE.glob("*.js")):
+            for ref in re.findall(r"fetch\('([^']+)'\)", path.read_text(encoding="utf-8")):
+                if ref.startswith(("http://", "https://", "data:")):
+                    continue
+                if "?v=dev" not in ref:
+                    errori.append(f"{path.name}: {ref}")
+        self.assertEqual(errori, [])

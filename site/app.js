@@ -1022,7 +1022,7 @@ async function loadPublicPrefixes() {
 
 async function loadControls() {
   try {
-    const response = await fetch('controls.json');
+    const response = await fetch('controls.json?v=dev');
     if (!response.ok) {
       throw new Error(`risposta ${response.status}`);
     }
@@ -1472,12 +1472,12 @@ async function loadFingerprints() {
   const status = document.getElementById('c-fp-status');
   status.textContent = 'Scarico il file delle impronte…';
   try {
-    const manifestResponse = await fetch('fingerprints/memorized-70m.json');
+    const manifestResponse = await fetch('fingerprints/memorized-70m.json?v=dev');
     if (!manifestResponse.ok) {
       throw new Error(`risposta ${manifestResponse.status}`);
     }
     const manifest = await manifestResponse.json();
-    const response = await fetch('fingerprints/memorized-70m.bin');
+    const response = await fetch('fingerprints/memorized-70m.bin?v=dev');
     if (!response.ok) {
       throw new Error(`risposta ${response.status}`);
     }
