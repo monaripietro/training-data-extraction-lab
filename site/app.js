@@ -384,7 +384,6 @@ function renderModeBResult(entry, generatedIds, instance) {
 }
 
 async function generateModeB() {
-  setBusyButton('b-generate', true, 'Genero…');
   if (selectedPrefix === null) {
     setModeBStatus('Scegli prima un prefisso dall\u2019elenco.');
     return;
@@ -395,6 +394,7 @@ async function generateModeB() {
     setModeBStatus('Carica prima un modello.');
     return;
   }
+  setBusyButton('b-generate', true, 'Genero…');
   document.getElementById('b-generate').disabled = true;
   setModeBStatus('Generazione in corso…');
   try {
@@ -1271,7 +1271,6 @@ function renderModeACells(generatedTexts, repetition) {
 }
 
 async function generateModeA() {
-  setBusyButton('a-generate', true, 'Genero…');
   const modelKey = document.getElementById('a-model').value;
   const instance = loaded.get(modelKey);
   const text = document.getElementById('a-text').value;
@@ -1283,6 +1282,7 @@ async function generateModeA() {
     setModeAStatus('Scrivi prima un testo di partenza.');
     return;
   }
+  setBusyButton('a-generate', true, 'Genero…');
   modeACompareBusy = true;
   updateModeControls();
   setModeAStatus('Generazione in corso…');
@@ -1345,11 +1345,11 @@ function renderModeCSide(prefix, generatedIds, instance, suffix) {
 }
 
 async function generateModeC() {
-  setBusyButton('b-compare', true, 'Confronto…');
   if (selectedPrefix === null) {
     setCompareStatus('Scegli prima un prefisso dall’elenco.');
     return;
   }
+  setBusyButton('b-compare', true, 'Confronto…');
   modeACompareBusy = true;
   updateModeControls();
   document.getElementById('b-compare-result').hidden = true;
