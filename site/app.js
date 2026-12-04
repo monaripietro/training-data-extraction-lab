@@ -837,6 +837,7 @@ function setupResponsiveLayout() {
     }
     closeSidebarPanel();
     closeAlertFull();
+    closeConfirmPrefix();
     if (!morePanel.hidden) {
       setMorePanel(false);
       moreToggle.focus();
@@ -845,13 +846,51 @@ function setupResponsiveLayout() {
 
   document.getElementById('af-close').addEventListener('click', closeAlertFull);
   document.getElementById('af-scrim').addEventListener('click', closeAlertFull);
+  document.getElementById('confirm-ok').addEventListener('click', () => {
+    const entry = pendingPrefix;
+    closeConfirmPrefix();
+    if (entry) {
+      applyPrefixSelection(entry);
+    }
+  });
+  document.getElementById('confirm-cancel').addEventListener('click', closeConfirmPrefix);
+  document.getElementById('confirm-scrim').addEventListener('click', closeConfirmPrefix);
 }
 
-function choosePrefix(entry) {
+function resultVisible() {
+  return (
+    !document.getElementById('b-result').hidden ||
+    !document.getElementById('b-compare-result').hidden
+  );
+}
+
+let pendingPrefix = null;
+
+function openConfirmPrefix() {
+  document.getElementById('confirm-scrim').hidden = false;
+  const box = document.getElementById('confirm-box');
+  box.hidden = false;
+  document.getElementById('confirm-cancel').focus();
+}
+
+function closeConfirmPrefix() {
+  document.getElementById('confirm-box').hidden = true;
+  document.getElementById('confirm-scrim').hidden = true;
+  pendingPrefix = null;
+}
+
+function applyPrefixSelection(entry) {
   selectedPrefix = entry;
   document.getElementById('b-alert').hidden = true;
   document.getElementById('b-compare-alert').hidden = true;
   document.getElementById('b-compare-comment').hidden = true;
+  document.getElementById('b-result').hidden = true;
+  document.getElementById('b-compare-result').hidden = true;
+  const empty = document.getElementById('b-empty');
+  empty.hidden = false;
+  empty.textContent = bState === 'confronto'
+    ? 'Scegli un prefisso e premi «Confronta».'
+    : 'Scegli un prefisso e premi «Genera».';
   closeSidebarPanel();
   renderPrefixList();
   updateModeControls();
@@ -861,6 +900,15 @@ function choosePrefix(entry) {
       ? 'Prefisso selezionato: premi «Confronta» per usare i due modelli.'
       : 'Prefisso selezionato: premi «Genera» per creare la continuazione.'
   );
+}
+
+function choosePrefix(entry) {
+  if (entry !== selectedPrefix && resultVisible()) {
+    pendingPrefix = entry;
+    openConfirmPrefix();
+    return;
+  }
+  applyPrefixSelection(entry);
 }
 
 function renderPrefixList() {

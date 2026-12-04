@@ -1571,6 +1571,13 @@ label {
   flex: none;
 }
 
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
 .compare-head {
   display: flex;
   flex-wrap: wrap;
