@@ -12,6 +12,7 @@ import * as views from './lib/views.js?v=dev';
 import * as ui from './lib/ui.js?v=dev';
 import { combineEntries, validateEntries, mergeAndShuffle } from './lib/prefixes.js?v=dev';
 import * as entryTexts from './lib/entryTexts.js?v=dev';
+import { barHeights } from './lib/bars.js?v=dev';
 import {
   exactMatch,
   commonPrefixLength,
@@ -1707,6 +1708,32 @@ function setLiveState(kind, state) {
   }
 }
 
+function applyBarHeight(half, height) {
+  if (!half) {
+    return;
+  }
+  if (height === null) {
+    half.classList.remove('is-scaled');
+    half.style.removeProperty('--bar-height');
+    return;
+  }
+  half.classList.add('is-scaled');
+  half.style.setProperty('--bar-height', `${height.toFixed(1)}%`);
+}
+
+function scaleBars(samples) {
+  const original = barHeights(samples.map((sample) => sample.nllOriginal));
+  const deduped = barHeights(samples.map((sample) => sample.nllDeduped));
+  samples.forEach((sample, position) => {
+    const cell = cCells.get(sample.index);
+    if (!cell) {
+      return;
+    }
+    applyBarHeight(cell.querySelector('.c-half.c-orig'), original[position]);
+    applyBarHeight(cell.querySelector('.c-half.c-dedup'), deduped[position]);
+  });
+}
+
 function buildGrid() {
   const grid = document.getElementById('c-grid');
   grid.textContent = '';
@@ -1719,8 +1746,10 @@ function buildGrid() {
       'aria-label': `Testo ${index + 1}`,
     });
     cell.append(
-      ui.el('span', { class: 'c-half c-orig', 'aria-hidden': 'true' }),
-      ui.el('span', { class: 'c-half c-dedup', 'aria-hidden': 'true' }),
+      ui.el('span', { class: 'c-half c-orig', 'aria-hidden': 'true' },
+        ui.el('span', { class: 'c-half-bar' })),
+      ui.el('span', { class: 'c-half c-dedup', 'aria-hidden': 'true' },
+        ui.el('span', { class: 'c-half-bar' })),
       ui.el('span', { class: 'c-mark', 'aria-hidden': 'true', text: '' })
     );
     const sampleIndex = index;
@@ -2016,6 +2045,7 @@ async function runModeC() {
     } finally {
       releaseModelFromC(twin, twinWasLoaded);
     }
+    scaleBars(cSamples);
     setCurrentText('');
     const ranked = rank(cSamples.map((sample) => ({
       ...sample,
