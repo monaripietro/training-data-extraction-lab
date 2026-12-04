@@ -2576,3 +2576,207 @@ body.drawer-open .drawer {
     display: none;
   }
 }
+
+/* Grafico «Perché è sospetto» e risultato della C (issue #181). */
+
+.c-scatter-card {
+  flex: 0 0 460px;
+  max-width: 460px;
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.c-scatter-intro {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.c-scatter-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.c-scatter-zone {
+  fill: var(--accent-soft);
+  opacity: 0.55;
+}
+
+.c-scatter-diagonal {
+  stroke: var(--text-3);
+  stroke-dasharray: 4 4;
+  stroke-width: 1;
+}
+
+.c-scatter-label {
+  fill: var(--text-2);
+  font-size: 10px;
+}
+
+.c-scatter-zone-label {
+  fill: var(--accent);
+  font-weight: 600;
+}
+
+.c-dot {
+  cursor: pointer;
+  outline: none;
+}
+
+.c-dot-core {
+  fill: var(--text-3);
+}
+
+.c-dot.is-verified .c-dot-core {
+  fill: var(--ok);
+}
+
+.c-dot-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.c-dot-check {
+  fill: var(--on-accent, #fff);
+  font-size: 7px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.c-dot.is-verified .c-dot-check {
+  fill: #fff;
+}
+
+.c-dot.is-hot .c-dot-core,
+.c-cell.is-hot,
+.c-top-item.is-hot {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.c-dot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.c-scatter-legend {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+.c-ring-sample {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 10px;
+  vertical-align: -2px;
+}
+
+.c-writer {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.c-detail-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.c-detail-bar .lbl {
+  flex: 0 0 130px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.c-detail-bar .c-exam-track {
+  flex: 1;
+}
+
+.c-ratio {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+}
+
+.c-verify {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+}
+
+.c-verify.verified {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.c-verify.unverified {
+  color: var(--text-2);
+}
+
+.c-detail .c-sample-text {
+  margin-top: 8px;
+}
+
+.c-top-item .c-top-ratio {
+  margin-left: auto;
+  color: var(--text-2);
+}
+
+.c-top-item .c-mark {
+  margin-left: 0;
+}
+
+.c-table-wrap {
+  margin-top: 8px;
+}
+
+.c-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.c-table th button {
+  font: inherit;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  cursor: pointer;
+  text-align: left;
+}
+
+.c-table td,
+.c-table th {
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.c-table td.verified {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.c-table td.unverified {
+  color: var(--text-2);
+}
+
+@media (max-width: 1199px) {
+  .c-scatter-card {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}

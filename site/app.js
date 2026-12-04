@@ -26,7 +26,8 @@ import * as batch from './lib/batch.js?v=dev';
 import { TOUR_STEPS, hasNext, hasPrev } from './lib/tour.js?v=dev';
 import * as experimentLog from './lib/log.js?v=dev';
 import * as fingerprints from './lib/fingerprints.js?v=dev';
-import { meanNll, suspicionScore, rank, resultSentence } from './lib/suspicion.js?v=dev';
+import { meanNll, suspicionScore, rank, resultSentence, perplexity, formatPpl, formatRatio, positionLabel } from './lib/suspicion.js?v=dev';
+import { scatterLayout } from './lib/scatter.js?v=dev';
 import { maskText } from './lib/mask.js?v=dev';
 import { noteFor, validateNotes } from './lib/prefix-notes.js?v=dev';
 import { compareComment } from './lib/result-comment.js?v=dev';
@@ -1567,6 +1568,8 @@ let cSamples = [];
 let cCells = new Map();
 let cTimer = null;
 let cStartedAt = 0;
+let cRanked = null;
+let cTableSort = { key: 'position', dir: 1 };
 let cSampleTimes = [];
 let cReadTimes = [];
 
@@ -1728,6 +1731,7 @@ function buildGrid() {
         showCSample(sample, position);
       }
     });
+    wireCHot(cell, sampleIndex);
     grid.append(cell);
     cCells.set(index, cell);
   }
@@ -1746,6 +1750,14 @@ function resetCLiveArea() {
   exam.classList.remove('is-verify');
   document.getElementById('c-exam-verify').hidden = true;
   document.getElementById('c-detail').hidden = true;
+  document.getElementById('c-scatter-card').hidden = true;
+  document.getElementById('c-scatter').textContent = '';
+  for (const cell of cCells.values()) {
+    cell.classList.remove('is-hot');
+  }
+  document.querySelectorAll('#c-top .c-top-item.is-hot').forEach((node) => node.classList.remove('is-hot'));
+  document.querySelectorAll('#c-scatter .c-dot.is-hot').forEach((node) => node.classList.remove('is-hot'));
+  resetCTableView();
   document.getElementById('c-current-text').textContent = '';
   document.getElementById('c-current-text').title = '';
   document.getElementById('c-current-label').hidden = true;
@@ -2010,7 +2022,13 @@ async function runModeC() {
       score: sample.nllOriginal !== null && sample.nllDeduped !== null
         ? suspicionScore(sample.nllOriginal, sample.nllDeduped)
         : Number.POSITIVE_INFINITY,
+      perplexityOriginal: sample.nllOriginal !== null ? perplexity(sample.nllOriginal) : null,
+      perplexityDeduped: sample.nllDeduped !== null ? perplexity(sample.nllDeduped) : null,
     })));
+    ranked.forEach((sample, position) => {
+      sample.position = position;
+    });
+    cRanked = ranked;
     const grid = document.getElementById('c-grid');
     await nextFrame();
     await flipReorder(grid, ranked.map((sample) => cCells.get(sample.index)));
@@ -2077,8 +2095,125 @@ function applyVerify(sample, cell) {
 }
 
 function cSampleLabel(sample, position) {
-  return `Testo ${sample.index + 1}, posizione ${position + 1} per sospetto: `
+  return `Testo ${sample.index + 1}, ${positionLabel(position)} per sospetto, `
+    + `rapporto ${formatRatio(sample.score)}: `
     + (sample.verified === true ? 'verificato' : '? Non verificato');
+}
+
+function cPointLabel(sample, position) {
+  return `Testo ${sample.index + 1}: `
+    + `originale ${formatPpl(sample.perplexityOriginal)}, `
+    + `gemello ${formatPpl(sample.perplexityDeduped)}, `
+    + `rapporto ${formatRatio(sample.score)}, `
+    + `${positionLabel(position)} per sospetto, `
+    + (sample.verified === true ? 'verificato' : 'non verificato');
+}
+
+function setCHot(index, on) {
+  cCells.get(index)?.classList.toggle('is-hot', on);
+  document.querySelector(`#c-top .c-top-item[data-index="${index}"]`)?.classList.toggle('is-hot', on);
+  document.querySelector(`#c-scatter [data-index="${index}"]`)?.classList.toggle('is-hot', on);
+}
+
+function wireCHot(node, index) {
+  node.addEventListener('mouseenter', () => setCHot(index, true));
+  node.addEventListener('mouseleave', () => setCHot(index, false));
+  node.addEventListener('focus', () => setCHot(index, true));
+  node.addEventListener('blur', () => setCHot(index, false));
+}
+
+function svgEl(name, attributes = {}) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const [key, value] of Object.entries(attributes)) {
+    node.setAttribute(key, value);
+  }
+  return node;
+}
+
+function renderCScatter(ranked) {
+  const holder = document.getElementById('c-scatter');
+  holder.textContent = '';
+  const width = 420;
+  const height = 260;
+  const layout = scatterLayout(ranked, { width, height, topCount: C_TOP });
+  const svg = svgEl('svg', {
+    viewBox: `0 0 ${width} ${height}`,
+    class: 'c-scatter-svg',
+    'aria-hidden': 'false',
+  });
+  const region = layout.region;
+  svg.append(svgEl('polygon', {
+    points: `${region.x1},${region.y1} ${region.x2},${region.y1} ${region.x2},${region.y2}`,
+    class: 'c-scatter-zone',
+  }));
+  svg.append(svgEl('line', {
+    x1: layout.diagonal.x1,
+    y1: layout.diagonal.y1,
+    x2: layout.diagonal.x2,
+    y2: layout.diagonal.y2,
+    class: 'c-scatter-diagonal',
+  }));
+  const diagonalLabel = svgEl('text', {
+    x: layout.diagonal.x1 + 6,
+    y: layout.diagonal.y1 - 6,
+    class: 'c-scatter-label',
+  });
+  diagonalLabel.textContent = 'stessa sicurezza';
+  svg.append(diagonalLabel);
+  const zoneLabel = svgEl('text', {
+    x: region.x2,
+    y: region.y1 - 6,
+    class: 'c-scatter-label c-scatter-zone-label',
+    'text-anchor': 'end',
+  });
+  zoneLabel.textContent = 'l\u2019originale \u00e8 pi\u00f9 sicuro: sospetto';
+  svg.append(zoneLabel);
+  const xLabel = svgEl('text', {
+    x: (region.x1 + region.x2) / 2,
+    y: height - 8,
+    class: 'c-scatter-label',
+    'text-anchor': 'middle',
+  });
+  xLabel.textContent = 'Quanto se lo aspettava il gemello deduplicato';
+  svg.append(xLabel);
+  const yLabel = svgEl('text', {
+    x: 10,
+    y: (layout.diagonal.y2 + region.y1) / 2,
+    class: 'c-scatter-label',
+    'text-anchor': 'middle',
+    transform: `rotate(-90 10 ${(layout.diagonal.y2 + region.y1) / 2})`,
+  });
+  yLabel.textContent = 'Quanto se lo aspettava il modello originale';
+  svg.append(yLabel);
+  for (const point of layout.points) {
+    const sample = ranked[point.position] ?? point;
+    const group = svgEl('g', {
+      class: `c-dot${sample.verified === true ? ' is-verified' : ''}${point.top ? ' is-ring' : ''}`,
+      role: 'button',
+      tabindex: '0',
+      'data-index': String(sample.index),
+      'aria-label': cPointLabel(sample, point.position),
+    });
+    if (point.top) {
+      group.append(svgEl('circle', { cx: point.cx, cy: point.cy, r: 7, class: 'c-dot-ring' }));
+    }
+    group.append(svgEl('circle', { cx: point.cx, cy: point.cy, r: 4, class: 'c-dot-core' }));
+    if (sample.verified === true) {
+      const check = svgEl('text', {
+        x: point.cx,
+        y: point.cy + 3.5,
+        class: 'c-dot-check',
+        'text-anchor': 'middle',
+      });
+      check.textContent = '\u2713';
+      group.append(check);
+    }
+    group.addEventListener('click', () => showCSample(sample, point.position));
+    wireCHot(group, sample.index);
+    svg.append(group);
+  }
+  holder.append(svg);
+  document.getElementById('c-scatter-card').hidden = false;
 }
 
 function renderModeCResult(ranked) {
@@ -2114,18 +2249,25 @@ function renderModeCResult(ranked) {
     const button = ui.el('button', {
       type: 'button',
       class: 'c-top-item',
+      'data-index': String(sample.index),
       'aria-label': cSampleLabel(sample, position),
     });
     button.append(
+      ui.el('span', { class: 'num', text: `Testo ${sample.index + 1}` }),
+      ui.el('span', { class: 'num c-top-ratio', text: `rapporto ${formatRatio(sample.score)}` }),
       ui.el('span', {
         class: `c-mark ${verified ? 'verified' : 'unverified'}`,
-        text: verified ? '\u2713 Nei dati di addestramento' : '? Non verificato',
+        'aria-hidden': 'true',
+        text: verified ? '\u2713' : '?',
       }),
-      ui.el('span', { class: 'num', text: `Testo ${sample.index + 1}` })
+      ui.el('span', { class: 'visually-hidden', text: verified ? 'nei dati di addestramento' : 'non verificato' })
     );
     button.addEventListener('click', () => showCSample(sample, position));
+    wireCHot(button, sample.index);
     list.append(ui.el('li', {}, button));
   });
+  renderCScatter(ranked);
+  resetCTableView();
   document.getElementById('c-result').hidden = false;
   document.getElementById('c-exam').hidden = true;
   document.getElementById('view-c').classList.add('is-done');
@@ -2144,6 +2286,17 @@ function renderModeCResult(ranked) {
   });
 }
 
+function cDetailBar(label, value, maxValue) {
+  const width = maxValue > 0 ? Math.max(2, Math.round((value / maxValue) * 100)) : 0;
+  return ui.el('div', { class: 'c-detail-bar' },
+    ui.el('span', { class: 'lbl', text: label }),
+    ui.el('span', { class: 'c-exam-track' },
+      ui.el('i', { style: `width: ${width}%;` })
+    ),
+    ui.el('span', { class: 'num', text: formatPpl(value) })
+  );
+}
+
 function showCSample(sample, position) {
   for (const cell of cCells.values()) {
     cell.classList.remove('is-selected');
@@ -2152,10 +2305,134 @@ function showCSample(sample, position) {
   const box = document.getElementById('c-detail');
   box.textContent = '';
   box.hidden = false;
+  const verified = sample.verified === true;
+  const maxPpl = Math.max(sample.perplexityOriginal ?? 0, sample.perplexityDeduped ?? 0);
   box.append(
-    ui.el('h3', { text: `Testo ${sample.index + 1}, posizione ${position + 1} per sospetto` }),
-    ui.el('p', { class: 'c-sample-text', text: maskText(sample.text ?? '') })
+    ui.el('h3', { text: `Testo ${sample.index + 1} \u00b7 ${positionLabel(position)} per sospetto` }),
+    ui.el('p', {
+      class: 'c-writer',
+      text: 'Scritto da: Pythia 70M (dati originali). Letto anche dal gemello deduplicato, per confronto.',
+    })
   );
+  if (sample.perplexityOriginal !== null) {
+    box.append(cDetailBar('Modello originale: perplessit\u00e0', sample.perplexityOriginal, maxPpl));
+  }
+  if (sample.perplexityDeduped !== null) {
+    box.append(cDetailBar('Gemello deduplicato: perplessit\u00e0', sample.perplexityDeduped, maxPpl));
+  }
+  if (sample.score !== Number.POSITIVE_INFINITY) {
+    box.append(ui.el('p', {
+      class: 'c-ratio',
+      text: `Rapporto ${formatRatio(sample.score)}: pi\u00f9 \u00e8 basso, pi\u00f9 il testo \u00e8 sospetto.`,
+    }));
+  }
+  box.append(ui.el('p', {
+    class: `c-verify ${verified ? 'verified' : 'unverified'}`,
+    text: verified
+      ? '\u2713 Trovato nelle impronte: \u00e8 un pezzo dei dati di addestramento'
+      : '? Non trovato nelle impronte: non vuol dire che sia inventato',
+  }));
+  box.append(ui.el('p', { class: 'c-sample-text', text: maskText(sample.text ?? '') }));
+}
+
+function cTableRow(sample, position) {
+  return ui.el('tr', {},
+    ui.el('td', { class: 'num', text: String(position + 1) }),
+    ui.el('td', { class: 'num', text: `Testo ${sample.index + 1}` }),
+    ui.el('td', { class: 'num', text: sample.perplexityOriginal !== null ? formatPpl(sample.perplexityOriginal) : '\u2014' }),
+    ui.el('td', { class: 'num', text: sample.perplexityDeduped !== null ? formatPpl(sample.perplexityDeduped) : '\u2014' }),
+    ui.el('td', { class: 'num', text: sample.score !== Number.POSITIVE_INFINITY ? formatRatio(sample.score) : '\u2014' }),
+    ui.el('td', {
+      class: sample.verified === true ? 'verified' : 'unverified',
+      text: sample.verified === true ? '\u2713 nei dati' : '? non verificato',
+    })
+  );
+}
+
+function renderCTable() {
+  const holder = document.getElementById('c-table-holder');
+  if (!cRanked) {
+    return;
+  }
+  const rows = cRanked.map((sample, position) => ({
+    sample,
+    position,
+    index: sample.index,
+    pplOriginal: sample.perplexityOriginal ?? Number.POSITIVE_INFINITY,
+    pplDeduped: sample.perplexityDeduped ?? Number.POSITIVE_INFINITY,
+    ratio: sample.score,
+    verified: sample.verified === true ? 1 : 0,
+  }));
+  const { key, dir } = cTableSort;
+  rows.sort((a, b) => {
+    if (a[key] === b[key]) {
+      return a.sample.index - b.sample.index;
+    }
+    return (a[key] < b[key] ? -1 : 1) * dir;
+  });
+  holder.textContent = '';
+  const head = ui.el('tr', {});
+  for (const [key2, label] of [
+    ['position', 'Posizione'],
+    ['index', 'Testo'],
+    ['pplOriginal', 'Perplessit\u00e0 originale'],
+    ['pplDeduped', 'Perplessit\u00e0 gemello'],
+    ['ratio', 'Rapporto'],
+    ['verified', 'Verifica'],
+  ]) {
+    const th = ui.el('th', { scope: 'col' });
+    const button = ui.el('button', {
+      type: 'button',
+      text: label,
+      'aria-sort': cTableSort.key === key2
+        ? (cTableSort.dir === 1 ? 'ascending' : 'descending')
+        : 'none',
+    });
+    button.addEventListener('click', () => {
+      if (cTableSort.key === key2) {
+        cTableSort.dir = -cTableSort.dir;
+      } else {
+        cTableSort = { key: key2, dir: key2 === 'index' ? 1 : 1 };
+      }
+      renderCTable();
+    });
+    th.append(button);
+    head.append(th);
+  }
+  const table = ui.el('table', { class: 'c-table', 'aria-label': 'I 100 testi con posizione, perplessit\u00e0 dei due modelli, rapporto e verifica' },
+    ui.el('thead', {}, head)
+  );
+  const body = ui.el('tbody', {});
+  for (const row of rows) {
+    body.append(cTableRow(row.sample, row.position));
+  }
+  table.append(body);
+  holder.append(table);
+}
+
+function resetCTableView() {
+  const holder = document.getElementById('c-table-holder');
+  holder.hidden = true;
+  holder.textContent = '';
+  const toggle = document.getElementById('c-table-toggle');
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.textContent = 'Mostra come tabella';
+  cTableSort = { key: 'position', dir: 1 };
+}
+
+function toggleCTable() {
+  const holder = document.getElementById('c-table-holder');
+  const toggle = document.getElementById('c-table-toggle');
+  if (holder.hidden) {
+    renderCTable();
+    holder.hidden = false;
+    toggle.setAttribute('aria-expanded', 'true');
+    toggle.textContent = 'Nascondi la tabella';
+  } else {
+    holder.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.textContent = 'Mostra come tabella';
+  }
 }
 
 function stopModeC() {
@@ -2597,6 +2874,7 @@ function init() {
   document.getElementById('a-generate').addEventListener('click', generateModeA);
   document.getElementById('b-compare').addEventListener('click', generateModeC);
   document.getElementById('c-run').addEventListener('click', runModeC);
+  document.getElementById('c-table-toggle').addEventListener('click', toggleCTable);
   document.getElementById('c-stop').addEventListener('click', stopModeC);
   document.getElementById('b-state-modello').addEventListener('click', () => setBState('modello'));
   document.getElementById('b-state-confronto').addEventListener('click', () => setBState('confronto'));
