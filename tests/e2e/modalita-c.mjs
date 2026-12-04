@@ -497,6 +497,94 @@ async function main() {
     await context.close();
   }
 
+  /* ---- T16: risultato che spiega perch\u00e9 un testo \u00e8 sospetto (#181) ---- */
+  {
+    const { context, page } = await newSession(browser, config, { viewport: { width: 1470, height: 830 } });
+    routeFake(context);
+    await page.goto(`${origin}/#c`);
+    await page.waitForFunction(() => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.');
+    await runAndWait(page);
+    const data = await page.evaluate(() => ({
+      dots: document.querySelectorAll('#c-scatter .c-dot').length,
+      rings: document.querySelectorAll('#c-scatter .c-dot.is-ring').length,
+      verifiedDots: document.querySelectorAll('#c-scatter .c-dot.is-verified').length,
+      verifiedCells: document.querySelectorAll('#c-grid .c-cell.is-verified').length,
+      tabindex: Array.from(document.querySelectorAll('#c-scatter .c-dot')).every((dot) => dot.getAttribute('tabindex') === '0'),
+      inside: Array.from(document.querySelectorAll('#c-scatter .c-dot .c-dot-core')).every((circle) => {
+        const cx = Number(circle.getAttribute('cx'));
+        const cy = Number(circle.getAttribute('cy'));
+        return cx >= 0 && cx <= 420 && cy >= 0 && cy <= 260;
+      }),
+      firstLabel: document.querySelector('#c-scatter .c-dot')?.getAttribute('aria-label') ?? '',
+      topItems: Array.from(document.querySelectorAll('#c-top .c-top-item')).map(
+        (item) => item.textContent.replace(/\s+/g, ' ').trim()
+      ),
+    }));
+    assert.equal(data.dots, 100, `punti nel grafico: ${data.dots}`);
+    assert.equal(data.rings, 10, `anelli dei 10 pi\u00f9 sospetti: ${data.rings}`);
+    assert.equal(data.verifiedDots, data.verifiedCells, 'i punti verdi sono tanti quanti i quadratini verificati');
+    assert.ok(data.tabindex, 'i punti sono raggiungibili da tastiera');
+    assert.ok(data.inside, 'tutti i punti dentro il riquadro del grafico');
+    assert.match(data.firstLabel, /Testo \d+: originale [\d.,]+, gemello [\d.,]+, rapporto [\d,]+, 1\u00b0 per sospetto, verificato/);
+    for (const item of data.topItems) {
+      assert.match(item, /Testo \d+ rapporto [\d,]+ [\u2713?]/, `voce dei primi 10 senza rapporto: "${item}"`);
+    }
+
+    await page.click('#c-scatter .c-dot');
+    const detail = await page.evaluate(() => ({
+      hidden: document.getElementById('c-detail').hidden,
+      text: document.getElementById('c-detail').textContent.replace(/\s+/g, ' ').trim(),
+      bars: document.querySelectorAll('#c-detail .c-detail-bar').length,
+    }));
+    assert.equal(detail.hidden, false, 'il dettaglio non si apre');
+    assert.ok(detail.text.includes('Scritto da: Pythia 70M (dati originali). Letto anche dal gemello deduplicato, per confronto.'), 'riga di chi ha scritto');
+    assert.ok(detail.text.includes('perplessit\u00e0'), 'barre delle perplessit\u00e0');
+    assert.equal(detail.bars, 2, `barre nel dettaglio: ${detail.bars}`);
+    assert.ok(detail.text.includes('Rapporto 0,25: pi\u00f9 \u00e8 basso, pi\u00f9 il testo \u00e8 sospetto.'), 'riga del rapporto');
+    assert.ok(detail.text.includes('\u2713 Trovato nelle impronte'), 'esito della verifica');
+
+    const hot = await page.evaluate(() => {
+      const dot = document.querySelector('#c-scatter .c-dot');
+      dot.dispatchEvent(new Event('focus'));
+      const index = dot.getAttribute('data-index');
+      return {
+        index,
+        cell: document.querySelector(`#c-grid .c-cell[title="Testo ${Number(index) + 1}"]`)?.classList.contains('is-hot'),
+        top: document.querySelector(`#c-top .c-top-item[data-index="${index}"]`)?.classList.contains('is-hot'),
+      };
+    });
+    assert.equal(hot.cell, true, 'evidenziazione sincronizzata sulla griglia');
+    assert.equal(hot.top, true, 'evidenziazione sincronizzata sui primi 10');
+
+    await page.click('#c-table-toggle');
+    const table = await page.evaluate(() => ({
+      rows: document.querySelectorAll('#c-table-holder tbody tr').length,
+      expanded: document.getElementById('c-table-toggle').getAttribute('aria-expanded'),
+    }));
+    assert.equal(table.rows, 100, `righe della tabella: ${table.rows}`);
+    assert.equal(table.expanded, 'true', 'pulsante della tabella con aria-expanded');
+    await page.click('#c-table-holder th:nth-of-type(5) button');
+    const sorted = await page.evaluate(() => ({
+      first: document.querySelector('#c-table-holder tbody tr')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
+    }));
+    assert.match(sorted.first, /^1 Testo \d+/, `tabella ordinata per posizione: "${sorted.first}"`);
+
+    for (const [width, height] of [[1366, 657], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(150);
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      assert.ok(overflow.scrollWidth <= overflow.innerWidth + 1, `scorrimento orizzontale a ${width}`);
+    }
+    await page.setViewportSize({ width: 1470, height: 830 });
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: join(SHOTS, 't16-risultato-dettaglio-1470x830.png') });
+    report('T16 perch\u00e9 \u00e8 sospetto', `${data.dots} punti, ${data.rings} anelli, ${data.verifiedDots} verdi (= quadratini), dettaglio con chi ha scritto, due barre, rapporto e verifica, evidenziazione sincronizzata, tabella con ${table.rows} righe ordinabile, senza scorrimento orizzontale; screenshot del dettaglio a 1470\u00d7830`);
+    await context.close();
+  }
+
   /* ---- T5: Interrompi a met\u00e0 ---- */
   {
     const blockedConfig = { ...config, blockAt: 37 };
@@ -764,6 +852,12 @@ async function main() {
     for (let run = 1; run <= 3; run += 1) {
       if (run > 1) {
         await page.waitForFunction(() => !document.getElementById('c-run').disabled);
+        const leftover = await page.evaluate(() => ({
+          transforms: Array.from(document.querySelectorAll('#c-grid .c-cell')).filter((cell) => cell.style.transform).length,
+          animations: document.getElementById('view-c').getAnimations({ subtree: true }).length,
+        }));
+        assert.equal(leftover.transforms, 0, `transform residuo prima della ${run}\u00aa esecuzione`);
+        assert.equal(leftover.animations, 0, `animazioni residue prima della ${run}\u00aa esecuzione`);
       }
       await page.click('#c-run');
       if (run > 1) {
@@ -771,17 +865,13 @@ async function main() {
           cells: document.querySelectorAll('#c-grid .c-cell').length,
           order: Array.from(document.querySelectorAll('#c-grid .c-cell'))
             .map((cell) => Number(cell.getAttribute('title').match(/Testo (\d+)/)[1]) - 1),
-          transforms: Array.from(document.querySelectorAll('#c-grid .c-cell')).filter((cell) => cell.style.transform).length,
-          animations: document.getElementById('view-c').getAnimations({ subtree: true }).length,
           count: document.getElementById('c-live-count').textContent,
           step1: document.querySelector('#c-step-1 .c-step-count').textContent,
         }));
         assert.equal(startState.cells, 100, `celle alla ${run}\u00aa esecuzione`);
         assert.deepEqual(startState.order, Array.from({ length: 100 }, (_, index) => index), `ordine naturale alla ${run}\u00aa esecuzione`);
-        assert.equal(startState.transforms, 0, `transform in linea alla ${run}\u00aa esecuzione`);
-        assert.equal(startState.animations, 0, `animazioni attive alla ${run}\u00aa esecuzione`);
         assert.equal(startState.count, '0/100', `contatore vivo alla ${run}\u00aa esecuzione: ${startState.count}`);
-        assert.equal(startState.step1, '0/100', `contatore del passo 1 alla ${run}\u00aa esecuzione: ${startState.step1}`);
+        assert.equal(startState.step1, '0/100', `contatore del passo 1 alla ${run}\u00aa esecuzione`);
       }
       const seen = { c1: new Set(), written: new Set(), origLit: new Set(), dedupLit: new Set(), c3: new Set(), step3: [] };
       const poll = setInterval(async () => {
