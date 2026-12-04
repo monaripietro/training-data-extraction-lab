@@ -84,3 +84,41 @@ test('esiste lo stile di selezione della cella (#197)', async () => {
   const css = await readFile(CSS_URL, 'utf-8');
   assert.match(css, /\.c-cell\.is-selected \{[^}]*outline:/, 'manca .c-cell.is-selected con outline');
 });
+
+function mediaBlocks(css, query) {
+  const blocks = [];
+  let index = css.indexOf(query);
+  while (index !== -1) {
+    const open = css.indexOf('{', index);
+    if (open === -1) {
+      break;
+    }
+    let depth = 1;
+    let cursor = open + 1;
+    while (cursor < css.length && depth > 0) {
+      if (css[cursor] === '{') {
+        depth += 1;
+      } else if (css[cursor] === '}') {
+        depth -= 1;
+      }
+      cursor += 1;
+    }
+    blocks.push({ selector: css.slice(index, open).trim(), body: css.slice(open + 1, cursor - 1) });
+    index = css.indexOf(query, cursor);
+  }
+  return blocks;
+}
+
+test('sotto i 599px il riquadro del testo torna all\u2019altezza naturale (#206)', async () => {
+  const css = await readFile(CSS_URL, 'utf-8');
+  const blocks = mediaBlocks(css, '@media (max-width: 599px)');
+  assert.ok(blocks.length > 0, 'manca il blocco @media (max-width: 599px)');
+  const rules = blocks.flatMap((block) => rulesOf(block.body));
+  const rule = rules.find((item) => item.selector === '.c-live-row .c-detail');
+  assert.ok(rule, 'manca la regola .c-live-row .c-detail nel blocco @media (max-width: 599px)');
+  assert.match(
+    rule.body,
+    /flex:\s*0\s+0\s+auto|flex-basis:\s*auto/,
+    'la base del riquadro deve essere auto: nessuna altezza fissa di 320px'
+  );
+});
