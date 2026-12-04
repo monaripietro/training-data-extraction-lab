@@ -1,0 +1,85 @@
+// Guardie sull’alert box della modalità B (issue #195): il testo non può
+// sovrapporsi al pulsante «Leggi tutto» e deve poter riempire il box.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const css = readFileSync(
+  path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../site/style.css'),
+  'utf-8'
+);
+
+function mediaBlocks(source, query) {
+  const blocks = [];
+  const marker = '@media (min-width: ' + query + ')';
+  let cursor = 0;
+  while (true) {
+    const start = source.indexOf(marker, cursor);
+    if (start === -1) {
+      break;
+    }
+    const open = source.indexOf('{', start);
+    let depth = 0;
+    let end = open;
+    for (; end < source.length; end += 1) {
+      if (source[end] === '{') {
+        depth += 1;
+      } else if (source[end] === '}') {
+        depth -= 1;
+        if (depth === 0) {
+          break;
+        }
+      }
+    }
+    blocks.push(source.slice(open + 1, end));
+    cursor = end;
+  }
+  return blocks;
+}
+
+function rule(block, selector) {
+  const start = block.indexOf(selector);
+  if (start === -1) {
+    return null;
+  }
+  const open = block.indexOf('{', start);
+  return block.slice(open + 1, block.indexOf('}', open));
+}
+
+function allRules(source, selector) {
+  const bodies = [];
+  let cursor = 0;
+  while (true) {
+    const start = source.indexOf(selector, cursor);
+    if (start === -1) {
+      break;
+    }
+    const open = source.indexOf('{', start);
+    const close = source.indexOf('}', open);
+    bodies.push(source.slice(open + 1, close));
+    cursor = close;
+  }
+  return bodies;
+}
+
+test('a 1200px il paragrafo dell’alert box può restringersi e riempire il box', () => {
+  const blocks = mediaBlocks(css, '1200px');
+  assert.ok(blocks.length > 0, 'nessun blocco @media (min-width: 1200px) in style.css');
+  const bodies = blocks.map((block) => rule(block, '.alert-body p')).filter(Boolean);
+  assert.ok(bodies.length > 0, 'manca la regola .alert-body p nei blocchi a 1200px');
+  for (const body of bodies) {
+    assert.ok(body.includes('min-width: 0'), '.alert-body p deve avere min-width: 0');
+    assert.ok(!body.includes('white-space: nowrap'), '.alert-body p non deve restare su una riga sola');
+  }
+});
+
+test('nessun pulsante Leggi tutto posizionato in modo assoluto', () => {
+  const bodies = allRules(css, '.alert-more');
+  assert.ok(bodies.length > 0, 'manca la regola .alert-more in style.css');
+  for (const body of bodies) {
+    assert.ok(!body.includes('position: absolute'), '.alert-more non deve usare position: absolute');
+  }
+});
