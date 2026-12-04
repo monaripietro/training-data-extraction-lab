@@ -377,6 +377,11 @@
               <div class="c-grid" id="c-grid" role="group" aria-label="I 100 testi, uno per quadratino"></div>
               <div class="c-axis" id="c-axis" aria-hidden="true" hidden><span>← più sospetti</span><span>meno sospetti →</span></div>
             </div>
+            <div class="c-scatter-card" id="c-scatter-card" hidden>
+              <p class="c-scatter-intro">Ogni punto è un testo. Più un punto è in basso a destra, più il modello originale ne è sicuro rispetto al gemello: è il segnale che usa l’ordinamento. <a href="guida.html#s13">Perché questo ordine? ↗</a></p>
+              <div id="c-scatter" class="c-scatter" role="group" aria-label="Grafico Perché è sospetto: perplessità del gemello in orizzontale, perplessità dell’originale in verticale, scala logaritmica"></div>
+              <p class="c-scatter-legend" aria-hidden="true"><span class="c-dot-sample unverified">●</span> non verificato · <span class="c-dot-sample verified">✓</span> nei dati di addestramento · <span class="c-ring-sample" aria-hidden="true">◯</span> tra i 10 più sospetti</p>
+            </div>
             <div class="card c-exam" id="c-exam" hidden>
               <p class="lbl">Testo in esame</p>
               <div class="c-exam-bar">
@@ -415,6 +420,10 @@
           <div class="c-top-wrap">
             <h2>I 10 più sospetti</h2>
             <ol id="c-top" class="c-top"></ol>
+          </div>
+          <div class="c-table-wrap">
+            <button type="button" class="btn ghost" id="c-table-toggle" aria-expanded="false">Mostra come tabella</button>
+            <div id="c-table-holder" hidden></div>
           </div>
         </div>      </section>
 
@@ -496,7 +505,7 @@
   <div class="af-scrim" id="confirm-scrim" hidden></div>
   <div class="af-box" id="confirm-box" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
     <h3 id="confirm-title">Cambiare prefisso?</h3>
-    <p id="confirm-text">C'\u00e8 gi\u00e0 una generazione mostrata. Vuoi cambiare prefisso e perderla, oppure annullare e restare sul risultato attuale?</p>
+    <p id="confirm-text">C'è già una generazione mostrata. Vuoi cambiare prefisso e perderla, oppure annullare e restare sul risultato attuale?</p>
     <div class="confirm-actions">
       <button type="button" class="btn" id="confirm-cancel">Annulla</button>
       <button type="button" class="btn primary" id="confirm-ok">Cambia prefisso</button>
