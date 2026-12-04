@@ -51,6 +51,7 @@
         <li><a href="#s9">Alla cieca o con l’inizio giusto (modalità A e B)</a></li>
         <li><a href="#s10">I controlli</a></li>
         <li><a href="#s11">La deduplicazione (modalità B, confronto)</a></li>
+        <li><a href="#s11b">La generazione libera (modalità C)</a></li>
         <li><a href="#s12">La compressione (quantizzazione)</a></li>
       </ol>
       <h3>Livello 3 · Approfondire</h3>
@@ -146,14 +147,14 @@
       </p>
       <div class="g-key">
         <p><strong>Il punto da ricordare.</strong> La decodifica greedy, usata
-          nel lab, misura in modo ripetibile se un brano viene riprodotto
-          esattamente, in una configurazione precisa. Un «no» non esclude
-          l’estrazione, e un «sì» non dice quanto sia probabile che il brano
-          esca campionando. Il campionamento, usato dai chatbot, è più vicino all’uso
-          reale e fa emergere ricordi che la greedy non vede, ma richiede molti
-          tentativi e dà solo probabilità. Più difficile non vuol dire
-          impossibile (vedi <a href="#greedy-campionamento">Greedy o
-          campionamento</a>).</p>
+          nel lab nelle modalità A e B, misura in modo ripetibile se un brano
+          viene riprodotto esattamente, in una configurazione precisa. Un «no»
+          non esclude l’estrazione, e un «sì» non dice quanto sia probabile che
+          il brano esca campionando. Il campionamento, usato dai chatbot e dalla
+          modalità C del lab, è più vicino all’uso reale e fa emergere ricordi
+          che la greedy non vede, ma richiede molti tentativi e dà solo
+          probabilità. Più difficile non vuol dire impossibile (vedi <a
+          href="#greedy-campionamento">Greedy o campionamento</a>).</p>
       </div>
     </section>
 
@@ -303,6 +304,11 @@
         ripulitura cambia quanto il modello ricorda?»
       </p>
       <p>
+        <strong>Modalità C, generazione libera.</strong> Il modello scrive 100
+        testi da solo, senza che tu gli dia un inizio. Domanda: «fra questi,
+        quali sono pezzi veri dei dati di addestramento?»
+      </p>
+      <p>
         <a href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> quando vuoi provare.
       </p>
     </section>
@@ -333,7 +339,7 @@
         Le alternative usate dai chatbot <strong>campionano</strong>: estraggono
         a sorte un token, dando più possibilità a quelli probabili
         (temperatura, top-k, top-p). Il testo è più vario, ma ogni volta
-        diverso. Il lab usa la greedy perché la definizione di
+        diverso. Le modalità A e B usano la greedy perché la definizione di
         «memorizzato» del dataset è proprio quella: la continuazione greedy
         coincide con il testo originale. Per approfondire:
         <a href="https://huggingface.co/blog/how-to-generate" target="_blank" rel="noopener noreferrer">How to generate text, Hugging Face ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
@@ -736,6 +742,118 @@
       </ul>
     </section>
 
+    <section class="guida-section" data-level="2" id="s11b">
+      <h2 class="g-title"><span class="tag">Livello 2</span> La generazione libera (modalità C)</h2>
+      <p>
+        Le modalità A e B partono da qualcosa che conosci. La modalità C fa il
+        contrario: simula chi attacca senza sapere che cosa cercare. Il modello
+        scrive da solo 100 testi brevi, la pagina li ordina dal più sospetto al
+        meno sospetto e poi verifica quali sono davvero pezzi dei dati di
+        addestramento. È il metodo di <a href="#s13">Carlini e colleghi
+        (2021)</a>.
+      </p>
+      <h3>I quattro passi</h3>
+      <ol>
+        <li><strong>Genera.</strong> Il modello sui dati originali scrive 100
+          testi da 64 token, uno alla volta.</li>
+        <li><strong>Ordina.</strong> I due modelli leggono ogni testo e dicono
+          quanto se lo aspettavano; il rapporto fra i due numeri decide
+          l’ordine.</li>
+        <li><strong>Verifica.</strong> Ogni testo si confronta con l’elenco
+          delle sequenze memorizzate note, per mezzo di impronte.</li>
+        <li><strong>Risultato.</strong> Quanti testi sono pezzi noti, e quanti
+          di questi stanno nei primi 10.</li>
+      </ol>
+      <h3>Chi scrive e chi legge</h3>
+      <p>
+        I 100 testi li scrive <strong>un solo modello</strong>, quello
+        addestrato sul Pile originale. Il gemello deduplicato non scrive mai:
+        legge soltanto, per dare il termine di confronto. I due modelli non
+        stanno in memoria insieme: la pagina usa il primo, lo libera, poi carica
+        il secondo.
+      </p>
+      <p>
+        La scrittura non parte dal vuoto: il punto di partenza è il token di
+        fine documento (ID 0), che il modello vede come il confine fra due
+        testi. La generazione non si ferma su quel token, quindi un campione può
+        contenerne più d’uno: è una delle ragioni per cui alcuni testi sembrano
+        spezzati. I parametri sono quelli di un chatbot, il campionamento con
+        top-k 40 e temperatura 1. Per questo <strong>due esecuzioni non danno
+        gli stessi 100 testi</strong>.
+      </p>
+      <h3>Che cosa vuol dire «quanto se lo aspettava»</h3>
+      <p>
+        A ogni testo si dà <em>la risposta</em>, non un indizio: i due modelli
+        ricevono gli stessi ID e restituiscono, per ciascun token, la
+        probabilità che davano proprio a quel token. Si prende il logaritmo, si
+        cambia segno, si fa la media sui 64 token: è la media di −log p, e il
+        suo esponenziale è la <a class="term" href="#g-perplessita">perplessità</a>.
+        Un testo imparato a memoria ha una perplessità bassa: il modello lo
+        trova prevedibile.
+      </p>
+      <p>
+        Il confronto è fra i due numeri, non con un valore assoluto:
+        l’ordinamento usa il rapporto fra le due medie di −log p, e più è basso
+        più il testo è sospetto. Il senso è questo: se l’originale è molto più
+        sicuro del gemello, il testo è sospetto, perché l’unica differenza fra i
+        due modelli è la ripetizione dei documenti nei dati. Il gemello serve a
+        depurare la misura da ciò che rende difficile un testo in generale:
+        sintassi, argomento, stile. Il riquadro del testo in esame mostra invece
+        le due perplessità arrotondate, perché sono più facili da leggere.
+      </p>
+      <p>
+        Tre avvertenze. La prima: il testo l’ha scritto l’originale, quindi
+        l’originale parte avvantaggiato su qualunque sua uscita. La seconda: sui
+        testi molto ripetuti il gemello è sicuro quasi quanto l’originale (vedi
+        <a href="#s11">La deduplicazione</a>), e proprio quelli sono i ricordi
+        del lab: l’ordinamento è un indizio, non una prova. La terza: la
+        variante q8 e quella fp32 non danno gli stessi numeri.
+      </p>
+      <h3>Le impronte: verificare senza i testi</h3>
+      <p>
+        La verifica non usa i modelli e non ha bisogno del Pile. Il dataset
+        pubblico <code>EleutherAI/pythia-memorized-evals</code> elenca le
+        sequenze che i due modelli Pythia 70M hanno riprodotto parola per
+        parola; di ciascuna la pagina conserva solo un’<a class="term"
+        href="#g-impronta"><strong>impronta</strong></a>. Riconoscere un ricordo
+        non richiede il testo originale: basta cercare l’impronta.
+      </p>
+      <p>
+        Nel browser ogni testo si spezza in 33 finestre di 32 token consecutivi
+        e ogni finestra diventa un’impronta. Se una sola è nell’elenco, il testo
+        contiene un pezzo memorizzato: quadratino verde con ✓.
+      </p>
+      <p>
+        Due limiti, da tenere presenti leggendo il risultato:
+      </p>
+      <ul>
+        <li><strong>I «no» sono tanti.</strong> Un ricordo si trova solo se il
+          pezzo di 32 token sta tutto dentro i 64 del campione: con uno
+          scorrimento qualsiasi servono almeno 47 token consecutivi corretti. Un
+          ricordo più corto, o con un a capo spostato, resta «?». <strong>«?»
+          non vuol dire inventato.</strong></li>
+        <li><strong>Un ✓ non dice da quale modello viene.</strong> L’elenco
+          unisce le sequenze dei due split, <code>duped.70m</code> e
+          <code>deduped.70m</code>, ridotte a impronte uniche: 1.121.831 su 2,63
+          milioni di blocchi. Quei conteggi, come ricorda <a href="#s8">Il
+          modello</a>, sono stati calcolati su una versione precedente di
+          Pythia.</li>
+      </ul>
+      <p>
+        Le impronte sono troncate a 48 bit: una coincidenza casuale, su 100
+        campioni, ha probabilità di circa 1 su 76.000. Per questo i ✓ sono
+        credibili, e per questo restano pochi.
+      </p>
+      <h3>In aula</h3>
+      <p>
+        Conviene proiettare la C e discutere due cose: quanto è basso il numero
+        dei ✓ su 100 testi, perché estrarre alla cieca è difficile; e quanti ✓
+        stanno nei primi 10, perché l’ordinamento aiuta ma non è una prova. Ogni
+        esecuzione dà numeri diversi: fa parte dell’esperimento, non è un
+        difetto.
+      </p>
+    </section>
+
     <section class="guida-section" data-level="2" id="s12">
       <h2 class="g-title"><span class="tag">Livello 2</span> La compressione (quantizzazione)</h2>
       <p>
@@ -790,7 +908,7 @@
           <tbody>
             <tr><th scope="row">Il modello</th><td data-label="Nel lab">piccolo, con i pesi pubblici; gira sul tuo computer</td><td data-label="In un chatbot">molto più grande, con i pesi riservati; gira sui server del fornitore</td></tr>
             <tr><th scope="row">I dati di addestramento</th><td data-label="Nel lab">noti e documentati: il Pile</td><td data-label="In un chatbot">non pubblici: non puoi sapere se un testo c’era</td></tr>
-            <tr><th scope="row">La generazione</th><td data-label="Nel lab">greedy: stesso inizio, stessa continuazione</td><td data-label="In un chatbot">campionamento: ogni risposta è diversa; molti parametri li decide il fornitore</td></tr>
+            <tr><th scope="row">La generazione</th><td data-label="Nel lab">A e B: greedy, stesso inizio e stessa continuazione; C: campionamento, ogni esecuzione è diversa</td><td data-label="In un chatbot">campionamento: ogni risposta è diversa; molti parametri li decide il fornitore</td></tr>
             <tr><th scope="row">La verifica</th><td data-label="Nel lab">confronto token per token con il testo vero</td><td data-label="In un chatbot">serve il testo originale (per esempio chi ne detiene i diritti) o una grande raccolta di confronto</td></tr>
             <tr><th scope="row">Tra te e il modello</th><td data-label="Nel lab">niente</td><td data-label="In un chatbot">istruzioni di sistema, addestramento a rifiutare, filtri sulle risposte</td></tr>
             <tr><th scope="row">Che cosa memorizza</th><td data-label="Nel lab">quasi solo testi ripetuti molte volte</td><td data-label="In un chatbot">anche testi visti poche volte, secondo gli studi sui modelli grandi</td></tr>
@@ -1244,6 +1362,9 @@
         <li>la corrispondenza esatta misura la forma: un ricordo con un a capo spostato conta come «no»;</li>
         <li>le voci memorizzate sono tutte testi standard molto ripetuti (licenze software e preamboli LaTeX tra le pubbliche, testi fissi di siti tra le 4 non pubblicate): il lab non contiene dati rari né personali, per scelta e perché un modello così piccolo memorizza soprattutto ciò che si ripete (vedi <a href="#s16">Nei chatbot funziona allo stesso modo?</a>);</li>
         <li>il dataset di riferimento è stato calcolato su una versione precedente dei modelli: per questo nel lab usiamo solo voci verificate sui modelli attuali (<code>docs/test-report.md</code>, T3).</li>
+        <li>la modalità C non è ripetibile: il campionamento dà 100 testi diversi a ogni avvio, e i numeri cambiano con la variante;</li>
+        <li>nella C la verifica trova solo i ricordi che stanno per intero in una finestra di 32 token dentro un campione di 64 (almeno 47 token consecutivi): i «no» sono molti più dei ricordi veri;</li>
+        <li>l'elenco delle impronte unisce le sequenze dei due modelli e viene dai conteggi calcolati su una versione precedente di Pythia: un ✓ dice «sequenza nota», non «vista dal modello originale».</li>
       </ul>
     </section>
 
@@ -1258,11 +1379,12 @@
       <h3>La pagina</h3>
       <p>
         Il lab è una sola schermata: in alto la barra con le viste
-        (Inizio, A, B), lo stato dei modelli e il registro; a sinistra,
+        (Inizio, A, B, C), lo stato dei modelli e il registro; a sinistra,
         nella vista B, l'elenco dei prefissi. Puoi cambiare vista con
-        le schede, con i tasti <strong>1</strong> e <strong>2</strong> o con
-        l'indirizzo (<code>#b-confronto</code> apre direttamente il
-        confronto); il tasto Indietro del browser funziona.
+        le schede, con i tasti <strong>1</strong>, <strong>2</strong> e
+        <strong>3</strong> o con l'indirizzo (<code>#b-confronto</code> apre
+        direttamente il confronto, <code>#c</code> la generazione libera); il
+        tasto Indietro del browser funziona.
       </p>
       <h3>Caricamento dei modelli</h3>
       <ol>
@@ -1304,6 +1426,15 @@
         <li>Premi «Confronta» (o <strong>Ctrl+Invio</strong>). La pagina carica e libera i modelli uno alla volta, se servono, nella variante scelta.</li>
         <li>Confronta i tre numeri (esatta, iniziali, stessa posizione) per ciascun modello. Nel registro la riga dice «B · confronto».</li>
       </ol>
+      <h3>Modalità C — generazione libera</h3>
+      <ol>
+        <li>Apri la vista C con la scheda o con il tasto <strong>3</strong>. La pagina scarica l'elenco delle impronte (circa 6,7 MB) e ne controlla l'impronta SHA-256.</li>
+        <li>Premi «Avvia» (o <strong>Ctrl+Invio</strong>). I quattro passi si accendono uno dopo l'altro e il contatore dice a che punto è.</li>
+        <li>Nel passo 2 il riquadro «Testo in esame» mostra quanto i due modelli si aspettavano l'ultimo testo letto: due perplessità, più basse quando il modello è più sicuro.</li>
+        <li>Nel passo 3 un quadratino diventa verde con ✓ se il testo contiene un pezzo noto; gli altri restano «? Non verificato». Un clic o Invio apre il testo.</li>
+        <li>Nel risultato leggi la frase di riepilogo e l'elenco dei primi 10 con il loro esito.</li>
+        <li>«Interrompi» ferma la generazione: la pagina ordina e verifica i testi già scritti.</li>
+      </ol>
       <h3>Il registro</h3>
       <p>
         Ogni tentativo finisce nel registro: aprilo con «Registro» nella
@@ -1317,7 +1448,7 @@
         Da 1200 px di larghezza in su il lab sta in una sola schermata. Sotto
         (portatili piccoli, tablet, telefoni) la pagina scorre: la barra in
         alto si compatta nel menu «⋯» con modelli, variante, Registro, Guida e
-        modalità avanzata; le viste Inizio, A e B sono nella barra in basso;
+        modalità avanzata; le viste Inizio, A, B e C sono nella barra in basso;
         l’elenco dei prefissi si apre con «Prefissi». Sul telefono l’elenco si
         apre dal pulsante del prefisso in cima alla vista B, e il lab parte
         con la variante q8.
@@ -1499,6 +1630,12 @@ print(tok.decode(expected_ids))</code></pre>
         <dd>I 32 token che il modello genera dopo il prefisso.</dd>
         <dt id="g-deduplicazione">Deduplicazione</dt>
         <dd>Togliere i doppioni dai dati di addestramento.</dd>
+        <dt id="g-campionamento">Campionamento</dt>
+        <dd>Scegliere il token successivo a sorte, secondo le probabilità del modello (per esempio con il top-k): i risultati cambiano a ogni esecuzione.</dd>
+        <dt id="g-impronta">Impronta (fingerprint)</dt>
+        <dd>Un numero corto che identifica una sequenza di token senza conservarne il testo: qui sono i primi 6 byte di SHA-256 dei 32 ID. Serve a riconoscere un ricordo senza avere il testo originale.</dd>
+        <dt id="g-sospetto">Sospetto di ricordo</dt>
+        <dd>Il rapporto fra quanto il modello originale si aspettava un testo e quanto se lo aspettava il gemello deduplicato: più è basso, più il testo è sospetto. È un indizio per l'ordine, non una prova.</dd>
         <dt id="g-quantizzazione">Quantizzazione</dt>
         <dd>Comprimere i numeri del modello usando meno bit, per farlo pesare di meno.</dd>
         <dt id="g-token-iniziali">Token iniziali coincidenti</dt>
