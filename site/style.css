@@ -2406,26 +2406,6 @@ body.drawer-open .drawer {
   margin: 0;
 }
 
-#view-c.is-done .c-steps {
-  display: flex;
-  gap: 8px;
-}
-
-#view-c.is-done .c-step {
-  flex: 1 1 0;
-  min-width: 0;
-  flex-direction: row;
-  align-items: baseline;
-  gap: 6px;
-  padding: 4px 8px;
-}
-
-#view-c.is-done .c-step-text {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 @media (max-width: 599px) {
   .c-grid {
     grid-template-columns: repeat(20, 18px);
@@ -2504,18 +2484,6 @@ body.drawer-open .drawer {
 
 #view-c.is-done .c-notes {
   gap: 0 14px;
-}
-
-@media (max-width: 599px) {
-  #view-c.is-done .c-steps {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  #view-c.is-done .c-step-text,
-  #view-c.is-done .c-step-count {
-    display: none;
-  }
 }
 
 @media (max-height: 680px) {
