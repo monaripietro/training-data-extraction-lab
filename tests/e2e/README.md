@@ -41,6 +41,9 @@ installato in una directory a parte):
   intero sul telefono (issue #202);
 - `node tests/e2e/layout-212.mjs` — i quattro box dei passi della modalità C
   hanno la stessa geometria e lo stesso testo al passo 1 e al passo 4
-  (issue #212), a 1366×768 e 390×844.
+  (issue #212), a 1366×768 e 390×844;
+- `node tests/e2e/layout-210.mjs` — la striscia dei 100 testi sta su una riga,
+  larga come la pagina, scorre in orizzontale e si trascina con il puntatore
+  in tutti e quattro i passi (issue #210), a 1366×768 e 390×844.
 
 Gli screenshot finiscono in `tests/e2e/screenshots/<issue>/`.

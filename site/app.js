@@ -1707,6 +1707,58 @@ function setLiveState(kind, state) {
   }
 }
 
+function setupGridDrag() {
+  const grid = document.getElementById('c-grid');
+  const wrap = grid.parentElement;
+  let pointerId = null;
+  let startX = 0;
+  let startScroll = 0;
+  let moved = false;
+  const stopDrag = () => {
+    pointerId = null;
+    grid.classList.remove('is-dragging');
+  };
+  grid.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'touch' || (event.pointerType === 'mouse' && event.button !== 0)) {
+      return;
+    }
+    pointerId = event.pointerId;
+    startX = event.clientX;
+    startScroll = wrap.scrollLeft;
+    moved = false;
+    grid.classList.add('is-dragging');
+    grid.setPointerCapture(event.pointerId);
+  });
+  grid.addEventListener('pointermove', (event) => {
+    if (pointerId !== event.pointerId) {
+      return;
+    }
+    const delta = event.clientX - startX;
+    if (Math.abs(delta) > 3) {
+      moved = true;
+    }
+    wrap.scrollLeft = startScroll - delta;
+  });
+  const endDrag = (event) => {
+    if (pointerId !== event.pointerId) {
+      return;
+    }
+    if (grid.hasPointerCapture(event.pointerId)) {
+      grid.releasePointerCapture(event.pointerId);
+    }
+    stopDrag();
+  };
+  grid.addEventListener('pointerup', endDrag);
+  grid.addEventListener('pointercancel', endDrag);
+  grid.addEventListener('click', (event) => {
+    if (moved) {
+      event.preventDefault();
+      event.stopPropagation();
+      moved = false;
+    }
+  }, true);
+}
+
 function buildGrid() {
   const grid = document.getElementById('c-grid');
   grid.textContent = '';
@@ -2851,6 +2903,7 @@ function init() {
   }
 
   setupResponsiveLayout();
+  setupGridDrag();
   for (const button of document.querySelectorAll('button[data-view]')) {
     button.addEventListener('click', () => setView(button.dataset.view));
   }

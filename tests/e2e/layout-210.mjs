@@ -1,0 +1,263 @@
+// Prova end-to-end dell'issue #210: la griglia della modalit\u00e0 C \u00e8 una striscia
+// a larghezza fissa, larga come la pagina, con i 100 quadratini su una sola
+// riga: si scorre in orizzontale (scroll nativo e trascinamento del puntatore)
+// e le celle restano della stessa misura in tutti e quattro i passi.
+//
+//   node tests/e2e/layout-210.mjs
+//
+// Chromium senza interfaccia, sito servito in locale su loopback,
+// Transformers.js finto (tests/e2e/fake-transformers.mjs) con NLL e ritardi
+// inventati: nessun modello o dataset viene scaricato.
+
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const REPO = fileURLToPath(new URL('../..', import.meta.url));
+const SITE = join(REPO, 'site');
+const SHOTS = join(REPO, 'tests/e2e/screenshots/210');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.bin': 'application/octet-stream',
+};
+
+const VIEWPORTS = [[1366, 768], [390, 844]];
+const SAMPLES = 100;
+
+const consoleErrors = [];
+
+function report(name, detail) {
+  console.log(`ok   - ${name}: ${detail}`);
+}
+
+async function startServer() {
+  const server = createServer(async (request, response) => {
+    try {
+      const path = new URL(request.url, 'http://127.0.0.1').pathname;
+      const file = join(SITE, path === '/' ? 'index.html' : path);
+      const body = await readFile(file);
+      response.writeHead(200, {
+        'Content-Type': MIME[extname(file)] ?? 'application/octet-stream',
+        'Content-Length': body.length,
+      });
+      response.end(body);
+    } catch (error) {
+      response.writeHead(404);
+      response.end('not found');
+    }
+  });
+  await new Promise((resolvePromise) => server.listen(0, '127.0.0.1', resolvePromise));
+  return server;
+}
+
+function fallbackIds(index) {
+  return Array.from({ length: 64 }, (_, position) => 10 + ((index * 131 + position * 7) % 900));
+}
+
+async function buildConfig() {
+  const publicEntries = JSON.parse(
+    await readFile(join(SITE, 'prefixes-public.json'), 'utf-8')
+  );
+  const samples = [];
+  for (let index = 0; index < SAMPLES; index += 1) {
+    const ids = index < 10
+      ? [...publicEntries[index].prefix_ids, ...publicEntries[index].expected_ids]
+      : fallbackIds(index);
+    samples.push({ ids, nll: { duped: 2 + index * 0.05, deduped: 8 - index * 0.02 }, text: '' });
+  }
+  return samples;
+}
+
+async function newSession(browser, samples, viewport) {
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
+  const fake = await readFile(join(REPO, 'tests/e2e/fake-transformers.mjs'), 'utf-8');
+  await context.route('https://cdn.jsdelivr.net/**', (route) => {
+    route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: fake });
+  });
+  await page.addInitScript((config) => {
+    globalThis.__fakeConfig = {
+      samples: config,
+      defaultNll: { duped: 8, deduped: 8 },
+      genDelayMs: 30,
+      nllDelayMs: 30,
+    };
+  }, samples);
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().includes('net::ERR_ABORTED')) {
+      consoleErrors.push(message.text());
+    }
+  });
+  page.on('pageerror', (error) => consoleErrors.push(`pageerror: ${error.message}`));
+  return { context, page };
+}
+
+async function measureStrip(page) {
+  return page.evaluate(() => {
+    const wrap = document.querySelector('.c-grid-wrap');
+    const cells = Array.from(document.querySelectorAll('#c-grid .c-cell'));
+    const tops = cells.map((cell) => cell.offsetTop);
+    const widths = cells.map((cell) => cell.offsetWidth);
+    const heights = cells.map((cell) => cell.offsetHeight);
+    const axis = document.getElementById('c-axis');
+    const axisParts = Array.from(axis.querySelectorAll('span'));
+    return {
+      cells: cells.length,
+      topSpread: tops.length > 0 ? Math.max(...tops) - Math.min(...tops) : 0,
+      widthSpread: widths.length > 0 ? Math.max(...widths) - Math.min(...widths) : 0,
+      heightSpread: heights.length > 0 ? Math.max(...heights) - Math.min(...heights) : 0,
+      cellWidth: widths[0] ?? 0,
+      scrollWidth: wrap.scrollWidth,
+      clientWidth: wrap.clientWidth,
+      wrapWidth: Math.round(wrap.getBoundingClientRect().width),
+      pageWidth: window.innerWidth,
+      pageScrollWidth: document.documentElement.scrollWidth,
+      scrollLeft: wrap.scrollLeft,
+      axisVisible: !axis.hidden,
+      axisFirst: axisParts[0]?.textContent.trim() ?? '',
+      axisLast: axisParts[axisParts.length - 1]?.textContent.trim() ?? '',
+      topCount: cells.filter((cell) => cell.classList.contains('is-top')).length,
+      firstTenTop: cells.slice(0, 10).every((cell) => cell.classList.contains('is-top')),
+    };
+  });
+}
+
+function checkStrip(label, strip) {
+  assert.equal(strip.cells, SAMPLES, `${label}: attese ${SAMPLES} celle, trovate ${strip.cells}`);
+  assert.ok(strip.topSpread <= 1, `${label}: i quadratini non stanno su una sola riga (${strip.topSpread}px)`);
+  assert.ok(strip.widthSpread <= 1, `${label}: larghezze diverse (${strip.widthSpread}px)`);
+  assert.ok(strip.heightSpread <= 1, `${label}: altezze diverse (${strip.heightSpread}px)`);
+  assert.ok(
+    strip.scrollWidth > strip.clientWidth,
+    `${label}: la striscia non scorre (${strip.scrollWidth} <= ${strip.clientWidth})`
+  );
+  assert.ok(
+    strip.wrapWidth <= strip.pageWidth + 1,
+    `${label}: la striscia allarga la pagina (${strip.wrapWidth} > ${strip.pageWidth})`
+  );
+  assert.ok(
+    strip.pageScrollWidth <= strip.pageWidth + 1,
+    `${label}: la pagina scorre in orizzontale (${strip.pageScrollWidth} > ${strip.pageWidth})`
+  );
+  return `${SAMPLES} celle da ${strip.cellWidth}px su una riga, ${strip.scrollWidth}/${strip.clientWidth} px scorrevoli`;
+}
+
+function checkAxisAndTop(label, strip) {
+  assert.ok(strip.axisVisible, `${label}: manca l\u2019asse orizzontale`);
+  assert.match(strip.axisFirst, /pi\u00f9 sospetti/, `${label}: l\u2019asse non parte da \u00abpi\u00f9 sospetti\u00bb`);
+  assert.match(strip.axisLast, /meno sospetti/, `${label}: l\u2019asse non finisce con \u00abmeno sospetti\u00bb`);
+  assert.equal(strip.topCount, 10, `${label}: attese 10 celle \u00abis-top\u00bb, trovate ${strip.topCount}`);
+  assert.ok(strip.firstTenTop, `${label}: le prime 10 celle non sono tutte \u00abis-top\u00bb`);
+}
+
+async function dragStrip(page) {
+  await page.evaluate(() => {
+    document.querySelector('.c-grid-wrap').scrollIntoView({ block: 'center' });
+  });
+  await page.waitForTimeout(150);
+  const wrapBox = await page.locator('.c-grid-wrap').boundingBox();
+  const gridBox = await page.locator('#c-grid').boundingBox();
+  const y = gridBox.y + gridBox.height / 2;
+  await page.mouse.move(wrapBox.x + wrapBox.width - 20, y);
+  await page.mouse.down();
+  await page.mouse.move(wrapBox.x + 20, y, { steps: 8 });
+  await page.mouse.up();
+  return page.evaluate(() => document.querySelector('.c-grid-wrap').scrollLeft);
+}
+
+async function resetScroll(page) {
+  await page.evaluate(() => {
+    document.querySelector('.c-grid-wrap').scrollLeft = 0;
+  });
+}
+
+async function main() {
+  const server = await startServer();
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch();
+  await mkdir(SHOTS, { recursive: true });
+  const samples = await buildConfig();
+
+  for (const [width, height] of VIEWPORTS) {
+    const label = `${width}x${height}`;
+    const { context, page } = await newSession(browser, samples, { width, height });
+    await page.goto(`${origin}/#c`);
+    await page.waitForFunction(
+      () => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.',
+      null,
+      { timeout: 60000 }
+    );
+    await page.click('#c-run');
+
+    await page.waitForFunction(() => {
+      const step = document.querySelector('#c-step-1');
+      const count = document.querySelector('#c-step-1 .c-step-count')?.textContent ?? '';
+      return step.classList.contains('is-current') && count !== '0/100';
+    }, null, { timeout: 60000 });
+    const step1 = await measureStrip(page);
+    const detail1 = checkStrip(`${label}, passo 1`, step1);
+    assert.equal(step1.axisVisible, false, `${label}, passo 1: l\u2019asse compare solo dopo l\u2019ordinamento`);
+    assert.equal(step1.topCount, 0, `${label}, passo 1: nessuna cella pu\u00f2 essere \u00abis-top\u00bb`);
+
+    await page.waitForFunction(
+      () => document.getElementById('c-step-2').classList.contains('is-current'),
+      null,
+      { timeout: 120000 }
+    );
+    const step2 = await measureStrip(page);
+    const detail2 = checkStrip(`${label}, passo 2`, step2);
+    assert.equal(step2.topCount, 0, `${label}, passo 2: la fascia arriva a ordinamento finito`);
+
+    await page.waitForFunction(
+      () => document.getElementById('c-step-3').classList.contains('is-current'),
+      null,
+      { timeout: 120000 }
+    );
+    const step3 = await measureStrip(page);
+    const detail3 = checkStrip(`${label}, passo 3`, step3);
+    checkAxisAndTop(`${label}, passo 3`, step3);
+
+    await page.waitForFunction(
+      () => !document.getElementById('c-result').hidden,
+      null,
+      { timeout: 180000 }
+    );
+    await resetScroll(page);
+    const step4 = await measureStrip(page);
+    const detail4 = checkStrip(`${label}, passo 4`, step4);
+    checkAxisAndTop(`${label}, passo 4`, step4);
+
+    const dragged = await dragStrip(page);
+    assert.ok(
+      dragged > step4.scrollLeft + 20,
+      `${label}: il trascinamento non sposta la striscia (scrollLeft ${step4.scrollLeft} \u2192 ${dragged})`
+    );
+    await resetScroll(page);
+    await page.screenshot({ path: join(SHOTS, `striscia-${label}.png`) });
+
+    report(`${label}, passo 1`, detail1);
+    report(`${label}, passo 2`, detail2);
+    report(`${label}, passo 3`, detail3);
+    report(`${label}, passo 4`, detail4);
+    report(`${label}, trascinamento`, `scrollLeft 0 \u2192 ${dragged}`);
+    await context.close();
+  }
+
+  assert.deepEqual(consoleErrors, [], 'errori in console');
+  report('console', 'nessun errore in console e nessuna pageerror');
+  await browser.close();
+  server.close();
+  console.log('\n210: tutte le prove verdi.');
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

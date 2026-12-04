@@ -35,9 +35,9 @@ test('la vista risultato non rimpicciolisce la griglia (#184)', async () => {
   }
 });
 
-test('la griglia resta grande nelle fasi dal vivo (28px oltre 1200px)', async () => {
+test('la cella resta grande nelle fasi dal vivo (28px oltre 1200px)', async () => {
   const css = await readFile(CSS_URL, 'utf-8');
-  assert.match(css, /@media \(min-width: 1200px\)[\s\S]*?#view-c \.c-grid \{\s*grid-template-columns: repeat\(10, 28px\)/);
+  assert.match(css, /@media \(min-width: 1200px\)[\s\S]*?#view-c \.c-cell \{\s*width: 28px;\s*height: 28px;/);
 });
 
 test('nel risultato: riquadro del testo a destra della griglia, top-10 sotto (#184)', async () => {

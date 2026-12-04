@@ -2070,6 +2070,12 @@ body.drawer-open .drawer {
 
 .c-grid-wrap {
   position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .c-top-band-label {
@@ -2098,14 +2104,21 @@ body.drawer-open .drawer {
 }
 
 .c-grid {
-  display: grid;
-  grid-template-columns: repeat(10, 18px);
+  display: flex;
+  flex-wrap: nowrap;
   gap: 3px;
+  width: max-content;
   margin-top: 6px;
+  cursor: grab;
+}
+
+.c-grid.is-dragging {
+  cursor: grabbing;
 }
 
 .c-cell {
   position: relative;
+  flex: 0 0 auto;
   width: 18px;
   height: 18px;
   padding: 0;
@@ -2407,10 +2420,6 @@ body.drawer-open .drawer {
 }
 
 @media (max-width: 599px) {
-  .c-grid {
-    grid-template-columns: repeat(20, 18px);
-  }
-
   .c-live-row {
     flex-direction: column;
   }
@@ -2430,7 +2439,6 @@ body.drawer-open .drawer {
 }
 
 #view-c .c-grid {
-  grid-template-columns: repeat(10, 14px);
   gap: 2px;
 }
 
@@ -2442,7 +2450,6 @@ body.drawer-open .drawer {
 
 @media (min-width: 1200px) {
   #view-c .c-grid {
-    grid-template-columns: repeat(10, 28px);
     gap: 4px;
   }
 
