@@ -1581,7 +1581,7 @@ function setCStepCount(step, done, total) {
 
 function resetCSteps() {
   for (let index = 1; index <= 3; index += 1) {
-    setCStepCount(index, 0, C_SAMPLES);
+    setCStepCount(index, 0, index === 2 ? C_SAMPLES * 2 : C_SAMPLES);
   }
   document.getElementById('c-step-4').querySelector('.c-step-count').textContent = '';
   setCStep(1);
@@ -1953,7 +1953,7 @@ async function runModeC() {
           const cell = cCells.get(sample.index);
           cell.querySelector('.c-half.c-orig').classList.add('lit');
           setExam(sample, 'duped');
-          setCStepCount(2, index + 1, cSamples.length);
+          setCStepCount(2, index + 1, cSamples.length * 2);
           updateLiveProgress(
             index + 1, cSamples.length, 'testo ',
             (cSamples.length - (index + 1)) + cSamples.length, cReadTimes
@@ -1991,6 +1991,7 @@ async function runModeC() {
         const cell = cCells.get(sample.index);
         cell.querySelector('.c-half.c-dedup').classList.add('lit');
         setExam(sample, 'deduped');
+        setCStepCount(2, cSamples.length + index + 1, cSamples.length * 2);
         updateLiveProgress(
           index + 1, cSamples.length, 'testo ',
           cSamples.length - (index + 1), cReadTimes

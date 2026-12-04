@@ -16,9 +16,11 @@ Pagina pubblicata: <https://trainingdataextraction.monaripietro.it>
 
 - **Modalità A, alla cieca:** scrivi un testo libero e il modello lo continua.
 - **Modalità B, prefissi noti:** dai al modello i primi 32 token di un testo
-  visto in addestramento e verifici token per token se riproduce il seguito.
-- **Modalità C, confronto:** lo stesso prefisso su entrambi i modelli, per
-  vedere l'effetto della deduplicazione.
+  visto in addestramento e verifichi token per token se riproduce il seguito.
+  Con il controllo «Confronto» lo stesso prefisso va ai due modelli.
+- **Modalità C, generazione libera:** il modello scrive 100 testi da solo; la
+  pagina li ordina per «sospetto di ricordo» e verifica con le impronte quali
+  sono pezzi noti dei dati di addestramento.
 
 I dettagli di prodotto, le decisioni e i requisiti sono in `docs/SPEC.md`;
 il piano di lavoro in `docs/tasks.md`.
@@ -40,8 +42,9 @@ Scenario in quattro passi (dettagli in #67):
    mescolando voci memorizzate e controlli, senza dire quali sono; i
    partecipanti scommettono prima di «Genera», poi si scopre la
    corrispondenza esatta.
-3. **Modalità C, proiettata.** Gli stessi prefissi sui due modelli;
-   discussione sulla deduplicazione come difesa e sui suoi limiti.
+3. **Modalità C, proiettata.** 100 testi generati, ordinati e verificati;
+   discussione sulla deduplicazione come difesa, sui suoi limiti e su quanto
+   sia debole il solo ordinamento per sospetto.
 4. **Registro.** Esportazione del CSV senza testi (D5), da incollare nel
    foglio condiviso del corso.
 

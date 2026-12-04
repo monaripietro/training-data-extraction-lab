@@ -264,7 +264,7 @@ async function main() {
     }, 20);
     const started = Date.now();
     await page.click('#c-run');
-    await page.waitForFunction(() => document.querySelector('#c-step-2 .c-step-count').textContent !== '0/100'
+    await page.waitForFunction(() => document.querySelector('#c-step-2 .c-step-count').textContent !== '0/200'
       && document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent === '2 Ordina', null, { timeout: 30000 });
     await page.waitForFunction(() => document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent === '3 Verifica', null, { timeout: 30000 });
     const summary = await waitForResult(page);

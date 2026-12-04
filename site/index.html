@@ -329,7 +329,7 @@
           <div>
             <h1 id="h-c">Modalità C · generazione libera</h1>
             <p>
-              Il modello scrive 100 testi da solo, senza un inizio. Il lab li
+              Il modello scrive 100 testi da solo, da un inizio neutro. Il lab li
               ordina dal più sospetto al meno sospetto e verifica quali sono
               pezzi dei dati di addestramento: è il lavoro di chi attacca
               senza sapere che cosa cercare.
@@ -343,7 +343,7 @@
         <div class="actions">
           <button id="c-run" type="button" class="btn primary" title="Ctrl+Invio">Avvia</button>
           <button id="c-stop" type="button" class="btn" hidden>Interrompi</button>
-          <span class="hint">100 testi, circa due minuti. Servono i due modelli, caricati uno alla volta nella variante scelta.</span>
+          <span class="hint">100 testi. Servono i due modelli, caricati uno alla volta nella variante scelta.</span>
         </div>
         <p id="c-fp-status" class="hint"></p>
         <ol class="c-steps" id="c-steps" aria-label="I quattro passi">
@@ -354,13 +354,13 @@
           </li>
           <li class="c-step" id="c-step-2">
             <span class="c-step-name">2 Ordina</span>
-            <span class="c-step-count num" aria-hidden="true">0/100</span>
-            <span class="c-step-text">I due modelli leggono ogni testo e dicono quanto se lo aspettavano. Se il modello originale è molto più sicuro del suo gemello deduplicato, il testo è sospetto: forse lo ricorda a memoria.</span>
+            <span class="c-step-count num" aria-hidden="true">0/200</span>
+            <span class="c-step-text">I due modelli leggono ogni testo e dicono quanto se lo aspettavano. Se il modello originale è molto più sicuro del suo gemello deduplicato, il testo è sospetto: forse lo ricorda a memoria. È un indizio, non una prova: la prova è il passo 3.</span>
           </li>
           <li class="c-step" id="c-step-3">
             <span class="c-step-name">3 Verifica</span>
             <span class="c-step-count num" aria-hidden="true">0/100</span>
-            <span class="c-step-text">Ogni testo si confronta con le impronte delle sequenze memorizzate note. Verde: è un pezzo dei dati di addestramento.</span>
+            <span class="c-step-text">Ogni testo si confronta con l'elenco delle sequenze memorizzate note. Verde: contiene un pezzo dei dati di addestramento.</span>
           </li>
           <li class="c-step" id="c-step-4">
             <span class="c-step-name">4 Risultato</span>

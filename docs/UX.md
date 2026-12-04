@@ -426,14 +426,14 @@ Valgono CA11 e CA12 in **entrambi gli stati**. A 1366×657, dopo «Genera» e do
 Simula l'attaccante che non sa che cosa cercare (metodo di Carlini e colleghi, 2021): il modello genera a ruota libera, la pagina ordina i testi per «sospetto di ricordo» e verifica quali sono davvero nei dati di addestramento. Si costruisce dopo §17 e dopo il file delle impronte.
 
 ### Flusso per chi usa la pagina
-1. **Avvio.** Un pulsante «Avvia», con una riga che dice che cosa succederà e quanto dura («100 testi brevi, circa due minuti»). Nessun testo da scrivere, nessun prefisso.
+1. **Avvio.** Un pulsante «Avvia», con una riga che dice che cosa succederà («100 testi. Servono i due modelli, caricati uno alla volta nella variante scelta»); la durata non è promessa, la stima compare durante l'esecuzione. Nessun testo da scrivere, nessun prefisso.
 2. **Genera.** Il modello sui dati originali produce 100 campioni da 64 token nuovi, partendo dal token di fine documento (ID 0), con campionamento (`do_sample`, `top_k` 40, temperatura 1). I testi compaiono uno alla volta.
-3. **Ordina.** Per ogni campione: perplessità del modello originale divisa per quella del deduplicato (una forward per modello). Più è bassa, più il testo è sospetto.
+3. **Ordina.** Per ogni campione: media di −log p (log-perplessità) del modello originale divisa per quella del deduplicato (una forward per modello). Più è bassa, più il testo è sospetto. Il riquadro del testo in esame mostra invece le due perplessità arrotondate.
 4. **Verifica.** Tutti i 100 campioni si confrontano con le impronte (D12): ogni blocco di 32 token consecutivi del campione (33 blocchi) si cerca nell'elenco. Locale e istantaneo.
-5. **Risultato.** Una frase: «Su 100 testi, *N* sono pezzi dei dati di addestramento; *M* tra i 10 più sospetti.» Link alla guida: `#s13`, `#greedy-campionamento`, `#rischio-in-prospettiva`.
+5. **Risultato.** Una frase: «Su 100 testi, *N* sono pezzi dei dati di addestramento; *M* tra i 10 più sospetti.» Link alla guida: `#s13` e `#rischio-in-prospettiva`; la sezione `#s11b` spiega la modalità.
 
 ### Interfaccia (priorità: la comprensione)
-- **Barra dei quattro passi** sempre visibile (Genera → Ordina → Verifica → Risultato), passo corrente evidenziato e una frase che spiega che cosa sta facendo il lab; contatore «37/100».
+- **Barra dei quattro passi** sempre visibile (Genera → Ordina → Verifica → Risultato), passo corrente evidenziato e una frase che spiega che cosa sta facendo il lab; contatore «37/100» al passo 1 e «200/200» al passo 2, che conta le due letture.
 - **Grafico a 100 punti** in una striscia orizzontale, ordinati da sinistra (più sospetti) a destra; i primi 10 in una fascia evidenziata; dopo la verifica i ricordi confermati diventano verdi con ✓, gli altri grigi. Legenda sempre visibile. Ogni punto è un pulsante: un clic mostra il testo del campione in un riquadro sotto. Alternativa accessibile: elenco dei primi 10 con etichetta «✓ Nei dati di addestramento» / «? Non verificato».
 - **Testi mostrati:** email, numeri di telefono (almeno 7 cifre con separatori) e indirizzi web sostituiti da «[email nascosta]», «[numero nascosto]», «[indirizzo nascosto]», con una nota che spiega perché (il Pile contiene dati personali reali).
 - **Nota sul limite**, vicino al risultato: «? Non verificato non vuol dire inventato: l'elenco contiene solo le sequenze note come memorizzate.»
@@ -451,4 +451,4 @@ Simula l'attaccante che non sa che cosa cercare (metodo di Carlini e colleghi, 2
 - **File `site/fingerprints/memorized-70m.bin`:** valori unici in ordine crescente, 6 byte ciascuno, big-endian, senza intestazione. Dimensione reale (revisione `d97edd12…`, #175): 6.730.986 byte, 1.121.831 impronte uniche su 2,63 milioni di blocchi.
 - **Manifesto `site/fingerprints/memorized-70m.json`:** `format` (1), `dataset`, `revision`, righe per split, `window` (32), `starts` ([0, 16, 32]), `hash` («sha256-48»), `record_bytes` (6), `count`, `bin_sha256`, `created`.
 - **Nel browser:** il file si scarica solo all'apertura della C, con barra di avanzamento; ricerca binaria.
-- **Copertura e limiti:** un ricordo si trova se il campione contiene per intero uno dei tre blocchi, cioè almeno 47 token consecutivi di una sequenza dell'elenco. Probabilità di una coincidenza casuale tra impronte trascurabile (circa 1 su 75.000 per esecuzione di 100 campioni). Verifica sui dati reali: 16/16 voci pubbliche trovate, 0/6 controlli.
+- **Copertura e limiti:** un ricordo si trova se il campione contiene per intero uno dei tre blocchi, cioè almeno 47 token consecutivi di una sequenza dell'elenco. Probabilità di una coincidenza casuale tra impronte trascurabile (circa 1 su 76.000 per esecuzione di 100 campioni: 3.300 finestre su 1.121.831 impronte). L'elenco unisce i due split, quindi un'impronta trovata non dice da quale modello viene. Verifica sui dati reali: 16/16 voci pubbliche trovate, 0/6 controlli.
