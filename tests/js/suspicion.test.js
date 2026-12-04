@@ -8,6 +8,10 @@ import {
   rank,
   resultSentence,
   GENERATED_TOKENS,
+  perplexity,
+  formatPpl,
+  formatRatio,
+  positionLabel,
 } from '../../site/lib/suspicion.js';
 
 function row(logits, target, targetLogit) {
@@ -80,4 +84,29 @@ test('la frase del risultato gestisce zero, singolare e plurale', () => {
     resultSentence(38, 0, 0),
     'Su 38 testi, nessuno \u00e8 un pezzo dei dati di addestramento; nessuno tra i 10 pi\u00f9 sospetti.'
   );
+});
+
+test('perplexity \u00e8 l\u2019esponenziale della media di \u2212log p', () => {
+  assert.ok(Math.abs(perplexity(0) - 1) < 1e-12);
+  assert.ok(Math.abs(perplexity(1.1631508098056809) - 3.2) < 1e-9);
+  assert.ok(Math.abs(perplexity(2.2823823856765264) - 9.8) < 1e-9);
+});
+
+test('formatPpl usa la virgola decimale e il punto delle migliaia', () => {
+  assert.equal(formatPpl(3.16), '3,2');
+  assert.equal(formatPpl(9.8), '9,8');
+  assert.equal(formatPpl(42), '42');
+  assert.equal(formatPpl(1234.56), '1.234,6');
+});
+
+test('formatRatio usa la virgola decimale con due cifre', () => {
+  assert.equal(formatRatio(1 / 3), '0,33');
+  assert.equal(formatRatio(1), '1,00');
+  assert.equal(formatRatio(0.0987), '0,10');
+});
+
+test('positionLabel forma l\u2019ordinale della posizione', () => {
+  assert.equal(positionLabel(0), '1\u00b0');
+  assert.equal(positionLabel(25), '26\u00b0');
+  assert.equal(positionLabel(99), '100\u00b0');
 });
