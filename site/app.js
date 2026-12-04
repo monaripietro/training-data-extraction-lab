@@ -2013,6 +2013,10 @@ function renderModeCResult(ranked) {
 }
 
 function showCSample(sample, position) {
+  for (const cell of cCells.values()) {
+    cell.classList.remove('is-selected');
+  }
+  cCells.get(sample.index)?.classList.add('is-selected');
   const box = document.getElementById('c-detail');
   box.textContent = '';
   box.hidden = false;
