@@ -112,7 +112,7 @@ async function main() {
   await page.waitForFunction(() => !document.getElementById('b-alert').hidden, null, { timeout: 20000 });
 
   const notes = [];
-  for (const [width, height] of [[1366, 768], [1100, 700], [390, 844]]) {
+  for (const [width, height] of [[1100, 700], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(200);
     const data = await measureAlert(page);
@@ -129,6 +129,10 @@ async function main() {
 
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.waitForTimeout(200);
+  const hiddenOnDesktop = await page.evaluate(
+    () => document.querySelector('#b-alert .alert-more')?.offsetParent === null
+  );
+  assert.ok(hiddenOnDesktop, 'a 1366px il pulsante Leggi tutto deve essere nascosto (issue #202)');
   await page.screenshot({ path: join(SHOTS, 'b-alert-1366x768.png') });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(200);

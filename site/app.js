@@ -335,7 +335,6 @@ function renderAlertBox(id, entry) {
   if (!entry.alert) {
     return;
   }
-  box.classList.add('has-more');
   const more = ui.el('button', {
     class: 'btn ghost alert-more',
     type: 'button',
