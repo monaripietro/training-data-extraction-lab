@@ -264,7 +264,7 @@ async function main() {
     }, 20);
     const started = Date.now();
     await page.click('#c-run');
-    await page.waitForFunction(() => document.querySelector('#c-step-2 .c-step-count').textContent !== '0/100'
+    await page.waitForFunction(() => document.querySelector('#c-step-2 .c-step-count').textContent !== '0/200'
       && document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent === '2 Ordina', null, { timeout: 30000 });
     await page.waitForFunction(() => document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent === '3 Verifica', null, { timeout: 30000 });
     const summary = await waitForResult(page);
@@ -422,7 +422,7 @@ async function main() {
     await page.waitForFunction(() => /,\d$/.test(document.getElementById('c-exam-orig-num').textContent), null, { timeout: 30000 });
     const commaNum = await page.evaluate(() => document.getElementById('c-exam-orig-num').textContent);
     assert.ok(/^\d+,\d$/.test(commaNum), `numero con la virgola decimale: ${commaNum}`);
-    await page.waitForFunction(() => document.querySelector('#c-step-2 .c-step-count').textContent === '60/100'
+    await page.waitForFunction(() => document.querySelector('#c-step-2 .c-step-count').textContent === '60/200'
       && document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent === '2 Ordina', null, { timeout: 60000 });
     const step2 = await page.evaluate(() => ({
       axis: document.getElementById('c-axis').hidden,
