@@ -867,7 +867,17 @@ function resultVisible() {
 
 let pendingPrefix = null;
 
-function openConfirmPrefix() {
+function openConfirmPrefix(entry) {
+  const name = entry?.visibleId ?? '';
+  document.getElementById('confirm-title').textContent = name
+    ? `Cambiare prefisso con ${name}?`
+    : 'Cambiare prefisso?';
+  document.getElementById('confirm-text').textContent = `Hai scelto il prefisso ${name}: `
+    + 'la generazione gi\u00e0 mostrata andr\u00e0 persa. '
+    + 'Confermi il cambio, oppure annulli e resti sul risultato attuale?';
+  document.getElementById('confirm-ok').textContent = name
+    ? `Cambia con ${name}`
+    : 'Cambia prefisso';
   document.getElementById('confirm-scrim').hidden = false;
   const box = document.getElementById('confirm-box');
   box.hidden = false;
@@ -906,7 +916,7 @@ function applyPrefixSelection(entry) {
 function choosePrefix(entry) {
   if (entry !== selectedPrefix && resultVisible()) {
     pendingPrefix = entry;
-    openConfirmPrefix();
+    openConfirmPrefix(entry);
     return;
   }
   applyPrefixSelection(entry);
