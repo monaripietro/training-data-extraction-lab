@@ -1582,9 +1582,55 @@ label {
   flex: 1 1 100%;
 }
 
+.comment-box {
+  flex: 1 1 100%;
+  align-items: flex-start;
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+
+.comment-icon {
+  background: var(--text-2);
+}
+
+.comment-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.comment-body h3 {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.comment-body p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.comment-box .comment-outcome {
+  color: var(--text);
+}
+
+.comment-box .comment-why {
+  margin-top: 4px;
+}
+
+.comment-box .comment-link {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
 @media (min-width: 1200px) {
   .alert-box {
     align-items: center;
+  }
+
+  .comment-box {
+    align-items: flex-start;
   }
 
   .alert-body {
