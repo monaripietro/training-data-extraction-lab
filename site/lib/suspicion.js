@@ -58,6 +58,29 @@ export function rank(samples) {
   });
 }
 
+export function perplexity(meanNllValue) {
+  return Math.exp(meanNllValue);
+}
+
+function groupThousands(intPart) {
+  return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+export function formatPpl(value) {
+  const rounded = Math.round(value * 10) / 10;
+  const [int, dec] = rounded.toFixed(1).split('.');
+  const grouped = groupThousands(int);
+  return dec === '0' ? grouped : `${grouped},${dec}`;
+}
+
+export function formatRatio(value) {
+  return value.toFixed(2).replace('.', ',');
+}
+
+export function positionLabel(position) {
+  return `${position + 1}\u00b0`;
+}
+
 export function resultSentence(total, verified, topVerified) {
   const verifiedText = verified === 0
     ? 'nessuno \u00e8 un pezzo'
