@@ -14,6 +14,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { runMain, track } from './harness.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const SITE = join(REPO, 'site');
@@ -171,11 +172,13 @@ async function runAndWait(page) {
 }
 
 async function main() {
-  const { server, port } = await startServer();
+  const started = await startServer();
+  const server = track(started.server);
+  const { port } = started;
   const origin = `http://127.0.0.1:${port}`;
   fakeSource = await readFile(new URL('./fake-transformers.mjs', import.meta.url), 'utf-8');
   const config = await buildConfig();
-  const browser = await chromium.launch();
+  const browser = track(await chromium.launch());
   await mkdir(SHOTS, { recursive: true });
 
   /* ---- T8: navigazione ---- */
@@ -924,12 +927,7 @@ async function main() {
   assert.deepEqual(consoleErrors, [], 'errori in console');
   report('T12 console', `nessun errore in console e nessuna pageerror in ${results.length + 1} scenari`);
 
-  await browser.close();
-  server.close();
   console.log(`\n${results.length + 1} scenari verdi, 0 errori.`);
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+runMain(main);
