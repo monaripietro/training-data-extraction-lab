@@ -27,3 +27,20 @@ Lo script stampa una riga `ok` per ciascuno dei test T3\u2013T12, con la misura
 rilevata, ed esce con codice diverso da zero al primo fallimento. La durata
 con i modelli veri (T13) non si misura qui: serve la sessione locale con i
 modelli scaricati da Hugging Face.
+
+## Altri script di layout
+
+Si lanciano allo stesso modo (dalla radice del repository, con Playwright
+installato in una directory a parte):
+
+- `node tests/e2e/layout-179.mjs` — barra in alto, vista C, CA11 e CA12;
+- `node tests/e2e/layout-201.mjs` — box avviso della modalità B (issue #201):
+  niente tracimazione orizzontale, niente sovrapposizioni, «Leggi tutto» dentro
+  il box, a 1440×900, 1366×768, 1280×720, 1100×700 e 390×844;
+- `node tests/e2e/layout-202.mjs` — «Leggi tutto» da 1200px e modale a schermo
+  intero sul telefono (issue #202);
+- `node tests/e2e/layout-212.mjs` — i quattro box dei passi della modalità C
+  hanno la stessa geometria e lo stesso testo al passo 1 e al passo 4
+  (issue #212), a 1366×768 e 390×844.
+
+Gli screenshot finiscono in `tests/e2e/screenshots/<issue>/`.
