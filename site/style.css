@@ -1609,10 +1609,6 @@ label {
   .alert-more {
     display: none;
   }
-
-  .alert-box.has-more .alert-more {
-    display: inline-flex;
-  }
 }
 
 @media (min-width: 1200px) {

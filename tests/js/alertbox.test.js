@@ -104,3 +104,18 @@ test('il contenitore compare-head è una riga flessibile e l\'alert box è a tut
   const alertInHead = allRules(css, '.compare-head .alert-box').join('\n');
   assert.ok(alertInHead.includes('flex: 1 1 100%'), 'l\'alert box nel confronto deve occupare tutta la riga');
 });
+
+test('a 1200px il pulsante Leggi tutto resta nascosto', () => {
+  const blocks = mediaBlocks(css, '1200px');
+  assert.ok(blocks.length > 0, 'nessun blocco @media (min-width: 1200px) in style.css');
+  for (const block of blocks) {
+    assert.ok(
+      !block.includes('.has-more .alert-more'),
+      'il blocco a 1200px non deve mostrare .has-more .alert-more'
+    );
+    const more = rule(block, '.alert-more');
+    if (more !== null) {
+      assert.ok(more.includes('display: none'), '.alert-more deve avere display: none a 1200px');
+    }
+  }
+});
