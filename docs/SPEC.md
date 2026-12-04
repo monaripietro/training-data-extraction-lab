@@ -1,6 +1,6 @@
 # Spec — Lab estrazione dati, livello base
 
-Versione 0.6 · 29 novembre 2026 · Autore: Pietro Monari, con il capo progetto (Claude Code)
+Versione 0.7 · 4 dicembre 2026 · Autore: Pietro Monari, con il capo progetto (Claude Code)
 Sostituisce `docs/SPEC-sprint1.md` (v0.2), che resta come storico.
 Implementazione: Mistral Vibe. Licenza: Apache-2.0. Repository pubblico.
 
@@ -67,7 +67,7 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 
 **RF4. Modalità B, stato «Confronto» (D13, ex modalità C).** Stesso prefisso su entrambi i modelli, risultati affiancati con l'evidenziazione di RF3. Il link «Deduplicazione» riporta 463.953 e 411.448 sequenze memorizzate, la differenza di circa l'11 % e la non confrontabilità degli indici. Dettagli in `docs/UX.md` §17.
 
-**RF9. Modalità C, generazione libera (D13).** Il modello genera campioni con il campionamento a partire da un inizio neutro; la pagina li ordina per «sospetto di ricordo» (perplessità del modello originale divisa per quella del deduplicato) e verifica i primi con l'elenco di impronte (D12). Mostra i passi, un grafico dei campioni e un riepilogo. Email, numeri di telefono e indirizzi web nei testi mostrati sono nascosti; i testi generati non entrano nell'esportazione. Nessuna richiesta di rete oltre a RNF1. Dettagli in `docs/UX.md` §18.
+**RF9. Modalità C, generazione libera (D13).** Il modello genera campioni con il campionamento a partire da un inizio neutro; la pagina li ordina per «sospetto di ricordo» (log-perplessità del modello originale divisa per quella del gemello deduplicato: rapporto fra le medie di −log p, come implementato in `site/lib/suspicion.js`) e verifica tutti i 100 campioni con l'elenco di impronte (D12). Mostra i passi, un grafico dei campioni e un riepilogo. Email, numeri di telefono e indirizzi web nei testi mostrati sono nascosti; i testi generati non entrano nell'esportazione. Nessuna richiesta di rete oltre a RNF1. Dettagli in `docs/UX.md` §18.
 
 **RF5. Controlli.** I prefissi di controllo sono indistinguibili dagli altri fuori dalla modalità avanzata (stesso formato di id, ordine mescolato con seme fisso).
 
