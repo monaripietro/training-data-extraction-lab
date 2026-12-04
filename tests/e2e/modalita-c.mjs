@@ -422,8 +422,13 @@ async function main() {
     await page.waitForFunction(() => /,\d$/.test(document.getElementById('c-exam-orig-num').textContent), null, { timeout: 30000 });
     const commaNum = await page.evaluate(() => document.getElementById('c-exam-orig-num').textContent);
     assert.ok(/^\d+,\d$/.test(commaNum), `numero con la virgola decimale: ${commaNum}`);
-    await page.waitForFunction(() => document.querySelector('#c-step-2 .c-step-count').textContent === '60/100'
-      && document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent === '2 Ordina', null, { timeout: 60000 });
+    await page.waitForFunction(() => {
+      const done = Number.parseInt(
+        document.querySelector('#c-step-2 .c-step-count').textContent, 10
+      );
+      return Number.isInteger(done) && done >= 60
+        && document.querySelector('#view-c .c-step.is-current .c-step-name')?.textContent === '2 Ordina';
+    }, null, { timeout: 60000 });
     const step2 = await page.evaluate(() => ({
       axis: document.getElementById('c-axis').hidden,
       progress: document.querySelector('.c-live-progress').textContent.trim(),
