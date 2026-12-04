@@ -17,7 +17,7 @@ Segui `docs/PROTOCOLLO.md`. Quando Pietro ti dice «Procedi con la dashboard del
 
 ## Come lavori sulle issue
 
-Il capo progetto segnala i difetti con issue GitHub, ciascuna con il problema, un'indicazione su come risolverlo e un criterio «Fatto quando».
+Il capo progetto segnala i difetti con issue GitHub, ciascuna con il problema, un'indicazione su come risolverlo e un criterio «Fatto quando». **Ogni issue deve includere il test che verifica lo sviluppo corretto e il goal raggiunto: un comando o test automatico eseguibile, oppure una prova manuale con i passi esatti. Il «Fatto quando» deve sempre essere misurabile, mai solo descrittivo.** Il controllo è automatico: `scripts/check_issue_tests.py` (passo «Ogni issue con stato: deve avere un test misurabile» in `check-data.yml`) fallisce se un'issue aperta con etichetta `stato:` non ha una sezione di verifica con un comando eseguibile.
 1. Lavori su un gruppo di issue dello stesso task (es. tutte quelle `[T1]`), su un branch `fix/T<n>-<slug>` creato da `main`.
 2. L'indicazione nell'issue è un suggerimento: puoi seguire un'altra strada se rispetta il criterio, ma lo spieghi nel resoconto.
 3. Nella descrizione della PR scrivi `Closes #<n>` per ogni issue risolta e, per ciascuna, come hai verificato il criterio.

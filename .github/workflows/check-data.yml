@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+  issues: read
+
 jobs:
   check-data:
     name: Protezioni sui dati (CA8)
@@ -17,6 +21,14 @@ jobs:
         run: bash tests/test_check_no_pile.sh
       - name: Test dello script dei prefissi (solo dati sintetici)
         run: python3 -m unittest discover tests
+      - name: "Ogni issue con etichetta stato: deve avere un test misurabile"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq '[.[] | select(has("pull_request") | not)]' | jq -s '{issues: add}' > /tmp/issues.json
+          python3 scripts/check_issue_tests.py --from-json /tmp/issues.json
       - name: Imposta Node.js
         uses: actions/setup-node@v4
         with:

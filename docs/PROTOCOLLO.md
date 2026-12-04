@@ -43,6 +43,7 @@ Prove in locale: le attività che richiedono il computer di Pietro hanno `chi:lo
 ## Regole
 
 - Un'issue ha **una sola** etichetta `chi:` e **una sola** `stato:`. Chi cambia lo stato aggiorna anche `chi:`.
+- Ogni issue porta un **test di verifica del risultato**: il criterio «Fatto quando» deve essere misurabile — comando o test automatico eseguibile, oppure prova manuale con i passi esatti. Nella PR si riporta l'esito del test (comando eseguito e output, oppure i passi della prova e il risultato). Il controllo è automatico in CI: `scripts/check_issue_tests.py` verifica che ogni issue aperta con etichetta `stato:` abbia la sezione di verifica con un comando eseguibile.
 - Chi finisce un passaggio lascia un commento di una riga con cosa ha fatto e il link (PR, run della CI).
 - Nessuno, tranne Pietro, fa il merge.
 
