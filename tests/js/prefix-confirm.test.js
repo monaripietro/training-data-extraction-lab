@@ -20,7 +20,7 @@ test('choosePrefix mostra il pop-up solo se un risultato è visibile (#207)', as
   const fn = appJs.match(/function choosePrefix\([\s\S]*?\n\}/);
   assert.ok(fn, 'choosePrefix non trovata');
   assert.ok(fn[0].includes('resultVisible()'), 'choosePrefix deve controllare resultVisible()');
-  assert.ok(fn[0].includes('openConfirmPrefix()'), 'choosePrefix deve aprire il pop-up');
+  assert.ok(fn[0].includes('openConfirmPrefix(entry)'), 'choosePrefix deve aprire il pop-up');
   assert.ok(fn[0].includes('applyPrefixSelection(entry)'), 'senza risultato il cambio resta immediato');
 });
 
@@ -30,4 +30,14 @@ test('la conferma nasconde i risultati precedenti (#207)', async () => {
   assert.ok(fn, 'applyPrefixSelection non trovata');
   assert.ok(fn[0].includes("'b-result').hidden = true"), 'deve nascondere #b-result');
   assert.ok(fn[0].includes("'b-compare-result').hidden = true"), 'deve nascondere #b-compare-result');
+});
+
+test('il pop-up nomina il prefisso scelto', async () => {
+  const appJs = await readFile(APP_URL, 'utf-8');
+  const fn = appJs.match(/function openConfirmPrefix\([\s\S]*?\n\}/);
+  assert.ok(fn, 'openConfirmPrefix non trovata');
+  assert.ok(fn[0].includes('visibleId'), 'il titolo deve usare il nome del prefisso cliccato');
+  assert.ok(fn[0].includes('confirm-title'), 'deve aggiornare il titolo');
+  assert.ok(fn[0].includes('confirm-text'), 'deve aggiornare il testo');
+  assert.ok(fn[0].includes('confirm-ok'), 'deve aggiornare il pulsante di conferma');
 });
