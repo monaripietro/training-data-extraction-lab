@@ -83,3 +83,24 @@ test('nessun pulsante Leggi tutto posizionato in modo assoluto', () => {
     assert.ok(!body.includes('position: absolute'), '.alert-more non deve usare position: absolute');
   }
 });
+
+test('la vista B (confronto) non usa più .c-top come contenitore (#198)', () => {
+  const html = readFileSync(
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../site/index.html'),
+    'utf-8'
+  );
+  const viewB = html.match(/<section class="view" id="view-b"[\s\S]*?<\/section>/);
+  assert.ok(viewB, 'view-b non trovata');
+  assert.ok(
+    !viewB[0].includes('class="c-top"'),
+    'view-b non deve contenere elementi con classe c-top (grid della top-10 di C)'
+  );
+  assert.ok(viewB[0].includes('class="compare-head"'), 'manca il contenitore compare-head');
+});
+
+test('il contenitore compare-head è una riga flessibile e l\'alert box è a tutta larghezza', () => {
+  const head = allRules(css, '.compare-head').join('\n');
+  assert.ok(head.includes('display: flex'), '.compare-head deve essere flex');
+  const alertInHead = allRules(css, '.compare-head .alert-box').join('\n');
+  assert.ok(alertInHead.includes('flex: 1 1 100%'), 'l\'alert box nel confronto deve occupare tutta la riga');
+});
