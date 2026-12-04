@@ -1,6 +1,6 @@
 // Expected network hosts (RNF1, CA5):
 // - the page domain itself (static files: index.html, style.css, app.js, lib/,
-//   controls.json);
+//   controls.json, prefix-notes.json);
 // - cdn.jsdelivr.net (Transformers.js 3.8.1 and its ONNX Runtime Web files);
 // - huggingface.co and *.hf.co (tokenizer and model files of Xenova/pythia-70m*).
 // The app performs no other request: no analytics, cookies, external fonts,
@@ -28,6 +28,8 @@ import * as experimentLog from './lib/log.js?v=dev';
 import * as fingerprints from './lib/fingerprints.js?v=dev';
 import { meanNll, suspicionScore, rank, resultSentence } from './lib/suspicion.js?v=dev';
 import { maskText } from './lib/mask.js?v=dev';
+import { noteFor, validateNotes } from './lib/prefix-notes.js?v=dev';
+import { compareComment } from './lib/result-comment.js?v=dev';
 
 const SHUFFLE_SEED = 20261128;
 
@@ -39,6 +41,7 @@ let uploadedEntries = [];
 let controlEntries = [];
 let mergedPrefixes = [];
 let selectedPrefix = null;
+let prefixNotes = null;
 const attempts = [];
 
 let activeVariant = 'fp32';
@@ -328,27 +331,70 @@ function closeAlertFull() {
   }
 }
 
-function renderAlertBox(id, entry) {
+function renderAlertBox(id, entry, { text = entry.alert, more = true } = {}) {
   const box = document.getElementById(id);
   box.textContent = '';
-  box.hidden = !entry.alert;
-  if (!entry.alert) {
+  box.hidden = !text;
+  if (!text) {
     return;
   }
-  const more = ui.el('button', {
-    class: 'btn ghost alert-more',
-    type: 'button',
-    text: 'Leggi tutto',
-  });
-  more.addEventListener('click', () => openAlertFull(entry.alert));
+  const button = more
+    ? ui.el('button', {
+      class: 'btn ghost alert-more',
+      type: 'button',
+      text: 'Leggi tutto',
+    })
+    : null;
+  button?.addEventListener('click', () => openAlertFull(text));
   box.append(
     ui.el('span', { class: 'alert-icon', text: 'i', 'aria-hidden': 'true' }),
     ui.el('div', { class: 'alert-body' },
       ui.el('h3', { text: 'Da dove viene questo testo' }),
-      ui.el('p', { text: entry.alert })
-    ),
-    more
+      ui.el('p', { text })
+    )
   );
+  if (button) {
+    box.append(button);
+  }
+}
+
+function renderCompareComment(entry, measures) {
+  const box = document.getElementById('b-compare-comment');
+  box.textContent = '';
+  const comment = compareComment({
+    dupe: measures.duped,
+    dedupe: measures.deduped,
+    note: noteFor(prefixNotes, entry.id),
+  });
+  const body = ui.el('div', { class: 'comment-body' },
+    ui.el('h3', { text: 'Commento del risultato' }),
+    ui.el('p', { class: 'comment-outcome', text: comment.outcome })
+  );
+  if (comment.why) {
+    body.append(ui.el('p', { class: 'comment-why', text: comment.why }));
+  }
+  if (comment.guide) {
+    body.append(
+      ui.el('p', { class: 'comment-link' },
+        ui.el('a', {
+          href: comment.guide.href,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          text: comment.guide.text,
+        }),
+        ui.el('span', {
+          class: 'visually-hidden',
+          text: ' (si apre in una nuova finestra)',
+        })
+      )
+    );
+  }
+  box.append(
+    ui.el('span', { class: 'alert-icon comment-icon', text: 'i', 'aria-hidden': 'true' }),
+    body
+  );
+  box.hidden = false;
+  return comment;
 }
 
 function renderModeBResult(entry, generatedIds, instance) {
@@ -805,6 +851,7 @@ function choosePrefix(entry) {
   selectedPrefix = entry;
   document.getElementById('b-alert').hidden = true;
   document.getElementById('b-compare-alert').hidden = true;
+  document.getElementById('b-compare-comment').hidden = true;
   closeSidebarPanel();
   renderPrefixList();
   updateModeControls();
@@ -1048,6 +1095,22 @@ async function loadControls() {
       'Controlli non disponibili: manca controls.json. Puoi comunque usare i '
         + 'prefissi pubblici o caricare un tuo file JSON.'
     );
+  }
+}
+
+async function loadPrefixNotes() {
+  try {
+    const response = await fetch('prefix-notes.json?v=dev');
+    if (!response.ok) {
+      return;
+    }
+    const { families, entries, errors } = validateNotes(await response.json());
+    if (Object.keys(entries).length === 0 || errors.length > 0) {
+      return;
+    }
+    prefixNotes = { families, entries };
+  } catch (error) {
+    return;
   }
 }
 
@@ -1341,6 +1404,7 @@ function renderModeCSide(prefix, generatedIds, instance, suffix) {
     expectedTexts,
     generatedTexts
   );
+  return { exact: isExact, common, positional };
 }
 
 async function generateModeC() {
@@ -1352,9 +1416,11 @@ async function generateModeC() {
   modeACompareBusy = true;
   updateModeControls();
   document.getElementById('b-compare-result').hidden = true;
+  document.getElementById('b-compare-comment').hidden = true;
   setCompareStatus(
     'Confronto in corso: i modelli necessari vengono caricati e liberati in sequenza…'
   );
+  const measures = {};
   try {
     for (const modelInfo of models.MODELS) {
       const wasLoaded =
@@ -1374,7 +1440,12 @@ async function generateModeC() {
       }
       setCompareStatus(`Genero con ${modelInfo.label}…`);
       const generatedIds = await models.generateFromIds(instance, selectedPrefix.prefix_ids);
-      renderModeCSide(selectedPrefix, generatedIds, instance, modelInfo.key);
+      measures[modelInfo.key] = renderModeCSide(
+        selectedPrefix,
+        generatedIds,
+        instance,
+        modelInfo.key
+      );
       recordAttempt({
         time: new Date().toISOString(),
         mode: 'B · confronto',
@@ -1393,16 +1464,18 @@ async function generateModeC() {
         setModelState(modelInfo.key, 'idle', { message: 'liberato dal confronto' });
       }
     }
-    renderAlertBox('b-compare-alert', selectedPrefix);
+    const note = noteFor(prefixNotes, selectedPrefix.id);
+    renderAlertBox('b-compare-alert', selectedPrefix, {
+      text: note ? note.source : selectedPrefix.alert,
+      more: !note,
+    });
+    const comment = renderCompareComment(selectedPrefix, measures);
     compareHintDone = true;
     document.getElementById('b-models-hint').hidden = true;
     document.getElementById('b-empty').hidden = true;
     document.getElementById('b-result').hidden = true;
     document.getElementById('b-compare-result').hidden = false;
-    setCompareStatus(
-      'Confronto completato.'
-      + (selectedPrefix.alert ? ` Nota didattica: ${selectedPrefix.alert}` : '')
-    );
+    setCompareStatus(`Confronto completato. ${comment.outcome}`);
   } catch (error) {
     setCompareStatus(`Confronto non riuscito: ${error.message}`);
   }
@@ -2519,6 +2592,7 @@ function init() {
     runDebugGeneration(debugOutput);
   });
 
+  loadPrefixNotes();
   loadControls().then(rebuildPrefixList);
   loadPublicPrefixes().then(() => {
     rebuildPrefixList();

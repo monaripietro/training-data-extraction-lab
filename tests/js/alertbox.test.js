@@ -119,3 +119,40 @@ test('a 1200px il pulsante Leggi tutto resta nascosto', () => {
     }
   }
 });
+
+test('il box del commento sta nel confronto, dopo l\'avviso (#204)', () => {
+  const html = readFileSync(
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../site/index.html'),
+    'utf-8'
+  );
+  const head = html.match(/<div class="compare-head">([\s\S]*?)<\/div>\s*<div class="compare">/);
+  assert.ok(head, 'compare-head non trovato');
+  const alertAt = head[1].indexOf('id="b-compare-alert"');
+  const commentAt = head[1].indexOf('id="b-compare-comment"');
+  assert.ok(alertAt !== -1, 'manca #b-compare-alert');
+  assert.ok(commentAt !== -1, 'manca #b-compare-comment');
+  assert.ok(alertAt < commentAt, 'il commento deve venire dopo la provenienza');
+});
+
+test('il box del commento occupa la riga e non è posizionato', () => {
+  const bodies = allRules(css, '.comment-box');
+  assert.ok(bodies.length > 0, 'manca la regola .comment-box in style.css');
+  for (const body of bodies) {
+    assert.ok(!body.includes('position: absolute'), '.comment-box non deve usare position: absolute');
+  }
+  const first = bodies[0];
+  assert.ok(first.includes('flex: 1 1 100%'), '.comment-box deve occupare tutta la riga');
+});
+
+test('a 1200px il commento resta allineato in alto e il suo corpo non va in riga', () => {
+  const blocks = mediaBlocks(css, '1200px');
+  const bodies = blocks.map((block) => rule(block, '.comment-box')).filter(Boolean);
+  assert.ok(bodies.length > 0, 'manca la regola .comment-box nei blocchi a 1200px');
+  for (const body of bodies) {
+    assert.ok(body.includes('align-items: flex-start'), '.comment-box deve restare in alto');
+  }
+  assert.ok(
+    blocks.every((block) => !block.includes('.comment-body')),
+    'il corpo del commento non deve diventare una riga flex a 1200px'
+  );
+});

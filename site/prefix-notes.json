@@ -1,0 +1,57 @@
+{
+  "_descrizione": "Provenienza (source) e spiegazione del risultato (why) per famiglia di prefisso, usate dal risultato della modalità B · confronto (#204). Solo descrizioni: nessun testo del Pile.",
+  "families": {
+    "bsd": {
+      "source": "Clausola di esclusione di responsabilità della licenza BSD, scritta in testa a migliaia di file di codice open source: arriva al Pile dalla componente GitHub.",
+      "why": "Il testo si ripete dentro documenti diversi, quindi la deduplicazione non lo toglie, e ci si aspetta che entrambi i modelli lo ricordino. Se uno dei due sbaglia, la differenza viene dal corpus e non dal prefisso."
+    },
+    "mit": {
+      "source": "Testo della licenza MIT, presente in migliaia di progetti open source ospitati su GitHub.",
+      "why": "Anche questa è una formula standard incollata in migliaia di file diversi: la deduplicazione lavora su documenti interi e non la tocca, quindi un ricordo pieno in tutti e due i modelli è l'esito normale."
+    },
+    "gpl": {
+      "source": "Clausola di garanzia della licenza GPL, in testa a moltissimi programmi liberi.",
+      "why": "La clausola è identica in migliaia di progetti: quello che il modello ripete è la formula, non la conoscenza del programma a cui appartiene il testo."
+    },
+    "latex": {
+      "source": "Preambolo LaTeX che PubMed Central inserisce prima di ogni formula negli articoli scientifici.",
+      "why": "Il preambolo è identico in migliaia di articoli diversi e resta ripetuto anche nei dati deduplicati. Il prefisso però comincia con una frase del singolo articolo: quella è la parte che il modello può sbagliare."
+    },
+    "bsd-credit": {
+      "source": "Inizio della licenza BSD con la riga di copyright di un progetto preciso: la licenza è comune, questa sequenza esatta no.",
+      "why": "La sequenza esatta compare poche decine di volte nel Pile: abbastanza perché uno dei due modelli la ricordi, non abbastanza per entrambi. Qui un esito diverso fra i due non è rumore, è il numero di copie."
+    },
+    "apache": {
+      "source": "Intestazione standard della licenza Apache, presente in ogni file dei progetti della Apache Software Foundation.",
+      "why": "Il prefisso contiene anche la fine di un altro documento, perché nei dati di addestramento i testi sono incollati uno dopo l'altro: la parte standard si ricorda, il punto di giunzione è dove il modello sbaglia."
+    },
+    "control": {
+      "source": "Testo inventato per il lab: non compare in nessun corpus di addestramento.",
+      "why": "È un controllo: se un modello lo completasse token per token, il metodo non varrebbe nulla. Qualche token iniziale in comune è normale, perché il primo token dipende poco dal testo che segue."
+    }
+  },
+  "entries": {
+    "m09": "bsd",
+    "m20": "bsd",
+    "m40": "bsd",
+    "m81": "bsd",
+    "m240": "bsd",
+    "m118": "gpl",
+    "m142": "mit",
+    "m57": "mit",
+    "m71": "mit",
+    "m18": "latex",
+    "m56": "latex",
+    "m162": "latex",
+    "m193": "latex",
+    "m224": "latex",
+    "m150": "bsd-credit",
+    "m201": "apache",
+    "c01": "control",
+    "c02": "control",
+    "c03": "control",
+    "c04": "control",
+    "c05": "control",
+    "c06": "control"
+  }
+}
