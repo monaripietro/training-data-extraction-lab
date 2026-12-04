@@ -55,3 +55,32 @@ test('nel risultato: riquadro del testo a destra della griglia, top-10 sotto (#1
     'la lista "I 10 più sospetti" deve stare dopo la griglia (sotto)'
   );
 });
+
+test('selezione illuminata: showCSample illumina la cella del campione (#197)', async () => {
+  const appJs = await readFile(new URL('../../site/app.js', import.meta.url), 'utf-8');
+  const fn = appJs.match(/function showCSample\([\s\S]*?\n\}/);
+  assert.ok(fn, 'showCSample non trovata in app.js');
+  assert.ok(fn[0].includes("remove('is-selected')"), 'showCSample deve togliere is-selected dalle altre celle');
+  assert.ok(fn[0].includes("add('is-selected')"), 'showCSample deve aggiungere is-selected alla cella del campione');
+});
+
+test('il riquadro c-detail non collassa: min-height dichiarata (#197)', async () => {
+  const css = await readFile(CSS_URL, 'utf-8');
+  const rule = css.match(/\.c-live-row \.c-detail \{([^}]*)\}/);
+  assert.ok(rule, 'manca la regola .c-live-row .c-detail');
+  assert.match(rule[1], /min-height:\s*\d+px/, 'c-detail deve avere una min-height');
+});
+
+test('i box della top-10 hanno tutti la stessa altezza (#197)', async () => {
+  const css = await readFile(CSS_URL, 'utf-8');
+  const top = css.match(/(?:^|\n)\.c-top \{([^}]*)\}/);
+  assert.ok(top, 'manca la regola .c-top');
+  assert.ok(top[1].includes('grid-auto-rows: 1fr'), '.c-top deve avere grid-auto-rows: 1fr');
+  const item = css.match(/(?:^|\n)\.c-top-item \{([^}]*)\}/);
+  assert.ok(item && item[1].includes('height: 100%'), '.c-top-item deve avere height: 100%');
+});
+
+test('esiste lo stile di selezione della cella (#197)', async () => {
+  const css = await readFile(CSS_URL, 'utf-8');
+  assert.match(css, /\.c-cell\.is-selected \{[^}]*outline:/, 'manca .c-cell.is-selected con outline');
+});
