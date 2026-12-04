@@ -2212,6 +2212,12 @@ body.drawer-open .drawer {
   padding: 8px 10px;
 }
 
+.c-live-row .c-detail {
+  flex: 1 1 280px;
+  max-width: 520px;
+  margin: 6px 0 0;
+}
+
 .c-detail h3 {
   margin: 0 0 6px;
 }

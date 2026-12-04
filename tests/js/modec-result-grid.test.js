@@ -39,3 +39,19 @@ test('la griglia resta grande nelle fasi dal vivo (28px oltre 1200px)', async ()
   const css = await readFile(CSS_URL, 'utf-8');
   assert.match(css, /@media \(min-width: 1200px\)[\s\S]*?#view-c \.c-grid \{\s*grid-template-columns: repeat\(10, 28px\)/);
 });
+
+test('nel risultato: riquadro del testo a destra della griglia, top-10 sotto (#184)', async () => {
+  const html = await readFile(new URL('../../site/index.html', import.meta.url), 'utf-8');
+  const liveRow = html.match(/<div class="c-live-row">([\s\S]*?)<\/div>\s*<p class="c-current"/);
+  assert.ok(liveRow, 'c-live-row non trovata');
+  assert.ok(
+    liveRow[1].indexOf('id="c-grid"') < liveRow[1].indexOf('id="c-detail"'),
+    'il riquadro c-detail deve stare dopo la griglia dentro c-live-row'
+  );
+  const viewC = html.match(/<section class="view" id="view-c"[\s\S]*?<\/section>/);
+  assert.ok(viewC, 'view-c non trovata');
+  assert.ok(
+    viewC[0].indexOf('id="c-live"') < viewC[0].indexOf('c-top-wrap'),
+    'la lista "I 10 più sospetti" deve stare dopo la griglia (sotto)'
+  );
+});
