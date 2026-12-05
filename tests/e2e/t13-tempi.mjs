@@ -15,6 +15,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { runMain, track } from './harness.mjs';
 
 const SITE = fileURLToPath(new URL('../../site', import.meta.url));
 const MIME = {
@@ -163,23 +164,18 @@ async function main() {
   const repeated = argv.includes('--ripetuti') ? 3 : 1;
   const args = argv.filter((arg) => arg !== '--senza-animazioni' && arg !== '--ripetuti');
   const variants = args.length > 0 ? args : ['q8', 'fp32'];
-  const server = await startServer();
+  const server = track(await startServer());
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch();
+  const browser = track(await chromium.launch());
   console.log('T13: esecuzione predefinita della modalit\u00e0 C con i modelli veri, WASM in Chromium senza interfaccia.');
   const results = [];
   for (const variant of variants) {
     console.log(`\n== variante ${variant}${withoutAnimations ? ' senza animazioni' : ''}${repeated > 1 ? `, ${repeated} esecuzioni di fila sulla stessa pagina` : ''}`);
     results.push(...await runVariant(browser, origin, variant, withoutAnimations, repeated));
   }
-  await browser.close();
-  server.close();
   console.log('\nEsiti:');
   for (const [index, result] of results.entries()) {
     console.log(`  ${result.variant}${result.withoutAnimations ? ' (senza animazioni)' : ''}${results.length > 1 ? `, esecuzione ${index + 1}` : ''}: ${result.summary} \u00b7 passo 1 ${result.observed.step1} valori, passo 2 ${result.observed.step2Orig}/${result.observed.step2Dedup} valori, passo 3 ${result.observed.step3} valori`);
   }
 }
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+runMain(main);

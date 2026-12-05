@@ -13,6 +13,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { runMain, track } from './harness.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const SITE = join(REPO, 'site');
@@ -72,9 +73,9 @@ async function newSession(browser) {
 }
 
 async function main() {
-  const server = await startServer();
+  const server = track(await startServer());
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch();
+  const browser = track(await chromium.launch());
   await mkdir(SHOTS, { recursive: true });
 
   const { context, page } = await newSession(browser);
@@ -131,12 +132,7 @@ async function main() {
   assert.deepEqual(consoleErrors, [], 'errori in console');
   report('console', 'nessun errore in console e nessuna pageerror');
 
-  await browser.close();
-  server.close();
   console.log('\n202: tutte le prove verdi.');
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+runMain(main);

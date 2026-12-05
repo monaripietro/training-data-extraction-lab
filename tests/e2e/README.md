@@ -28,6 +28,10 @@ rilevata, ed esce con codice diverso da zero al primo fallimento. La durata
 con i modelli veri (T13) non si misura qui: serve la sessione locale con i
 modelli scaricati da Hugging Face.
 
+Tutti gli script chiudono server e browser anche quando un controllo fallisce
+e escono con codice 1 (`harness.mjs`, issue #218): una prova rossa non lascia
+il processo appeso.
+
 ## Altri script di layout
 
 Si lanciano allo stesso modo (dalla radice del repository, con Playwright
@@ -45,5 +49,9 @@ installato in una directory a parte):
 - `node tests/e2e/layout-210.mjs` — la striscia dei 100 testi sta su una riga,
   larga come la pagina, scorre in orizzontale e si trascina con il puntatore
   in tutti e quattro i passi (issue #210), a 1366×768 e 390×844.
+- `node tests/e2e/layout-211.mjs` — nel passo 2 della modalità C ogni
+  quadratino ha due barre proporzionali alla perplessità dei due modelli,
+  blu a sinistra e arancione a destra, con il ✓ del passo 3 invariato
+  (issue #211), a 1366×768.
 
 Gli screenshot finiscono in `tests/e2e/screenshots/<issue>/`.
