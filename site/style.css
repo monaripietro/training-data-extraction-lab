@@ -2414,6 +2414,10 @@ body.drawer-open .drawer {
   .c-live-row {
     flex-direction: column;
   }
+
+  .c-live-row .c-detail {
+    flex: 0 0 auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
