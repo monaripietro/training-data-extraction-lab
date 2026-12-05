@@ -2037,6 +2037,10 @@ body.drawer-open .drawer {
   margin: 0 0 4px;
 }
 
+.c-bar-legend {
+  margin: 0 0 4px;
+}
+
 .c-live-label {
   display: inline-flex;
   align-items: center;
@@ -2152,13 +2156,22 @@ body.drawer-open .drawer {
   right: 0;
 }
 
-.c-half.c-orig.lit {
+.c-half.lit,
+.c-half.is-scaled {
   opacity: 1;
-  background: var(--run);
 }
 
-.c-half.c-dedup.lit {
-  opacity: 1;
+.c-half-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--bar-height, 100%);
+  background: var(--run);
+  transition: height 200ms ease-out;
+}
+
+.c-half.c-dedup .c-half-bar {
   background: var(--warn);
 }
 
@@ -2423,6 +2436,7 @@ body.drawer-open .drawer {
 @media (prefers-reduced-motion: reduce) {
   .c-cell,
   .c-half,
+  .c-half-bar,
   .c-exam-track i {
     animation: none !important;
     transition: none !important;

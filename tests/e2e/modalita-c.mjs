@@ -454,7 +454,7 @@ async function main() {
         }
         return getComputedStyle(el).backgroundColor;
       };
-      const read = document.querySelector('#c-grid .c-cell .c-half.c-orig.lit');
+      const read = document.querySelector('#c-grid .c-cell .c-half.c-orig.lit .c-half-bar');
       const unread = document.querySelector('#c-grid .c-cell .c-half.c-orig:not(.lit)');
       const a = lum(color(read));
       const b = lum(color(unread));
