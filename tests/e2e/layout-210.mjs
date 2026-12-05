@@ -3,6 +3,10 @@
 // riga: si scorre in orizzontale (scroll nativo e trascinamento del puntatore)
 // e le celle restano della stessa misura in tutti e quattro i passi.
 //
+// Revisione del 5/12: la striscia tiene **sempre** la larghezza utile della
+// vista, in tutti e quattro i passi. Grafico e riquadri stanno sotto, non di
+// fianco, quindi `clientWidth` non cambia fra un passo e l'altro.
+//
 //   node tests/e2e/layout-210.mjs
 //
 // Chromium senza interfaccia, sito servito in locale su loopback,
@@ -109,6 +113,8 @@ async function measureStrip(page) {
     const heights = cells.map((cell) => cell.offsetHeight);
     const axis = document.getElementById('c-axis');
     const axisParts = Array.from(axis.querySelectorAll('span'));
+    const view = document.getElementById('view-c');
+    const viewStyle = getComputedStyle(view);
     return {
       cells: cells.length,
       topSpread: tops.length > 0 ? Math.max(...tops) - Math.min(...tops) : 0,
@@ -118,6 +124,12 @@ async function measureStrip(page) {
       scrollWidth: wrap.scrollWidth,
       clientWidth: wrap.clientWidth,
       wrapWidth: Math.round(wrap.getBoundingClientRect().width),
+      viewWidth: Math.round(
+        view.clientWidth
+          - Number.parseFloat(viewStyle.paddingLeft)
+          - Number.parseFloat(viewStyle.paddingRight)
+      ),
+      viewScroll: view.scrollHeight > view.clientHeight + 1,
       pageWidth: window.innerWidth,
       pageScrollWidth: document.documentElement.scrollWidth,
       scrollLeft: wrap.scrollLeft,
@@ -148,6 +160,25 @@ function checkStrip(label, strip) {
     `${label}: la pagina scorre in orizzontale (${strip.pageScrollWidth} > ${strip.pageWidth})`
   );
   return `${SAMPLES} celle da ${strip.cellWidth}px su una riga, ${strip.scrollWidth}/${strip.clientWidth} px scorrevoli`;
+}
+
+function checkWidths(label, steps) {
+  const widths = steps.map((step) => step.clientWidth);
+  const spread = Math.max(...widths) - Math.min(...widths);
+  assert.ok(
+    spread <= 1,
+    `${label}: la striscia cambia larghezza fra i passi (${widths.join('/')} px, ${spread} px di scarto)`
+  );
+  return widths;
+}
+
+function checkAgainstView(label, step) {
+  assert.ok(
+    Math.abs(step.clientWidth - step.viewWidth) <= 1,
+    `${label}: la striscia non \u00e8 larga come la vista `
+      + `(${step.clientWidth} px contro ${step.viewWidth} px utili)`
+  );
+  return step.clientWidth;
 }
 
 function checkAxisAndTop(label, strip) {
@@ -230,10 +261,16 @@ async function main() {
       null,
       { timeout: 180000 }
     );
+    await page.waitForTimeout(300);
     await resetScroll(page);
     const step4 = await measureStrip(page);
     const detail4 = checkStrip(`${label}, passo 4`, step4);
     checkAxisAndTop(`${label}, passo 4`, step4);
+
+    const widths = checkWidths(label, [step1, step2, step3, step4]);
+    for (const [position, step] of [step1, step2, step3, step4].entries()) {
+      checkAgainstView(`${label}, passo ${position + 1}`, step);
+    }
 
     const dragged = await dragStrip(page);
     assert.ok(
@@ -247,6 +284,15 @@ async function main() {
     report(`${label}, passo 2`, detail2);
     report(`${label}, passo 3`, detail3);
     report(`${label}, passo 4`, detail4);
+    report(
+      `${label}, larghezza`,
+      `stessa striscia nei quattro passi (${widths.join('/')} px), pari alla vista `
+        + `(${step4.viewWidth} px utili)`
+    );
+    report(
+      `${label}, scorrimento della vista`,
+      step4.viewScroll ? 'a risultato pronto scorre l\u2019area della C' : 'tutto dentro la vista'
+    );
     report(`${label}, trascinamento`, `scrollLeft 0 \u2192 ${dragged}`);
     await context.close();
   }

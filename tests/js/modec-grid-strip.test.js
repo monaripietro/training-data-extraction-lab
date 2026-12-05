@@ -91,6 +91,31 @@ test('app.js trascina la striscia con il puntatore (#210)', async () => {
   assert.match(app, /setupGridDrag\(\)/, 'init deve collegare il trascinamento');
 });
 
+test('grafico e riquadri stanno sotto la striscia, non di fianco (#210, revisione del 5/12)', async () => {
+  const rules = await cssRules();
+  const row = rules.find((rule) => rule.selector === '.c-live-row');
+  assert.ok(row, 'manca la regola .c-live-row');
+  assert.ok(
+    row.body.includes('flex-direction: column'),
+    'i riquadri devono impilarsi sotto la striscia, altrimenti la striscia si restringe'
+  );
+  assert.ok(row.body.includes('align-items: stretch'), '.c-live-row deve allargare i figli');
+  for (const selector of ['.c-scatter-card', '.c-live-row .c-detail']) {
+    const card = rules.find((rule) => rule.selector === selector);
+    assert.ok(card, `manca la regola ${selector}`);
+    assert.ok(
+      !/flex:\s*0\s+0\s+\d/.test(card.body),
+      `${selector} non deve avere una base in pixel: nella colonna sarebbe un’altezza`
+    );
+  }
+  const view = rules.find((rule) => rule.selector === '#view-c');
+  assert.ok(view, 'manca la regola #view-c');
+  assert.ok(
+    view.body.includes('scrollbar-gutter: stable'),
+    'senza spazio riservato alla barra di scorrimento la striscia si restringe a risultato pronto'
+  );
+});
+
 test('la striscia è raggiungibile da tastiera e resta dentro il suo contenitore (#210)', async () => {
   const html = await readFile(HTML_URL, 'utf-8');
   assert.match(
