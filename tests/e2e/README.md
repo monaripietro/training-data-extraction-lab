@@ -28,6 +28,10 @@ rilevata, ed esce con codice diverso da zero al primo fallimento. La durata
 con i modelli veri (T13) non si misura qui: serve la sessione locale con i
 modelli scaricati da Hugging Face.
 
+Tutti gli script chiudono server e browser anche quando un controllo fallisce
+e escono con codice 1 (`harness.mjs`, issue #218): una prova rossa non lascia
+il processo appeso.
+
 ## Altri script di layout
 
 Si lanciano allo stesso modo (dalla radice del repository, con Playwright

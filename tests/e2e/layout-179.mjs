@@ -8,6 +8,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { runMain, track } from './harness.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const SITE = join(REPO, 'site');
@@ -81,9 +82,9 @@ async function measureHelp(page, viewId) {
 }
 
 async function main() {
-  const server = await startServer();
+  const server = track(await startServer());
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch();
+  const browser = track(await chromium.launch());
   await mkdir(SHOTS, { recursive: true });
 
   /* ---- 1. Pannelli dopo il ridimensionamento ---- */
@@ -263,12 +264,7 @@ async function main() {
   assert.deepEqual(consoleErrors, [], 'errori in console');
   report('console', 'nessun errore in console e nessuna pageerror');
 
-  await browser.close();
-  server.close();
   console.log('\n179: tutte le prove verdi.');
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+runMain(main);
