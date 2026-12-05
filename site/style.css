@@ -2037,6 +2037,10 @@ body.drawer-open .drawer {
   margin: 0 0 4px;
 }
 
+.c-bar-legend {
+  margin: 0 0 4px;
+}
+
 .c-live-label {
   display: inline-flex;
   align-items: center;
