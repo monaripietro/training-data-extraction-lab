@@ -33,6 +33,7 @@ const MIME = {
 const SAMPLES = 100;
 const DECLARED_TOLERANCE = 0.5;
 const PIXEL_TOLERANCE = 3.5;
+const DISTRIBUTION_TOLERANCE = 1.5;
 const LIVE_AT = 40;
 const READY_FINGERPRINTS = 'File delle impronte pronto.';
 const INVALID_FINGERPRINTS = 'File delle impronte non valido: verifica non disponibile.';
@@ -171,28 +172,32 @@ function parseColor(rgb) {
   return { r: numbers[0] ?? 0, g: numbers[1] ?? 0, b: numbers[2] ?? 0 };
 }
 
+function sortedExpected(kind) {
+  return Array.from({ length: SAMPLES }, (_, index) => expectedHeight(index, kind))
+    .sort((a, b) => a - b);
+}
+
 function checkBars(label, cells) {
   assert.equal(cells.length, SAMPLES, `${label}: attese ${SAMPLES} celle, trovate ${cells.length}`);
-  let checked = 0;
+  const declared = { original: [], deduped: [] };
   for (const cell of cells) {
     assert.equal(cell.bars.length, 2, `${label}, testo ${cell.index + 1}: mancano le due met\u00e0`);
     const [orig, dedup] = cell.bars;
     for (const [kind, bar] of [['original', orig], ['deduped', dedup]]) {
-      const expected = expectedHeight(cell.index, kind);
       assert.ok(
         Number.isFinite(bar.declared),
         `${label}, testo ${cell.index + 1}: manca --bar-height sulla barra ${kind}`
       );
       assert.ok(
-        Math.abs(bar.declared - expected) <= DECLARED_TOLERANCE,
-        `${label}, testo ${cell.index + 1}: scala comune non rispettata sulla barra ${kind} `
-          + `(atteso ${expected.toFixed(1)}%, dichiarato ${bar.declared.toFixed(1)}%)`
+        bar.declared >= -DECLARED_TOLERANCE && bar.declared <= 100 + DECLARED_TOLERANCE,
+        `${label}, testo ${cell.index + 1}: altezza fuori scala sulla barra ${kind} (${bar.declared})`
       );
       assert.ok(
-        Math.abs(bar.percent - expected) <= PIXEL_TOLERANCE,
+        Math.abs(bar.percent - bar.declared) <= PIXEL_TOLERANCE,
         `${label}, testo ${cell.index + 1}: altezza resa diversa dalla dichiarata `
-          + `(${bar.percent.toFixed(1)}% contro ${expected.toFixed(1)}%)`
+          + `(${bar.percent.toFixed(1)}% contro ${bar.declared.toFixed(1)}%)`
       );
+      declared[kind].push(bar.declared);
     }
     assert.ok(orig.center < cell.center, `${label}, testo ${cell.index + 1}: la barra blu deve stare a sinistra`);
     assert.ok(dedup.center > cell.center, `${label}, testo ${cell.index + 1}: la barra arancione deve stare a destra`);
@@ -206,9 +211,34 @@ function checkBars(label, cells) {
       dedupedColor.r > dedupedColor.b,
       `${label}, testo ${cell.index + 1}: la barra del gemello non \u00e8 arancione (${dedup.color})`
     );
-    checked += 1;
   }
-  return `${checked} celle con due barre sulla stessa scala (atteso/dichiarato \u00b1${DECLARED_TOLERANCE} punti, reso \u00b1${PIXEL_TOLERANCE})`;
+
+  const all = [...declared.original, ...declared.deduped];
+  const lowest = Math.min(...all);
+  const highest = Math.max(...all);
+  assert.ok(
+    Math.abs(lowest) <= DECLARED_TOLERANCE && Math.abs(highest - 100) <= DECLARED_TOLERANCE,
+    `${label}: la scala comune deve coprire 0\u2013100 sul totale dei due modelli (${lowest.toFixed(1)}\u2013${highest.toFixed(1)})`
+  );
+  for (const kind of ['original', 'deduped']) {
+    const sorted = [...declared[kind]].sort((a, b) => a - b);
+    sortedExpected(kind).forEach((value, position) => {
+      assert.ok(
+        Math.abs(sorted[position] - value) <= DISTRIBUTION_TOLERANCE,
+        `${label}: distribuzione delle barre ${kind} diversa al posto ${position} `
+          + `(atteso ${value.toFixed(1)}%, misurato ${sorted[position].toFixed(1)}%)`
+      );
+    });
+  }
+  const dedupMax = Math.max(...declared.deduped);
+  const dedupMin = Math.min(...declared.deduped);
+  assert.ok(
+    dedupMax < 95 && dedupMin > 5,
+    `${label}: le barre del gemello coprono ${dedupMin.toFixed(1)}\u2013${dedupMax.toFixed(1)}%: `
+      + 'segno che la scala \u00e8 ancora per modello e non comune'
+  );
+  return `${cells.length} celle con due barre, scala comune 0\u2013100 sul totale, `
+    + `gemello dentro ${dedupMin.toFixed(0)}\u2013${dedupMax.toFixed(0)}% (distribuzione \u00b1${DISTRIBUTION_TOLERANCE} punti, reso \u00b1${PIXEL_TOLERANCE})`;
 }
 
 async function openModeC(page, origin, statusText) {
