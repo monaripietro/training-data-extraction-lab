@@ -40,7 +40,7 @@ test('la cella resta grande nelle fasi dal vivo (28px oltre 1200px)', async () =
   assert.match(css, /@media \(min-width: 1200px\)[\s\S]*?#view-c \.c-cell \{\s*width: 28px;\s*height: 28px;/);
 });
 
-test('nel risultato: riquadro del testo a destra della griglia, top-10 sotto (#184)', async () => {
+test('nel risultato: riquadro del testo dopo la griglia, top-10 sotto (#184, #210)', async () => {
   const html = await readFile(new URL('../../site/index.html', import.meta.url), 'utf-8');
   const liveRow = html.match(/<div class="c-live-row">([\s\S]*?)<\/div>\s*<p class="c-current"/);
   assert.ok(liveRow, 'c-live-row non trovata');
@@ -83,4 +83,45 @@ test('i box della top-10 hanno tutti la stessa altezza (#197)', async () => {
 test('esiste lo stile di selezione della cella (#197)', async () => {
   const css = await readFile(CSS_URL, 'utf-8');
   assert.match(css, /\.c-cell\.is-selected \{[^}]*outline:/, 'manca .c-cell.is-selected con outline');
+});
+
+function mediaBlocks(css, query) {
+  const blocks = [];
+  let index = css.indexOf(query);
+  while (index !== -1) {
+    const open = css.indexOf('{', index);
+    if (open === -1) {
+      break;
+    }
+    let depth = 1;
+    let cursor = open + 1;
+    while (cursor < css.length && depth > 0) {
+      if (css[cursor] === '{') {
+        depth += 1;
+      } else if (css[cursor] === '}') {
+        depth -= 1;
+      }
+      cursor += 1;
+    }
+    blocks.push({ selector: css.slice(index, open).trim(), body: css.slice(open + 1, cursor - 1) });
+    index = css.indexOf(query, cursor);
+  }
+  return blocks;
+}
+
+test('il riquadro del testo non ha un\u2019altezza fissa, su nessuno schermo (#206, #210)', async () => {
+  const css = await readFile(CSS_URL, 'utf-8');
+  const rules = rulesOf(css).filter((item) => item.selector === '.c-live-row .c-detail');
+  assert.ok(rules.length > 0, 'manca la regola .c-live-row .c-detail');
+  for (const rule of rules) {
+    assert.ok(
+      !/flex:[^;]*\d/.test(rule.body),
+      `la base del riquadro non pu\u00f2 essere in pixel: ${rule.body.trim()}`
+    );
+  }
+  assert.match(
+    rules[0].body,
+    /flex:\s*(none|0\s+0\s+auto)/,
+    'la base del riquadro deve essere auto: nessuna altezza fissa di 320px'
+  );
 });

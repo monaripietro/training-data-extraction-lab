@@ -12,7 +12,7 @@ import * as views from './lib/views.js?v=dev';
 import * as ui from './lib/ui.js?v=dev';
 import { combineEntries, validateEntries, mergeAndShuffle } from './lib/prefixes.js?v=dev';
 import * as entryTexts from './lib/entryTexts.js?v=dev';
-import { barHeights } from './lib/bars.js?v=dev';
+import { barHeight, barRange } from './lib/bars.js?v=dev';
 import {
   exactMatch,
   commonPrefixLength,
@@ -1583,6 +1583,7 @@ function setCStep(step) {
   for (let index = 1; index <= 4; index += 1) {
     document.getElementById(`c-step-${index}`).classList.toggle('is-current', index === step);
   }
+  document.getElementById('c-bar-legend').hidden = step !== 2;
 }
 
 function setCStepCount(step, done, total) {
@@ -1773,16 +1774,18 @@ function applyBarHeight(half, height) {
   half.style.setProperty('--bar-height', `${height.toFixed(1)}%`);
 }
 
-function scaleBars(samples) {
-  const original = barHeights(samples.map((sample) => sample.nllOriginal));
-  const deduped = barHeights(samples.map((sample) => sample.nllDeduped));
-  samples.forEach((sample, position) => {
+function applyBarHeights() {
+  const range = barRange(
+    cSamples.map((sample) => sample.nllOriginal),
+    cSamples.map((sample) => sample.nllDeduped)
+  );
+  cSamples.forEach((sample) => {
     const cell = cCells.get(sample.index);
     if (!cell) {
       return;
     }
-    applyBarHeight(cell.querySelector('.c-half.c-orig'), original[position]);
-    applyBarHeight(cell.querySelector('.c-half.c-dedup'), deduped[position]);
+    applyBarHeight(cell.querySelector('.c-half.c-orig'), barHeight(sample.nllOriginal, range));
+    applyBarHeight(cell.querySelector('.c-half.c-dedup'), barHeight(sample.nllDeduped, range));
   });
 }
 
@@ -2043,6 +2046,7 @@ async function runModeC() {
           cReadTimes.push(Date.now() - readStart);
           const cell = cCells.get(sample.index);
           cell.querySelector('.c-half.c-orig').classList.add('lit');
+          applyBarHeights();
           setExam(sample, 'duped');
           setCStepCount(2, index + 1, cSamples.length * 2);
           updateLiveProgress(
@@ -2081,6 +2085,7 @@ async function runModeC() {
         cReadTimes.push(Date.now() - readStart);
         const cell = cCells.get(sample.index);
         cell.querySelector('.c-half.c-dedup').classList.add('lit');
+        applyBarHeights();
         setExam(sample, 'deduped');
         setCStepCount(2, cSamples.length + index + 1, cSamples.length * 2);
         updateLiveProgress(
@@ -2097,7 +2102,6 @@ async function runModeC() {
     } finally {
       releaseModelFromC(twin, twinWasLoaded);
     }
-    scaleBars(cSamples);
     setCurrentText('');
     const ranked = rank(cSamples.map((sample) => ({
       ...sample,
