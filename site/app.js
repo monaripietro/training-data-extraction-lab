@@ -1758,6 +1758,10 @@ function setupGridDrag() {
   };
   grid.addEventListener('pointerup', endDrag);
   grid.addEventListener('pointercancel', endDrag);
+  // Se la cattura cade per altre vie (elemento ridisegnato, finestra cambiata)
+  // lo stato del trascinamento si spegne lo stesso: nessun puntatore resta
+  // catturato dopo la prova o dopo un ridisegno della striscia.
+  grid.addEventListener('lostpointercapture', stopDrag);
   grid.addEventListener('click', (event) => {
     if (moved) {
       event.preventDefault();
