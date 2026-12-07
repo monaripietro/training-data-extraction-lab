@@ -67,6 +67,9 @@ function groupThousands(intPart) {
 }
 
 export function formatPpl(value) {
+  if (!Number.isFinite(value)) {
+    return '\u2014';
+  }
   const rounded = Math.round(value * 10) / 10;
   const [int, dec] = rounded.toFixed(1).split('.');
   const grouped = groupThousands(int);

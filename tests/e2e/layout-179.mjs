@@ -76,7 +76,15 @@ async function measureHelp(page, viewId) {
     return {
       count: buttons.length,
       rects,
-      contentRight: Math.round(viewRect.right - Number.parseFloat(style.paddingRight)),
+      // Bordo destro del contenuto: clientWidth esclude la barra di scorrimento
+      // (anche quando lo spazio e riservato con scrollbar-gutter), che
+      // getBoundingClientRect().right invece include. Nella C, a risultato
+      // pronto, l'area della vista scorre: senza questa misura i pulsanti di
+      // aiuto risulterebbero spostati a sinistra di quanto e largo lo spazio
+      // riservato alla barra.
+      contentRight: Math.round(
+        viewRect.left + view.clientWidth - Number.parseFloat(style.paddingRight)
+      ),
     };
   }, viewId);
 }
@@ -200,31 +208,105 @@ async function main() {
     await context.close();
   }
 
-  /* ---- 4. Non regressione: CA11 e CA12 ---- */
+  /* ---- 4. Non regressione: CA11 e CA12, con la regola della C (#224) ----
+     Nella C la pagina non scorre mai, in nessuno dei quattro passi. Durante i
+     passi 1-3 sono visibili senza scorrere Avvia, i quattro box dei passi e la
+     striscia. A risultato pronto puo scorrere solo l'area della vista
+     (#view-c): il risultato si raggiunge scorrendo quella, non la pagina. */
   {
     const { context, page } = await newSession(browser, {
       samples: [],
       defaultNll: { duped: 8, deduped: 8 },
       genDelayMs: 1,
-      nllDelayMs: 1,
+      nllDelayMs: 8,
     });
     await page.goto(origin + '/#c');
     await page.waitForFunction(() => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.');
+    await page.setViewportSize({ width: 1366, height: 657 });
     await page.click('#c-run');
-    await page.waitForFunction(() => !document.getElementById('c-result').hidden, null, { timeout: 60000 });
-    const cFree = {};
+    await page.waitForFunction(
+      () => document.getElementById('c-step-2').classList.contains('is-current'),
+      null,
+      { timeout: 60000 }
+    );
+    const cDuring = {};
     for (const [width, height] of [[1366, 657], [1280, 600]]) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(150);
-      cFree[`${width}x${height}`] = await page.evaluate(() => Math.round(
-        window.innerHeight - document.getElementById('c-result').getBoundingClientRect().bottom
-      ));
-      assert.ok(cFree[`${width}x${height}`] >= 8, `solo ${cFree[`${width}x${height}`]} px liberi nella C a ${width}`);
-      const overflow = await page.evaluate(() => ({
-        scrollHeight: document.documentElement.scrollHeight,
-        innerHeight: window.innerHeight,
-      }));
-      assert.ok(overflow.scrollHeight <= overflow.innerHeight, `la pagina scorre nella C a ${width}`);
+      const during = await page.evaluate(() => {
+        const view = document.getElementById('view-c');
+        const rectOf = (selector) => {
+          const rect = document.querySelector(selector).getBoundingClientRect();
+          return { top: Math.round(rect.top), bottom: Math.round(rect.bottom) };
+        };
+        return {
+          pageScrolls: document.documentElement.scrollHeight > window.innerHeight,
+          viewScrolls: view.scrollHeight > view.clientHeight + 1,
+          viewScrollTop: Math.round(view.scrollTop),
+          innerHeight: window.innerHeight,
+          run: rectOf('#c-run'),
+          steps: rectOf('#c-steps'),
+          strip: rectOf('.c-grid-wrap'),
+        };
+      });
+      const label = `${width}x${height}, passi 1-3`;
+      assert.equal(during.pageScrolls, false, `la pagina scorre nella C a ${label}`);
+      assert.equal(during.viewScrollTop, 0, `l'area della C e gia scorsa a ${label}`);
+      for (const [name, rect] of [
+        ['Avvia', during.run],
+        ['i quattro box dei passi', during.steps],
+        ['la striscia', during.strip],
+      ]) {
+        assert.ok(
+          rect.top >= -1 && rect.bottom <= during.innerHeight + 1,
+          `${name} fuori dallo schermo a ${label} (${rect.top}-${rect.bottom} su ${during.innerHeight})`
+        );
+      }
+      cDuring[`${width}x${height}`] = `striscia ${during.strip.top}-${during.strip.bottom}`
+        + `, vista ${during.viewScrolls ? 'piu alta dello schermo' : 'dentro lo schermo'}`;
+    }
+    await page.waitForFunction(() => !document.getElementById('c-result').hidden, null, { timeout: 120000 });
+    const cAfter = {};
+    for (const [width, height] of [[1366, 657], [1280, 600]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(200);
+      await page.evaluate(() => {
+        const view = document.getElementById('view-c');
+        view.scrollTop = view.scrollHeight;
+      });
+      await page.waitForTimeout(150);
+      const reached = await page.evaluate(() => {
+        const view = document.getElementById('view-c');
+        const viewRect = view.getBoundingClientRect();
+        const resultRect = document.getElementById('c-result').getBoundingClientRect();
+        return {
+          pageScrolls: document.documentElement.scrollHeight > window.innerHeight,
+          resultBottom: Math.round(resultRect.bottom),
+          viewBottom: Math.round(viewRect.bottom),
+          innerHeight: window.innerHeight,
+          maxScroll: Math.round(view.scrollHeight - view.clientHeight),
+          overflowY: getComputedStyle(view).overflowY,
+        };
+      });
+      const label = `${width}x${height}, risultato`;
+      assert.equal(reached.pageScrolls, false, `la pagina scorre nella C a ${label}`);
+      assert.ok(
+        reached.resultBottom <= reached.viewBottom + 1,
+        `il risultato non si raggiunge scorrendo la vista a ${label} `
+          + `(fondo ${reached.resultBottom} contro ${reached.viewBottom})`
+      );
+      if (reached.maxScroll > 0) {
+        assert.ok(
+          ['auto', 'scroll'].includes(reached.overflowY),
+          `a ${label} scorre qualcosa che non e l'area della vista (overflow-y: ${reached.overflowY})`
+        );
+      }
+      cAfter[`${width}x${height}`] = reached.maxScroll > 0
+        ? `vista che scorre di ${reached.maxScroll} px, risultato raggiunto`
+        : 'tutto dentro lo schermo';
+      await page.evaluate(() => {
+        document.getElementById('view-c').scrollTop = 0;
+      });
     }
     await page.goto(origin + '/#b');
     await page.waitForTimeout(300);
@@ -257,7 +339,13 @@ async function main() {
       assert.ok(data.scrollWidth <= data.innerWidth + 1, `scorrimento orizzontale a ${width}`);
       phones.push(`${width}: scrollWidth=${data.scrollWidth}`);
     }
-    report('CA11/CA12', `C: ${cFree['1366x657']} px liberi a 1366\u00d7657, ${cFree['1280x600']} a 1280\u00d7600, pagina senza scorrimento; B: senza scorrimento a entrambe (scrollHeight ${bFree['1366x657']}/${bFree['1280x600']}); telefono ${phones.join(', ')}`);
+    report(
+      'CA11/CA12',
+      `C (pagina ferma in tutti i passi): durante 1366\u00d7657 ${cDuring['1366x657']}; `
+        + `durante 1280\u00d7600 ${cDuring['1280x600']}; a risultato 1366\u00d7657 ${cAfter['1366x657']}; `
+        + `a risultato 1280\u00d7600 ${cAfter['1280x600']}; B: senza scorrimento a entrambe `
+        + `(scrollHeight ${bFree['1366x657']}/${bFree['1280x600']}); telefono ${phones.join(', ')}`
+    );
     await context.close();
   }
 
