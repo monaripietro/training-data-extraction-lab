@@ -120,11 +120,19 @@ function compareSteps(label, live, done) {
     );
     assert.ok(step.countVisible, `${label}, ${step.name}: contatore non visibile al passo 1`);
     assert.ok(after.countVisible, `${label}, ${step.name}: contatore nascosto al passo 4`);
-    assert.match(
-      after.count,
-      /^\d+\/\d+$/,
-      `${label}, ${step.name}: contatore inatteso al passo 4: ${after.count}`
-    );
+    if (step.name.startsWith('4')) {
+      assert.equal(
+        after.count,
+        '',
+        `${label}, ${step.name}: il box del risultato non ha contatore (trovato "${after.count}")`
+      );
+    } else {
+      assert.match(
+        after.count,
+        /^\d+\/\d+$/,
+        `${label}, ${step.name}: contatore inatteso al passo 4: ${after.count}`
+      );
+    }
   });
 }
 

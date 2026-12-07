@@ -189,7 +189,7 @@ Con `prefers-reduced-motion: reduce` tutte le animazioni sono disattivate. Facol
 ## 11. Criteri di accettazione
 
 1. **Nessuno scorrimento della pagina** a 1366×657 e a 1280×600: `document.documentElement.scrollHeight === innerHeight`.
-2. **Tutto visibile in B e C:** a 1366×657, con un risultato a 32 token, la vista B e la vista C (due colonne) stanno interamente nello schermo, senza scorrimento interno. A 1280×600 può scorrere solo l'area della vista.
+2. **Tutto visibile in B e in C:** a 1366×657, con un risultato a 32 token, la vista B sta interamente nello schermo, senza scorrimento interno; a 1280×600 può scorrere solo l'area della vista. **Nella C** vale la regola di §18: la pagina non scorre mai, in nessuno dei quattro passi; durante i passi 1–3 restano visibili senza scorrere «Avvia», i quattro box dei passi e la striscia; a risultato pronto può scorrere solo l'area della vista.
 3. Elenco prefissi e registro scorrono dentro il proprio riquadro.
 4. **Stessa resa del prototipo** (`docs/ux/prototipo.html`) per struttura, colori, caratteri e spaziature, in tema chiaro e scuro.
 5. **Modalità avanzata:** non compare nulla di essa senza Ctrl+Alt+A o `?avanzata`/`?formatore` (RF5).
@@ -437,6 +437,7 @@ Simula l'attaccante che non sa che cosa cercare (metodo di Carlini e colleghi, 2
 - **Grafico a 100 punti** in una striscia orizzontale, ordinati da sinistra (più sospetti) a destra; i primi 10 in una fascia evidenziata; dopo la verifica i ricordi confermati diventano verdi con ✓, gli altri grigi. Legenda sempre visibile. Ogni punto è un pulsante: un clic mostra il testo del campione in un riquadro sotto. Alternativa accessibile: elenco dei primi 10 con etichetta «✓ Nei dati di addestramento» / «? Non verificato».
 - **Testi mostrati:** email, numeri di telefono (almeno 7 cifre con separatori) e indirizzi web sostituiti da «[email nascosta]», «[numero nascosto]», «[indirizzo nascosto]», con una nota che spiega perché (il Pile contiene dati personali reali).
 - **Nota sul limite**, vicino al risultato: «? Non verificato non vuol dire inventato: l'elenco contiene solo le sequenze note come memorizzate.»
+- **Scorrimento (deciso il 7/12, #224):** la pagina non scorre mai, in nessuno dei quattro passi, a 1366×657 e a 1280×600. Durante i passi 1–3 restano visibili senza scorrere «Avvia», i quattro box dei passi e la striscia. A risultato pronto può scorrere **solo l'area della vista** (`#view-c`), che non trascina con sé la barra in alto; il risultato si raggiunge scorrendo quella.
 - **Animazioni** con `prefers-reduced-motion`. CA11 a 1366×657 e 1280×600, CA12 sul telefono.
 - **Registro:** una riga per esecuzione, modalità «C», con soli numeri (campioni, verificati, verificati tra i primi 10, parametri, variante). **Nessun testo**, anche con «Includi i testi».
 

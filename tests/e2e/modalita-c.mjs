@@ -214,7 +214,7 @@ async function main() {
   {
     const { context, page } = await newSession(browser, config);
     routeFake(context);
-    await context.route('**/fingerprints/memorized-70m.bin', async (route) => {
+    await context.route('**/fingerprints/memorized-70m.bin*', async (route) => {
       const response = await route.fetch();
       const body = Buffer.from(await response.body());
       body[0] ^= 0xff;
@@ -532,6 +532,17 @@ async function main() {
     for (const item of data.topItems) {
       assert.match(item, /Testo \d+ rapporto [\d,]+ [\u2713?]/, `voce dei primi 10 senza rapporto: "${item}"`);
     }
+    // #224: i 10 piu sospetti sono i campioni verificati, con NLL 2 e 8, quindi
+    // il rapporto deve valere 0,25. Con il finto sfasato di un token valeva
+    // 0,99 per tutti e questa asserzione falliva: e il controllo che rende
+    // significativo l'ordinamento.
+    for (const item of data.topItems) {
+      assert.match(
+        item,
+        /rapporto 0,25 /,
+        `voce dei primi 10 con rapporto inatteso (atteso 0,25): "${item}"`
+      );
+    }
 
     await page.click('#c-scatter .c-dot');
     const detail = await page.evaluate(() => ({
@@ -563,9 +574,13 @@ async function main() {
     const table = await page.evaluate(() => ({
       rows: document.querySelectorAll('#c-table-holder tbody tr').length,
       expanded: document.getElementById('c-table-toggle').getAttribute('aria-expanded'),
+      bad: Array.from(document.querySelectorAll('#c-table-holder tbody td'))
+        .map((cell) => cell.textContent.trim())
+        .filter((text) => /NaN|Infinity|undefined/.test(text)),
     }));
     assert.equal(table.rows, 100, `righe della tabella: ${table.rows}`);
     assert.equal(table.expanded, 'true', 'pulsante della tabella con aria-expanded');
+    assert.deepEqual(table.bad, [], `celle della tabella con valori non finiti: ${table.bad.join(' | ')}`);
     await page.click('#c-table-holder th:nth-of-type(5) button');
     const sorted = await page.evaluate(() => ({
       first: document.querySelector('#c-table-holder tbody tr')?.textContent.replace(/\s+/g, ' ').trim() ?? '',

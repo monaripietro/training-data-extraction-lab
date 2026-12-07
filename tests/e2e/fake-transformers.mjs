@@ -16,6 +16,21 @@ export class Tensor {
   }
 }
 
+// Logit del rivale che fa valere esattamente `nll` la NLL misurata. La riga ha
+// il bersaglio a 0, un solo rivale e il resto a -1000, quindi la media di
+// -log p sul bersaglio vale log(1 + e^L): si risolve in L = log(e^nll - 1).
+// Serve alla prova #211, che confronta le altezze delle barre con i valori
+// configurati: senza questo, la NLL misurata sarebbe log(1 + e^nll) e non nll.
+function nllLogit(nll) {
+  if (!(nll > 0)) {
+    return -Infinity;
+  }
+  if (nll > 20) {
+    return 20;
+  }
+  return Math.log(Math.expm1(nll));
+}
+
 function idsKey(list) {
   return Array.from(list, Number).join(',');
 }
@@ -58,11 +73,13 @@ function makeModel(kind) {
     const vocab = Math.max(1, ...ids) + 2;
     const rows = input.length;
     const data = new Float32Array(rows * vocab).fill(-1000);
-    for (let row = 1; row < rows; row += 1) {
-      const target = ids[row - 1];
-      data[row * vocab + target] = 0;
+    // La riga p predice ids[p]: il bersaglio va alla riga p, da 0 a
+    // ids.length - 1. L'ultima riga (rows - 1) non si legge.
+    for (let position = 0; position < ids.length; position += 1) {
+      const target = ids[position];
+      data[position * vocab + target] = 0;
       const decoy = target === 0 ? 1 : 0;
-      data[row * vocab + decoy] = nll;
+      data[position * vocab + decoy] = nllLogit(nll);
     }
     return { logits: { data, dims: [1, rows, vocab] } };
   };
