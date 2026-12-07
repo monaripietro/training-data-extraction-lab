@@ -588,6 +588,42 @@ async function main() {
     await context.close();
   }
 
+  /* ---- T17: clic sui quadratini del risultato (#223) ---- */
+  {
+    const { context, page } = await newSession(browser, config, { viewport: { width: 1470, height: 830 } });
+    routeFake(context);
+    await page.goto(`${origin}/#c`);
+    await page.waitForFunction(() => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.');
+    await runAndWait(page);
+    const positions = [1, 6, 51];
+    const seen = [];
+    for (const position of positions) {
+      await page.locator('#c-grid .c-cell').nth(position - 1).click();
+      const detail = await page.evaluate(() => {
+        const box = document.getElementById('c-detail');
+        return {
+          hidden: box.hidden,
+          text: box.textContent.replace(/\s+/g, ' ').trim(),
+          numbers: Array.from(box.querySelectorAll('.c-detail-bar .num')).map((node) => node.textContent.trim()),
+        };
+      });
+      assert.equal(detail.hidden, false, `posizione ${position}: il dettaglio non si apre`);
+      assert.equal(detail.numbers.length, 2, `posizione ${position}: barre delle perplessit\u00e0 (${detail.numbers.length})`);
+      for (const number of detail.numbers) {
+        assert.match(number, /^\d[\d.]*(,\d)?$/, `posizione ${position}: perplessit\u00e0 "${number}"`);
+      }
+      assert.match(detail.text, /Rapporto \d+(,\d+)?: /, `posizione ${position}: riga del rapporto mancante in "${detail.text}"`);
+      assert.match(detail.text, /(\u2713 Trovato nelle impronte|\? Non trovato nelle impronte)/, `posizione ${position}: riga di verifica mancante`);
+      seen.push(`${position}: ${detail.numbers.join(' / ')}`);
+    }
+    await page.screenshot({ path: join(SHOTS, 't17-dettaglio-cella-1470x830.png') });
+    report(
+      'T17 clic sui quadratini',
+      `posizioni ${positions.join(', ')}: due perplessit\u00e0, rapporto e verifica (${seen.join(' \u00b7 ')})`
+    );
+    await context.close();
+  }
+
   /* ---- T5: Interrompi a met\u00e0 ---- */
   {
     const blockedConfig = { ...config, blockAt: 37 };
