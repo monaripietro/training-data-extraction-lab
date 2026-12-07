@@ -1712,6 +1712,7 @@ function setLiveState(kind, state) {
 function setupGridDrag() {
   const grid = document.getElementById('c-grid');
   const wrap = grid.parentElement;
+  const DRAG_THRESHOLD = 4;
   let pointerId = null;
   let startX = 0;
   let startScroll = 0;
@@ -1724,20 +1725,25 @@ function setupGridDrag() {
     if (event.pointerType === 'touch' || (event.pointerType === 'mouse' && event.button !== 0)) {
       return;
     }
+    // Qui non si prende la cattura del puntatore: presa al pointerdown, il
+    // clic che segue verrebbe consegnato alla griglia invece che al quadratino,
+    // e il riquadro del testo non si aprirebbe con un clic vero (#210).
     pointerId = event.pointerId;
     startX = event.clientX;
     startScroll = wrap.scrollLeft;
     moved = false;
-    grid.classList.add('is-dragging');
-    grid.setPointerCapture(event.pointerId);
   });
   grid.addEventListener('pointermove', (event) => {
     if (pointerId !== event.pointerId) {
       return;
     }
     const delta = event.clientX - startX;
-    if (Math.abs(delta) > 3) {
+    if (!moved && Math.abs(delta) > DRAG_THRESHOLD) {
       moved = true;
+      grid.classList.add('is-dragging');
+      // La cattura serve solo da qui in poi, per non perdere il puntatore
+      // quando esce dalla striscia mentre si trascina.
+      grid.setPointerCapture(event.pointerId);
     }
     wrap.scrollLeft = startScroll - delta;
   });

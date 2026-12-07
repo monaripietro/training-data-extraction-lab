@@ -29,6 +29,27 @@ async function cssRules() {
   return rulesOf(await readFile(CSS_URL, 'utf-8'));
 }
 
+function mediaBlocksOf(css, query) {
+  const blocks = [];
+  let index = css.indexOf(query);
+  while (index !== -1) {
+    const open = css.indexOf('{', index);
+    let depth = 1;
+    let cursor = open + 1;
+    while (cursor < css.length && depth > 0) {
+      if (css[cursor] === '{') {
+        depth += 1;
+      } else if (css[cursor] === '}') {
+        depth -= 1;
+      }
+      cursor += 1;
+    }
+    blocks.push(css.slice(open + 1, cursor - 1));
+    index = css.indexOf(query, cursor);
+  }
+  return blocks;
+}
+
 test('la griglia è una striscia flessibile, non una matrice (#210)', async () => {
   const rules = await cssRules();
   const grid = rules.filter((rule) => selectors(rule).includes('.c-grid'));
@@ -89,6 +110,18 @@ test('app.js trascina la striscia con il puntatore (#210)', async () => {
   assert.match(app, /grid\.addEventListener\('pointermove'/, 'manca pointermove sulla griglia');
   assert.match(app, /wrap\.scrollLeft\s*=/, 'il trascinamento deve muovere scrollLeft');
   assert.match(app, /setupGridDrag\(\)/, 'init deve collegare il trascinamento');
+  const down = app.indexOf("addEventListener('pointerdown'");
+  const move = app.indexOf("addEventListener('pointermove'");
+  const up = app.indexOf("addEventListener('pointerup'");
+  assert.ok(down > 0 && move > down && up > move, 'gestori del puntatore non trovati in ordine');
+  assert.ok(
+    !app.slice(down, move).includes('setPointerCapture'),
+    'la cattura presa al pointerdown consegna il clic alla griglia: il quadratino non riceve il suo'
+  );
+  assert.ok(
+    app.slice(move, up).includes('setPointerCapture'),
+    'la cattura serve durante il trascinamento, dopo la soglia'
+  );
 });
 
 test('grafico e riquadri stanno sotto la striscia, non di fianco (#210, revisione del 5/12)', async () => {
@@ -114,6 +147,35 @@ test('grafico e riquadri stanno sotto la striscia, non di fianco (#210, revision
     view.body.includes('scrollbar-gutter: stable'),
     'senza spazio riservato alla barra di scorrimento la striscia si restringe a risultato pronto'
   );
+});
+
+test('a risultato pronto, sotto la striscia, grafico e risultato stanno su una riga (#210)', async () => {
+  const css = await readFile(CSS_URL, 'utf-8');
+  const wide = mediaBlocksOf(css, '@media (min-width: 1200px)').join('\n');
+  const rules = rulesOf(wide);
+  const row = rules.find((rule) => rule.selector === '#view-c.is-done .c-live-row');
+  assert.ok(row, 'manca la regola #view-c.is-done .c-live-row sopra i 1200 px');
+  assert.ok(row.body.includes('display: grid'), 'sopra i 1200 px la riga del risultato deve essere una griglia');
+  const areas = row.body.match(/grid-template-areas:\s*([^;]+);/);
+  assert.ok(areas, 'manca grid-template-areas: la disposizione non e dichiarata');
+  assert.match(areas[1], /"strip strip strip"/, 'la striscia deve stare sola sulla prima riga');
+  assert.match(areas[1], /"graph detail result"/, 'grafico, dettaglio e risultato devono stare affiancati');
+  for (const [selector, area] of [
+    ['#view-c.is-done .c-grid-wrap', 'strip'],
+    ['#view-c.is-done .c-scatter-card', 'graph'],
+    ['#view-c.is-done #c-detail', 'detail'],
+    ['#view-c.is-done #c-result', 'result'],
+  ]) {
+    const rule = rules.find((item) => item.selector === selector);
+    assert.ok(rule, `manca la regola ${selector} sopra i 1200 px`);
+    assert.match(
+      rule.body,
+      new RegExp(`grid-area:\\s*${area};`),
+      `${selector} non e assegnata all'area ${area}`
+    );
+  }
+  const base = rulesOf(css).find((rule) => rule.selector === '.c-live-row');
+  assert.ok(base.body.includes('flex-direction: column'), 'sotto i 1200 px resta la colonna');
 });
 
 test('la striscia è raggiungibile da tastiera e resta dentro il suo contenitore (#210)', async () => {

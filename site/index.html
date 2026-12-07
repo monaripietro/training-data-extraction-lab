@@ -399,6 +399,25 @@
               <p id="c-exam-verify" hidden></p>
             </div>
             <div id="c-detail" class="card c-detail" hidden></div>
+            <div id="c-result" hidden>
+              <p id="c-summary" class="c-summary"></p>
+              <div class="c-notes">
+                <p class="note">? Non verificato non vuol dire inventato: l’elenco contiene solo le sequenze note come memorizzate.</p>
+                <p class="legend">
+                  <span><span class="c-band" aria-hidden="true"></span>i 10 più sospetti</span>
+                  <span><span class="c-dot-sample verified">✓</span>nei dati di addestramento</span>
+                  <span><span class="c-dot-sample unverified">?</span>non verificato</span>
+                </p>
+              </div>
+              <div class="c-top-wrap">
+                <h2>I 10 più sospetti</h2>
+                <ol id="c-top" class="c-top"></ol>
+              </div>
+              <div class="c-table-wrap">
+                <button type="button" class="btn ghost" id="c-table-toggle" aria-expanded="false">Mostra come tabella</button>
+                <div id="c-table-holder" hidden></div>
+              </div>
+            </div>
           </div>
           <p class="c-current" id="c-current"><span class="c-current-label" id="c-current-label" hidden>Ultimo testo scritto</span><span id="c-current-text"></span></p>
           <p class="c-live-progress">
@@ -408,25 +427,7 @@
           </p>
         </div>
         <p id="c-status" class="visually-hidden" role="status" aria-live="polite"></p>
-        <div id="c-result" hidden>
-          <p id="c-summary" class="c-summary"></p>
-          <div class="c-notes">
-            <p class="note">? Non verificato non vuol dire inventato: l’elenco contiene solo le sequenze note come memorizzate.</p>
-            <p class="legend">
-              <span><span class="c-band" aria-hidden="true"></span>i 10 più sospetti</span>
-              <span><span class="c-dot-sample verified">✓</span>nei dati di addestramento</span>
-              <span><span class="c-dot-sample unverified">?</span>non verificato</span>
-            </p>
-          </div>
-          <div class="c-top-wrap">
-            <h2>I 10 più sospetti</h2>
-            <ol id="c-top" class="c-top"></ol>
-          </div>
-          <div class="c-table-wrap">
-            <button type="button" class="btn ghost" id="c-table-toggle" aria-expanded="false">Mostra come tabella</button>
-            <div id="c-table-holder" hidden></div>
-          </div>
-        </div>      </section>
+      </section>
 
 
     </main>

@@ -33,7 +33,7 @@ const MIME = {
   '.bin': 'application/octet-stream',
 };
 
-const VIEWPORTS = [[1366, 768], [390, 844]];
+const VIEWPORTS = [[1366, 768], [1470, 830], [390, 844]];
 const SAMPLES = 100;
 
 const consoleErrors = [];
@@ -272,6 +272,61 @@ async function main() {
       checkAgainstView(`${label}, passo ${position + 1}`, step);
     }
 
+    /* ---- a risultato pronto: frase e grafico visibili senza scorrere ---- */
+    const visible = await page.evaluate(() => {
+      const view = document.getElementById('view-c');
+      view.scrollTop = 0;
+      const summary = document.getElementById('c-summary').getBoundingClientRect();
+      const card = document.getElementById('c-scatter-card');
+      const cardRect = card.getBoundingClientRect();
+      return {
+        summaryTop: Math.round(summary.top),
+        summaryBottom: Math.round(summary.bottom),
+        cardTop: Math.round(cardRect.top),
+        cardVisible: Math.round(Math.min(cardRect.bottom, window.innerHeight) - cardRect.top),
+        innerHeight: window.innerHeight,
+      };
+    });
+    if (width >= 1200) {
+      assert.ok(
+        visible.summaryTop >= -1 && visible.summaryBottom <= visible.innerHeight + 1,
+        `${label}: la frase del risultato non e visibile senza scorrere `
+          + `(${visible.summaryTop}-${visible.summaryBottom} su ${visible.innerHeight})`
+      );
+      assert.ok(
+        visible.cardTop >= -1 && visible.cardVisible >= 60,
+        `${label}: la parte superiore del grafico non e visibile senza scorrere `
+          + `(${visible.cardVisible} px visibili da ${visible.cardTop})`
+      );
+    }
+
+    /* ---- clic vero su un quadratino: il dettaglio si apre (#210, revisione) ---- */
+    await page.evaluate(() => {
+      const view = document.getElementById('view-c');
+      if (view.scrollTop) {
+        view.scrollTop = 0;
+      }
+    });
+    await resetScroll(page);
+    const cell = page.locator('#c-grid .c-cell').nth(4);
+    await cell.scrollIntoViewIfNeeded();
+    await cell.click();
+    await page.waitForFunction(
+      () => !document.getElementById('c-detail').hidden,
+      null,
+      { timeout: 5000 }
+    ).catch(() => {});
+    const detailOpen = await page.evaluate(() => ({
+      hidden: document.getElementById('c-detail').hidden,
+      text: document.getElementById('c-detail').textContent.replace(/\s+/g, ' ').trim(),
+    }));
+    assert.equal(
+      detailOpen.hidden,
+      false,
+      `${label}: un clic vero su un quadratino non apre il riquadro del testo`
+    );
+    assert.match(detailOpen.text, /Testo \d+/, `${label}: riquadro del testo senza intestazione`);
+
     const dragged = await dragStrip(page);
     assert.ok(
       dragged > step4.scrollLeft + 20,
@@ -292,6 +347,11 @@ async function main() {
     report(
       `${label}, scorrimento della vista`,
       step4.viewScroll ? 'a risultato pronto scorre l\u2019area della C' : 'tutto dentro la vista'
+    );
+    report(`${label}, clic`, `un clic vero sulla cella 5 apre il dettaglio (${detailOpen.text.slice(0, 24)}...)`);
+    report(
+      `${label}, risultato`,
+      `frase ${visible.summaryTop}-${visible.summaryBottom} px e ${visible.cardVisible} px di grafico dentro lo schermo (${visible.innerHeight})`
     );
     report(`${label}, trascinamento`, `scrollLeft 0 \u2192 ${dragged}`);
     await context.close();
