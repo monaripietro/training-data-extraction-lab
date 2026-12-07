@@ -84,3 +84,20 @@ test('i testi non configurati usano la NLL predefinita (#224)', async () => {
     'un testo non configurato deve valere defaultNll'
   );
 });
+
+test('i valori della prova #211 sono misurati esattamente (#224)', async () => {
+  // layout-211 confronta le altezze delle barre con una scala costruita sui
+  // valori configurati: se il finto li deforma, quella prova diventa rossa per
+  // un motivo che non c'entra con le barre. Qui si controllano gli estremi
+  // delle due liste usate là: 1 .. 10,9 per l'originale, 4,05 .. 9 per il gemello.
+  const cases = [1, 10.9, 4.05, 9];
+  for (const value of cases) {
+    globalThis.__fakeConfig.samples = [{ ids: IDS, nll: { duped: value, deduped: value }, text: '' }];
+    const rows = await logitRows('Xenova/pythia-70m', IDS);
+    const measured = meanNll(rows, IDS);
+    assert.ok(
+      Math.abs(measured - value) < TOLERANCE,
+      `NLL configurata ${value}, misurata ${measured}`
+    );
+  }
+});
