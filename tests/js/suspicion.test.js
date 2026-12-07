@@ -99,6 +99,14 @@ test('formatPpl usa la virgola decimale e il punto delle migliaia', () => {
   assert.equal(formatPpl(1234.56), '1.234,6');
 });
 
+test('formatPpl non inventa numeri quando il valore non \u00e8 finito (#223)', () => {
+  assert.equal(formatPpl(7.389), '7,4');
+  assert.equal(formatPpl(Number.NaN), '\u2014');
+  assert.equal(formatPpl(Number.POSITIVE_INFINITY), '\u2014');
+  assert.equal(formatPpl(Number.NEGATIVE_INFINITY), '\u2014');
+  assert.equal(formatPpl(undefined), '\u2014');
+});
+
 test('formatRatio usa la virgola decimale con due cifre', () => {
   assert.equal(formatRatio(1 / 3), '0,33');
   assert.equal(formatRatio(1), '1,00');

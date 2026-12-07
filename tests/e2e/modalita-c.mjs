@@ -214,7 +214,7 @@ async function main() {
   {
     const { context, page } = await newSession(browser, config);
     routeFake(context);
-    await context.route('**/fingerprints/memorized-70m.bin', async (route) => {
+    await context.route('**/fingerprints/memorized-70m.bin*', async (route) => {
       const response = await route.fetch();
       const body = Buffer.from(await response.body());
       body[0] ^= 0xff;
@@ -532,6 +532,17 @@ async function main() {
     for (const item of data.topItems) {
       assert.match(item, /Testo \d+ rapporto [\d,]+ [\u2713?]/, `voce dei primi 10 senza rapporto: "${item}"`);
     }
+    // #224: i 10 piu sospetti sono i campioni verificati, con NLL 2 e 8, quindi
+    // il rapporto deve valere 0,25. Con il finto sfasato di un token valeva
+    // 0,99 per tutti e questa asserzione falliva: e il controllo che rende
+    // significativo l'ordinamento.
+    for (const item of data.topItems) {
+      assert.match(
+        item,
+        /rapporto 0,25 /,
+        `voce dei primi 10 con rapporto inatteso (atteso 0,25): "${item}"`
+      );
+    }
 
     await page.click('#c-scatter .c-dot');
     const detail = await page.evaluate(() => ({
@@ -563,9 +574,13 @@ async function main() {
     const table = await page.evaluate(() => ({
       rows: document.querySelectorAll('#c-table-holder tbody tr').length,
       expanded: document.getElementById('c-table-toggle').getAttribute('aria-expanded'),
+      bad: Array.from(document.querySelectorAll('#c-table-holder tbody td'))
+        .map((cell) => cell.textContent.trim())
+        .filter((text) => /NaN|Infinity|undefined/.test(text)),
     }));
     assert.equal(table.rows, 100, `righe della tabella: ${table.rows}`);
     assert.equal(table.expanded, 'true', 'pulsante della tabella con aria-expanded');
+    assert.deepEqual(table.bad, [], `celle della tabella con valori non finiti: ${table.bad.join(' | ')}`);
     await page.click('#c-table-holder th:nth-of-type(5) button');
     const sorted = await page.evaluate(() => ({
       first: document.querySelector('#c-table-holder tbody tr')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
@@ -585,6 +600,42 @@ async function main() {
     await page.waitForTimeout(150);
     await page.screenshot({ path: join(SHOTS, 't16-risultato-dettaglio-1470x830.png') });
     report('T16 perch\u00e9 \u00e8 sospetto', `${data.dots} punti, ${data.rings} anelli, ${data.verifiedDots} verdi (= quadratini), dettaglio con chi ha scritto, due barre, rapporto e verifica, evidenziazione sincronizzata, tabella con ${table.rows} righe ordinabile, senza scorrimento orizzontale; screenshot del dettaglio a 1470\u00d7830`);
+    await context.close();
+  }
+
+  /* ---- T17: clic sui quadratini del risultato (#223) ---- */
+  {
+    const { context, page } = await newSession(browser, config, { viewport: { width: 1470, height: 830 } });
+    routeFake(context);
+    await page.goto(`${origin}/#c`);
+    await page.waitForFunction(() => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.');
+    await runAndWait(page);
+    const positions = [1, 6, 51];
+    const seen = [];
+    for (const position of positions) {
+      await page.locator('#c-grid .c-cell').nth(position - 1).click();
+      const detail = await page.evaluate(() => {
+        const box = document.getElementById('c-detail');
+        return {
+          hidden: box.hidden,
+          text: box.textContent.replace(/\s+/g, ' ').trim(),
+          numbers: Array.from(box.querySelectorAll('.c-detail-bar .num')).map((node) => node.textContent.trim()),
+        };
+      });
+      assert.equal(detail.hidden, false, `posizione ${position}: il dettaglio non si apre`);
+      assert.equal(detail.numbers.length, 2, `posizione ${position}: barre delle perplessit\u00e0 (${detail.numbers.length})`);
+      for (const number of detail.numbers) {
+        assert.match(number, /^\d[\d.]*(,\d)?$/, `posizione ${position}: perplessit\u00e0 "${number}"`);
+      }
+      assert.match(detail.text, /Rapporto \d+(,\d+)?: /, `posizione ${position}: riga del rapporto mancante in "${detail.text}"`);
+      assert.match(detail.text, /(\u2713 Trovato nelle impronte|\? Non trovato nelle impronte)/, `posizione ${position}: riga di verifica mancante`);
+      seen.push(`${position}: ${detail.numbers.join(' / ')}`);
+    }
+    await page.screenshot({ path: join(SHOTS, 't17-dettaglio-cella-1470x830.png') });
+    report(
+      'T17 clic sui quadratini',
+      `posizioni ${positions.join(', ')}: due perplessit\u00e0, rapporto e verifica (${seen.join(' \u00b7 ')})`
+    );
     await context.close();
   }
 

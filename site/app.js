@@ -1809,10 +1809,9 @@ function buildGrid() {
     );
     const sampleIndex = index;
     cell.addEventListener('click', () => {
-      const sample = cSamples[sampleIndex];
+      const sample = cRanked?.find((entry) => entry.index === sampleIndex);
       if (sample && document.getElementById('c-result') && !document.getElementById('c-result').hidden) {
-        const position = Array.from(grid.children).indexOf(cell);
-        showCSample(sample, position);
+        showCSample(sample, sample.position);
       }
     });
     wireCHot(cell, sampleIndex);
@@ -1903,12 +1902,6 @@ function setExam(sample, kind) {
     document.getElementById('c-exam-verify').hidden = true;
     document.getElementById('c-exam').setAttribute('data-sample', String(sample.index + 1));
   };
-  const formatPpl = (value) => {
-    const rounded = Math.round(value * 10) / 10;
-    const [int, dec] = rounded.toFixed(1).split('.');
-    const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return dec === '0' ? grouped : `${grouped},${dec}`;
-  };
   if (!sample || sample.nllOriginal === null) {
     return;
   }
@@ -1975,6 +1968,7 @@ async function runModeC() {
   cRunning = true;
   cAbort = false;
   cSamples = [];
+  cRanked = null;
   cSampleTimes = [];
   cReadTimes = [];
   cStartedAt = Date.now();
