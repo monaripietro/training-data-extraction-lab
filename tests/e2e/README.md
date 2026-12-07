@@ -47,8 +47,10 @@ installato in una directory a parte):
   hanno la stessa geometria e lo stesso testo al passo 1 e al passo 4
   (issue #212), a 1366×768 e 390×844;
 - `node tests/e2e/layout-210.mjs` — la striscia dei 100 testi sta su una riga,
-  larga come la pagina, scorre in orizzontale e si trascina con il puntatore
-  in tutti e quattro i passi (issue #210), a 1366×768 e 390×844.
+  larga quanto la vista in tutti e quattro i passi, scorre in orizzontale e si
+  trascina con il puntatore; un clic vero su un quadratino apre il dettaglio, e a
+  risultato pronto si vedono senza scorrere la frase e il grafico (issue #210),
+  a 1366×768, 1470×830 e 390×844.
 - `node tests/e2e/layout-211.mjs` — nel passo 2 della modalità C ogni
   quadratino ha due barre proporzionali alla perplessità dei due modelli,
   blu a sinistra e arancione a destra, con il ✓ del passo 3 invariato
