@@ -568,7 +568,7 @@ async function main() {
       const index = dot.getAttribute('data-index');
       return {
         index,
-        cell: document.querySelector(`#c-grid .c-cell[title="Testo ${Number(index) + 1}"]`)?.classList.contains('is-hot'),
+        cell: document.querySelector(`#c-grid .c-cell[aria-label^="Testo ${Number(index) + 1},"]`)?.classList.contains('is-hot'),
         top: document.querySelector(`#c-top .c-top-item[data-index="${index}"]`)?.classList.contains('is-hot'),
       };
     });
