@@ -35,12 +35,12 @@ test('la vista risultato non rimpicciolisce la griglia (#184)', async () => {
   }
 });
 
-test('la griglia resta grande nelle fasi dal vivo (28px oltre 1200px)', async () => {
+test('la cella resta grande nelle fasi dal vivo (28px oltre 1200px)', async () => {
   const css = await readFile(CSS_URL, 'utf-8');
-  assert.match(css, /@media \(min-width: 1200px\)[\s\S]*?#view-c \.c-grid \{\s*grid-template-columns: repeat\(10, 28px\)/);
+  assert.match(css, /@media \(min-width: 1200px\)[\s\S]*?#view-c \.c-cell \{\s*width: 28px;\s*height: 28px;/);
 });
 
-test('nel risultato: riquadro del testo a destra della griglia, top-10 sotto (#184)', async () => {
+test('nel risultato: riquadro del testo dopo la griglia, top-10 sotto (#184, #210)', async () => {
   const html = await readFile(new URL('../../site/index.html', import.meta.url), 'utf-8');
   const liveRow = html.match(/<div class="c-live-row">([\s\S]*?)<\/div>\s*<p class="c-current"/);
   assert.ok(liveRow, 'c-live-row non trovata');
@@ -80,6 +80,17 @@ test('i box della top-10 hanno tutti la stessa altezza (#197)', async () => {
   assert.ok(item && item[1].includes('height: 100%'), '.c-top-item deve avere height: 100%');
 });
 
+test('la tabella della C scorre dentro il suo contenitore (#224)', async () => {
+  const css = await readFile(CSS_URL, 'utf-8');
+  const rule = rulesOf(css).find((item) => item.selector.endsWith('#c-table-holder'));
+  assert.ok(rule, 'manca la regola #c-table-holder');
+  assert.match(
+    rule.body,
+    /overflow-x:\s*auto/,
+    'la tabella deve scorrere dentro #c-table-holder, altrimenti sul telefono scorre la pagina (CA12)'
+  );
+});
+
 test('esiste lo stile di selezione della cella (#197)', async () => {
   const css = await readFile(CSS_URL, 'utf-8');
   assert.match(css, /\.c-cell\.is-selected \{[^}]*outline:/, 'manca .c-cell.is-selected con outline');
@@ -109,16 +120,19 @@ function mediaBlocks(css, query) {
   return blocks;
 }
 
-test('sotto i 599px il riquadro del testo torna all\u2019altezza naturale (#206)', async () => {
+test('il riquadro del testo non ha un\u2019altezza fissa, su nessuno schermo (#206, #210)', async () => {
   const css = await readFile(CSS_URL, 'utf-8');
-  const blocks = mediaBlocks(css, '@media (max-width: 599px)');
-  assert.ok(blocks.length > 0, 'manca il blocco @media (max-width: 599px)');
-  const rules = blocks.flatMap((block) => rulesOf(block.body));
-  const rule = rules.find((item) => item.selector === '.c-live-row .c-detail');
-  assert.ok(rule, 'manca la regola .c-live-row .c-detail nel blocco @media (max-width: 599px)');
+  const rules = rulesOf(css).filter((item) => item.selector === '.c-live-row .c-detail');
+  assert.ok(rules.length > 0, 'manca la regola .c-live-row .c-detail');
+  for (const rule of rules) {
+    assert.ok(
+      !/flex:[^;]*\d/.test(rule.body),
+      `la base del riquadro non pu\u00f2 essere in pixel: ${rule.body.trim()}`
+    );
+  }
   assert.match(
-    rule.body,
-    /flex:\s*0\s+0\s+auto|flex-basis:\s*auto/,
+    rules[0].body,
+    /flex:\s*(none|0\s+0\s+auto)/,
     'la base del riquadro deve essere auto: nessuna altezza fissa di 320px'
   );
 });

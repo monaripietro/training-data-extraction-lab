@@ -75,3 +75,16 @@ test('cRanked viene azzerato all\u2019avvio di una nuova esecuzione (#223)', () 
     'runModeC deve azzerare cRanked prima di generare'
   );
 });
+
+test('le prove della C non cercano i quadratini con [title] (#224)', () => {
+  const e2e = readFileSync(
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../e2e/modalita-c.mjs'),
+    'utf-8'
+  );
+  assert.ok(
+    !e2e.includes('[title="Testo'),
+    'a risultato pronto renderModeCResult riscrive title e aria-label di ogni cella con '
+      + 'cSampleLabel: un selettore [title="Testo N"] scade al passo 4. Usa '
+      + '[aria-label^="Testo N,"]'
+  );
+});

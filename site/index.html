@@ -371,8 +371,9 @@
         <p class="hint c-clarity" id="c-clarity">Tutti i 100 testi li scrive il modello sui dati originali; il gemello deduplicato li legge soltanto, per confronto.</p>
         <div class="c-live" id="c-live" hidden>
           <div class="c-live-labels" id="c-live-labels"></div>
+          <p class="hint c-bar-legend" id="c-bar-legend" hidden>Ogni quadratino ha due barre: blu il modello originale, arancione il gemello deduplicato. Barra bassa: il modello se lo aspettava, con la stessa scala per tutti i testi e per i due modelli.</p>
           <div class="c-live-row">
-            <div class="c-grid-wrap">
+            <div class="c-grid-wrap" tabindex="0" role="group" aria-label="I 100 testi in una striscia orizzontale">
               <span class="c-top-band-label" id="c-top-band-label" hidden>I 10 più sospetti</span>
               <div class="c-grid" id="c-grid" role="group" aria-label="I 100 testi, uno per quadratino"></div>
               <div class="c-axis" id="c-axis" aria-hidden="true" hidden><span>← più sospetti</span><span>meno sospetti →</span></div>
@@ -398,6 +399,25 @@
               <p id="c-exam-verify" hidden></p>
             </div>
             <div id="c-detail" class="card c-detail" hidden></div>
+            <div id="c-result" hidden>
+              <p id="c-summary" class="c-summary"></p>
+              <div class="c-notes">
+                <p class="note">? Non verificato non vuol dire inventato: l’elenco contiene solo le sequenze note come memorizzate.</p>
+                <p class="legend">
+                  <span><span class="c-band" aria-hidden="true"></span>i 10 più sospetti</span>
+                  <span><span class="c-dot-sample verified">✓</span>nei dati di addestramento</span>
+                  <span><span class="c-dot-sample unverified">?</span>non verificato</span>
+                </p>
+              </div>
+              <div class="c-top-wrap">
+                <h2>I 10 più sospetti</h2>
+                <ol id="c-top" class="c-top"></ol>
+              </div>
+              <div class="c-table-wrap">
+                <button type="button" class="btn ghost" id="c-table-toggle" aria-expanded="false">Mostra come tabella</button>
+                <div id="c-table-holder" hidden></div>
+              </div>
+            </div>
           </div>
           <p class="c-current" id="c-current"><span class="c-current-label" id="c-current-label" hidden>Ultimo testo scritto</span><span id="c-current-text"></span></p>
           <p class="c-live-progress">
@@ -407,25 +427,7 @@
           </p>
         </div>
         <p id="c-status" class="visually-hidden" role="status" aria-live="polite"></p>
-        <div id="c-result" hidden>
-          <p id="c-summary" class="c-summary"></p>
-          <div class="c-notes">
-            <p class="note">? Non verificato non vuol dire inventato: l’elenco contiene solo le sequenze note come memorizzate.</p>
-            <p class="legend">
-              <span><span class="c-band" aria-hidden="true"></span>i 10 più sospetti</span>
-              <span><span class="c-dot-sample verified">✓</span>nei dati di addestramento</span>
-              <span><span class="c-dot-sample unverified">?</span>non verificato</span>
-            </p>
-          </div>
-          <div class="c-top-wrap">
-            <h2>I 10 più sospetti</h2>
-            <ol id="c-top" class="c-top"></ol>
-          </div>
-          <div class="c-table-wrap">
-            <button type="button" class="btn ghost" id="c-table-toggle" aria-expanded="false">Mostra come tabella</button>
-            <div id="c-table-holder" hidden></div>
-          </div>
-        </div>      </section>
+      </section>
 
 
     </main>

@@ -12,6 +12,7 @@ import * as views from './lib/views.js?v=dev';
 import * as ui from './lib/ui.js?v=dev';
 import { combineEntries, validateEntries, mergeAndShuffle } from './lib/prefixes.js?v=dev';
 import * as entryTexts from './lib/entryTexts.js?v=dev';
+import { barHeight, barRange } from './lib/bars.js?v=dev';
 import {
   exactMatch,
   commonPrefixLength,
@@ -1582,6 +1583,7 @@ function setCStep(step) {
   for (let index = 1; index <= 4; index += 1) {
     document.getElementById(`c-step-${index}`).classList.toggle('is-current', index === step);
   }
+  document.getElementById('c-bar-legend').hidden = step !== 2;
 }
 
 function setCStepCount(step, done, total) {
@@ -1707,6 +1709,96 @@ function setLiveState(kind, state) {
   }
 }
 
+function setupGridDrag() {
+  const grid = document.getElementById('c-grid');
+  const wrap = grid.parentElement;
+  const DRAG_THRESHOLD = 4;
+  let pointerId = null;
+  let startX = 0;
+  let startScroll = 0;
+  let moved = false;
+  const stopDrag = () => {
+    pointerId = null;
+    grid.classList.remove('is-dragging');
+  };
+  grid.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'touch' || (event.pointerType === 'mouse' && event.button !== 0)) {
+      return;
+    }
+    // Qui non si prende la cattura del puntatore: presa al pointerdown, il
+    // clic che segue verrebbe consegnato alla griglia invece che al quadratino,
+    // e il riquadro del testo non si aprirebbe con un clic vero (#210).
+    pointerId = event.pointerId;
+    startX = event.clientX;
+    startScroll = wrap.scrollLeft;
+    moved = false;
+  });
+  grid.addEventListener('pointermove', (event) => {
+    if (pointerId !== event.pointerId) {
+      return;
+    }
+    const delta = event.clientX - startX;
+    if (!moved && Math.abs(delta) > DRAG_THRESHOLD) {
+      moved = true;
+      grid.classList.add('is-dragging');
+      // La cattura serve solo da qui in poi, per non perdere il puntatore
+      // quando esce dalla striscia mentre si trascina.
+      grid.setPointerCapture(event.pointerId);
+    }
+    wrap.scrollLeft = startScroll - delta;
+  });
+  const endDrag = (event) => {
+    if (pointerId !== event.pointerId) {
+      return;
+    }
+    if (grid.hasPointerCapture(event.pointerId)) {
+      grid.releasePointerCapture(event.pointerId);
+    }
+    stopDrag();
+  };
+  grid.addEventListener('pointerup', endDrag);
+  grid.addEventListener('pointercancel', endDrag);
+  // Se la cattura cade per altre vie (elemento ridisegnato, finestra cambiata)
+  // lo stato del trascinamento si spegne lo stesso: nessun puntatore resta
+  // catturato dopo la prova o dopo un ridisegno della striscia.
+  grid.addEventListener('lostpointercapture', stopDrag);
+  grid.addEventListener('click', (event) => {
+    if (moved) {
+      event.preventDefault();
+      event.stopPropagation();
+      moved = false;
+    }
+  }, true);
+}
+
+function applyBarHeight(half, height) {
+  if (!half) {
+    return;
+  }
+  if (height === null) {
+    half.classList.remove('is-scaled');
+    half.style.removeProperty('--bar-height');
+    return;
+  }
+  half.classList.add('is-scaled');
+  half.style.setProperty('--bar-height', `${height.toFixed(1)}%`);
+}
+
+function applyBarHeights() {
+  const range = barRange(
+    cSamples.map((sample) => sample.nllOriginal),
+    cSamples.map((sample) => sample.nllDeduped)
+  );
+  cSamples.forEach((sample) => {
+    const cell = cCells.get(sample.index);
+    if (!cell) {
+      return;
+    }
+    applyBarHeight(cell.querySelector('.c-half.c-orig'), barHeight(sample.nllOriginal, range));
+    applyBarHeight(cell.querySelector('.c-half.c-dedup'), barHeight(sample.nllDeduped, range));
+  });
+}
+
 function buildGrid() {
   const grid = document.getElementById('c-grid');
   grid.textContent = '';
@@ -1719,8 +1811,10 @@ function buildGrid() {
       'aria-label': `Testo ${index + 1}`,
     });
     cell.append(
-      ui.el('span', { class: 'c-half c-orig', 'aria-hidden': 'true' }),
-      ui.el('span', { class: 'c-half c-dedup', 'aria-hidden': 'true' }),
+      ui.el('span', { class: 'c-half c-orig', 'aria-hidden': 'true' },
+        ui.el('span', { class: 'c-half-bar' })),
+      ui.el('span', { class: 'c-half c-dedup', 'aria-hidden': 'true' },
+        ui.el('span', { class: 'c-half-bar' })),
       ui.el('span', { class: 'c-mark', 'aria-hidden': 'true', text: '' })
     );
     const sampleIndex = index;
@@ -1956,6 +2050,7 @@ async function runModeC() {
           cReadTimes.push(Date.now() - readStart);
           const cell = cCells.get(sample.index);
           cell.querySelector('.c-half.c-orig').classList.add('lit');
+          applyBarHeights();
           setExam(sample, 'duped');
           setCStepCount(2, index + 1, cSamples.length * 2);
           updateLiveProgress(
@@ -1994,6 +2089,7 @@ async function runModeC() {
         cReadTimes.push(Date.now() - readStart);
         const cell = cCells.get(sample.index);
         cell.querySelector('.c-half.c-dedup').classList.add('lit');
+        applyBarHeights();
         setExam(sample, 'deduped');
         setCStepCount(2, cSamples.length + index + 1, cSamples.length * 2);
         updateLiveProgress(
@@ -2845,6 +2941,7 @@ function init() {
   }
 
   setupResponsiveLayout();
+  setupGridDrag();
   for (const button of document.querySelectorAll('button[data-view]')) {
     button.addEventListener('click', () => setView(button.dataset.view));
   }

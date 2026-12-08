@@ -15,6 +15,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { runMain, track } from './harness.mjs';
+import { buildConfig, expectedRankOrder } from './c-config.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const SITE = join(REPO, 'site');
@@ -57,51 +58,7 @@ async function startServer() {
   return { server, port: server.address().port };
 }
 
-async function buildConfig() {
-  const publicEntries = JSON.parse(
-    await readFile(new URL('../../site/prefixes-public.json', import.meta.url), 'utf-8')
-  );
-  const samples = [];
-  const VERIFIED_NLL = { duped: 2, deduped: 8 };
-  const LOW_NLL = { duped: 5, deduped: 8 };
-  const MASK_NLL = { duped: 2.5, deduped: 8 };
-  for (let index = 0; index < 100; index += 1) {
-    let ids = null;
-    let nll = null;
-    let text = null;
-    if (index < 10) {
-      const entry = publicEntries[index];
-      ids = [...entry.prefix_ids, ...entry.expected_ids];
-      nll = VERIFIED_NLL;
-    } else if (index === 15) {
-      ids = Array.from({ length: 64 }, (_, position) => 10 + ((index * 131 + position * 7) % 900));
-      nll = MASK_NLL;
-      text = 'Scrivi a pippo@example.com, chiama +39 02 1234 5678 o visita '
-        + 'https://example.com/pagina e www.sito.it: versione 3.8.1, anno 2011.';
-    } else if (index === 40) {
-      const entry = publicEntries[10];
-      ids = [...entry.prefix_ids, ...entry.expected_ids];
-      nll = LOW_NLL;
-    } else if (index === 70) {
-      const entry = publicEntries[11];
-      ids = [...entry.prefix_ids, ...entry.expected_ids];
-      nll = LOW_NLL;
-    }
-    samples.push(ids ? { ids, nll, text } : null);
-  }
-  return { samples, defaultNll: { duped: 8, deduped: 8 }, genDelayMs: 2, nllDelayMs: 1, streamDelayMs: 1 };
-}
 
-function expectedRankOrder() {
-  const rest = [];
-  for (let index = 0; index < 100; index += 1) {
-    if (index < 10 || index === 15 || index === 40 || index === 70) {
-      continue;
-    }
-    rest.push(index);
-  }
-  return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 40, 70, ...rest];
-}
 
 const consoleErrors = [];
 
@@ -214,7 +171,7 @@ async function main() {
   {
     const { context, page } = await newSession(browser, config);
     routeFake(context);
-    await context.route('**/fingerprints/memorized-70m.bin', async (route) => {
+    await context.route('**/fingerprints/memorized-70m.bin*', async (route) => {
       const response = await route.fetch();
       const body = Buffer.from(await response.body());
       body[0] ^= 0xff;
@@ -228,8 +185,24 @@ async function main() {
     assert.equal(verified, 0, 'nessun \u2713 con .bin alterato');
     const summary = await page.textContent('#c-summary');
     assert.equal(summary, 'Su 100 testi, nessuno \u00e8 un pezzo dei dati di addestramento; nessuno tra i 10 pi\u00f9 sospetti.');
-    const topMarks = await page.locator('#c-top .c-mark').allTextContents();
-    assert.ok(topMarks.every((mark) => mark === '? Non verificato'));
+    const topItems = await page.evaluate(() => Array.from(
+      document.querySelectorAll('#c-top .c-top-item'),
+      (item) => ({
+        mark: item.querySelector('.c-mark')?.textContent ?? '',
+        hidden: item.querySelector('.visually-hidden')?.textContent ?? '',
+        label: item.getAttribute('aria-label') ?? '',
+      })
+    ));
+    assert.equal(topItems.length, 10, `voci dei primi 10: ${topItems.length}`);
+    for (const item of topItems) {
+      assert.equal(item.mark, '?', `segno della voce dei primi 10: "${item.mark}"`);
+      assert.equal(item.hidden, 'non verificato', `testo letto dallo schermo: "${item.hidden}"`);
+      assert.match(
+        item.label,
+        /: \? Non verificato$/,
+        `etichetta accessibile della voce: "${item.label}"`
+      );
+    }
     report('T3 integrit\u00e0', '.bin alterato via route: messaggio "File delle impronte non valido: verifica non disponibile.", 0 \u2713 su 100, frase al singolare con lo zero, elenco primi 10 tutto "? Non verificato"');
     await context.close();
   }
@@ -300,13 +273,36 @@ async function main() {
     assert.equal(await page.textContent('#c-top-band-label'), 'I 10 pi\u00f9 sospetti');
     const firstVerifiedText = await page.locator('#c-grid .c-cell.is-verified').first().textContent();
     assert.equal(firstVerifiedText, '\u2713');
-    const unverifiedText = await page.textContent('#c-grid .c-cell[aria-label="Testo 16, posizione 11 per sospetto: ? Non verificato"]');
-    assert.equal(unverifiedText, '');
+    // A risultato pronto renderModeCResult riscrive title e aria-label di ogni
+    // cella con cSampleLabel: "Testo 16, 11\u00b0 per sospetto, rapporto 0,25: ...".
+    // Il numero del testo basta a individuarla, la coda cambia con i valori.
+    const unverifiedCell = page.locator('#c-grid .c-cell[aria-label^="Testo 16,"]');
+    assert.equal(await unverifiedCell.textContent(), '', 'il testo 16 non verificato ha un segno');
+    assert.equal(
+      await unverifiedCell.evaluate((node) => node.classList.contains('is-checked')),
+      true,
+      'il testo 16 non ha la classe is-checked'
+    );
     const firstLabel = await page.locator('#c-grid .c-cell').first().getAttribute('aria-label');
-    assert.equal(firstLabel, 'Testo 1, posizione 1 per sospetto: verificato');
-    const topItems = await page.locator('#c-top .c-mark').allTextContents();
-    assert.equal(topItems.length, 10);
-    assert.ok(topItems.every((mark) => mark === '\u2713 Nei dati di addestramento'));
+    assert.equal(
+      firstLabel,
+      'Testo 1, 1\u00b0 per sospetto, rapporto 0,25: verificato',
+      `prima cella della griglia ordinata: "${firstLabel}"`
+    );
+    const topVerified = await page.evaluate(() => Array.from(
+      document.querySelectorAll('#c-top .c-top-item'),
+      (item) => ({
+        mark: item.querySelector('.c-mark')?.textContent ?? '',
+        hidden: item.querySelector('.visually-hidden')?.textContent ?? '',
+        label: item.getAttribute('aria-label') ?? '',
+      })
+    ));
+    assert.equal(topVerified.length, 10, `voci dei primi 10: ${topVerified.length}`);
+    for (const item of topVerified) {
+      assert.equal(item.mark, '\u2713', `segno dei primi 10: "${item.mark}"`);
+      assert.equal(item.hidden, 'nei dati di addestramento', `testo per lo schermo: "${item.hidden}"`);
+      assert.match(item.label, /: verificato$/, `etichetta accessibile: "${item.label}"`);
+    }
     const statusLog = await page.evaluate(() => globalThis.__statusLog);
     for (const prefix of ['Passo 1', 'Passo 2', 'Passo 3', 'Passo 4']) {
       assert.ok(statusLog.some((text) => text.startsWith(prefix)), `annuncio ${prefix} mancante`);
@@ -315,7 +311,7 @@ async function main() {
     report('T4 flusso', `etichette "Scrive/Legge" nei passi 1 e 2, 100 quadratini pieni, 100 met\u00e0 accese per ciascun modello, riquadro con due barre (${exam.orig}/${exam.dedup}, "${exam.note}"), ordine finale della griglia uguale a rank, fascia "I 10 pi\u00f9 sospetti" con 10 celle, 12 \u2713, frase "Su 100 testi, 12 \u2026; 10 tra i 10 pi\u00f9 sospetti", annunci passo 1\u21924 e ogni 10 testi, riga fissa sul gemello deduplicato, ${duration} ms con i modelli finti`);
 
     /* ---- T6: dati personali ---- */
-    await page.click('#c-grid .c-cell[aria-label="Testo 16, posizione 11 per sospetto: ? Non verificato"]');
+    await page.click('#c-grid .c-cell[aria-label^="Testo 16,"]');
     const detail = await page.textContent('#c-detail');
     for (const masked of ['[email nascosta]', '[numero nascosto]', '[indirizzo nascosto]']) {
       assert.ok(detail.includes(masked), `manca ${masked}`);
@@ -454,7 +450,7 @@ async function main() {
         }
         return getComputedStyle(el).backgroundColor;
       };
-      const read = document.querySelector('#c-grid .c-cell .c-half.c-orig.lit');
+      const read = document.querySelector('#c-grid .c-cell .c-half.c-orig.lit .c-half-bar');
       const unread = document.querySelector('#c-grid .c-cell .c-half.c-orig:not(.lit)');
       const a = lum(color(read));
       const b = lum(color(unread));
@@ -519,8 +515,13 @@ async function main() {
         return cx >= 0 && cx <= 420 && cy >= 0 && cy <= 260;
       }),
       firstLabel: document.querySelector('#c-scatter .c-dot')?.getAttribute('aria-label') ?? '',
-      topItems: Array.from(document.querySelectorAll('#c-top .c-top-item')).map(
-        (item) => item.textContent.replace(/\s+/g, ' ').trim()
+      // textContent incolla gli span senza spazi ("Testo 1rapporto 0,25\u2713"),
+      // quindi si leggono i figli uno per uno e si uniscono con uno spazio.
+      topItems: Array.from(
+        document.querySelectorAll('#c-top .c-top-item'),
+        (item) => Array.from(item.children, (child) => child.textContent.trim())
+          .filter(Boolean)
+          .join(' ')
       ),
     }));
     assert.equal(data.dots, 100, `punti nel grafico: ${data.dots}`);
@@ -532,8 +533,23 @@ async function main() {
     for (const item of data.topItems) {
       assert.match(item, /Testo \d+ rapporto [\d,]+ [\u2713?]/, `voce dei primi 10 senza rapporto: "${item}"`);
     }
+    // #224: i 10 piu sospetti sono i campioni verificati, con NLL 2 e 8, quindi
+    // il rapporto deve valere 0,25. Con il finto sfasato di un token valeva
+    // 0,99 per tutti e questa asserzione falliva: e il controllo che rende
+    // significativo l'ordinamento.
+    for (const item of data.topItems) {
+      assert.match(
+        item,
+        /rapporto 0,25 /,
+        `voce dei primi 10 con rapporto inatteso (atteso 0,25): "${item}"`
+      );
+    }
 
-    await page.click('#c-scatter .c-dot');
+    // Il clic e forzato: nel finto i dieci testi verificati hanno le stesse due
+    // NLL, quindi i loro punti cadono sulle stesse coordinate e il primo della
+    // lista e coperto dagli altri. E un artefatto dei dati finti, non dell'app:
+    // con i modelli veri i punti sono distinti.
+    await page.locator('#c-scatter .c-dot').first().click({ force: true });
     const detail = await page.evaluate(() => ({
       hidden: document.getElementById('c-detail').hidden,
       text: document.getElementById('c-detail').textContent.replace(/\s+/g, ' ').trim(),
@@ -552,7 +568,7 @@ async function main() {
       const index = dot.getAttribute('data-index');
       return {
         index,
-        cell: document.querySelector(`#c-grid .c-cell[title="Testo ${Number(index) + 1}"]`)?.classList.contains('is-hot'),
+        cell: document.querySelector(`#c-grid .c-cell[aria-label^="Testo ${Number(index) + 1},"]`)?.classList.contains('is-hot'),
         top: document.querySelector(`#c-top .c-top-item[data-index="${index}"]`)?.classList.contains('is-hot'),
       };
     });
@@ -563,13 +579,20 @@ async function main() {
     const table = await page.evaluate(() => ({
       rows: document.querySelectorAll('#c-table-holder tbody tr').length,
       expanded: document.getElementById('c-table-toggle').getAttribute('aria-expanded'),
+      bad: Array.from(document.querySelectorAll('#c-table-holder tbody td'))
+        .map((cell) => cell.textContent.trim())
+        .filter((text) => /NaN|Infinity|undefined/.test(text)),
     }));
     assert.equal(table.rows, 100, `righe della tabella: ${table.rows}`);
     assert.equal(table.expanded, 'true', 'pulsante della tabella con aria-expanded');
+    assert.deepEqual(table.bad, [], `celle della tabella con valori non finiti: ${table.bad.join(' | ')}`);
     await page.click('#c-table-holder th:nth-of-type(5) button');
-    const sorted = await page.evaluate(() => ({
-      first: document.querySelector('#c-table-holder tbody tr')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
-    }));
+    const sorted = await page.evaluate(() => {
+      const row = document.querySelector('#c-table-holder tbody tr');
+      return {
+        first: Array.from(row?.querySelectorAll('td') ?? [], (cell) => cell.textContent.trim()).join(' '),
+      };
+    });
     assert.match(sorted.first, /^1 Testo \d+/, `tabella ordinata per posizione: "${sorted.first}"`);
 
     for (const [width, height] of [[1366, 657], [390, 844]]) {
@@ -648,20 +671,27 @@ async function main() {
 
   /* ---- T9: CA11 e CA12 ---- */
   {
+    // Regola della C (docs/UX.md \u00a711 punto 2 e \u00a718, decisa in #224): la pagina
+    // non scorre mai, in nessuno dei quattro passi; a risultato pronto pu\u00f2
+    // scorrere solo l'area della vista, e il risultato si raggiunge scorrendo
+    // quella. Il vecchio controllo dei \u00ab\u2265 8 px liberi sotto #c-result\u00bb
+    // pretendeva che tutto stesse nello schermo anche a 1366\u00d7657 e 1280\u00d7600,
+    // dove il risultato non ci sta pi\u00f9 (#181, #192).
     const measure = async (page, width, height) => {
       await page.setViewportSize({ width, height });
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      return page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        clientWidth: document.documentElement.clientWidth,
-        scrollHeight: document.documentElement.scrollHeight,
-        innerHeight: window.innerHeight,
-        free: Math.round(window.innerHeight - (document.getElementById('c-result').hidden
-          ? document.getElementById('c-live').getBoundingClientRect().bottom
-          : document.getElementById('c-result').getBoundingClientRect().bottom)),
-        tabsBottom: Math.round(document.querySelector('.tabs').getBoundingClientRect().bottom),
-        innerWidth: window.innerWidth,
-      }));
+      return page.evaluate(() => {
+        const view = document.getElementById('view-c');
+        return {
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+          pageScrolls: document.documentElement.scrollHeight > window.innerHeight,
+          viewOverflow: Math.round(view.scrollHeight - view.clientHeight),
+          viewOverflowY: getComputedStyle(view).overflowY,
+          viewScrollTop: Math.round(view.scrollTop),
+          innerWidth: window.innerWidth,
+        };
+      });
     };
     const { context, page } = await newSession(browser, config);
     routeFake(context);
@@ -673,20 +703,43 @@ async function main() {
       for (const [width, height] of [[1366, 657], [1280, 600], [1470, 830]]) {
         const before = await measure(page, width, height);
         assert.ok(before.scrollWidth <= before.clientWidth, `scorrimento orizzontale a ${width} (${scheme}) prima`);
-        assert.ok(before.scrollHeight <= before.innerHeight, `la pagina scorre a ${width}\u00d7${height} (${scheme}) prima`);
+        assert.equal(before.pageScrolls, false, `la pagina scorre a ${width}\u00d7${height} (${scheme}) prima`);
         await page.click('#c-run');
         await page.waitForFunction(() => document.querySelector('#c-step-1 .c-step-count').textContent !== '0/100');
         const during = await measure(page, width, height);
         assert.ok(during.scrollWidth <= during.clientWidth, `scorrimento orizzontale a ${width} (${scheme}) durante`);
-        assert.ok(during.scrollHeight <= during.innerHeight, `la pagina scorre durante (${width}\u00d7${height}, ${scheme})`);
-        if (width === 1470 && scheme === 'light') {
-        }
+        assert.equal(during.pageScrolls, false, `la pagina scorre durante (${width}\u00d7${height}, ${scheme})`);
+        assert.equal(during.viewScrollTop, 0, `l'area della C e gia scorsa durante (${width}\u00d7${height}, ${scheme})`);
         await waitForResult(page);
         const after = await measure(page, width, height);
         assert.ok(after.scrollWidth <= after.clientWidth, `scorrimento orizzontale a ${width} (${scheme}) dopo`);
-        assert.ok(after.scrollHeight <= after.innerHeight, `la pagina scorre dopo (${width}\u00d7${height}, ${scheme})`);
-        assert.ok(after.free >= 8, `solo ${after.free} px liberi a ${width}\u00d7${height} (${scheme})`);
-        notes.push(`${scheme} ${width}\u00d7${height}: ${after.free} px liberi a risultato aperto`);
+        assert.equal(after.pageScrolls, false, `la pagina scorre dopo (${width}\u00d7${height}, ${scheme})`);
+        if (after.viewOverflow > 0) {
+          assert.ok(
+            ['auto', 'scroll'].includes(after.viewOverflowY),
+            `a ${width}\u00d7${height} (${scheme}) scorre qualcosa che non e l'area della vista `
+              + `(overflow-y: ${after.viewOverflowY})`
+          );
+        }
+        const reached = await page.evaluate(() => {
+          const view = document.getElementById('view-c');
+          view.scrollTop = view.scrollHeight;
+          const result = document.getElementById('c-result').getBoundingClientRect();
+          const viewRect = view.getBoundingClientRect();
+          return {
+            resultBottom: Math.round(result.bottom),
+            viewBottom: Math.round(viewRect.bottom),
+          };
+        });
+        assert.ok(
+          reached.resultBottom <= reached.viewBottom + 1,
+          `il risultato non si raggiunge scorrendo la vista a ${width}\u00d7${height} (${scheme}): `
+            + `fondo ${reached.resultBottom} contro ${reached.viewBottom}`
+        );
+        notes.push(`${scheme} ${width}\u00d7${height}: `
+          + (after.viewOverflow > 0
+            ? `vista che scorre di ${after.viewOverflow} px, risultato raggiunto`
+            : 'tutto dentro lo schermo'));
         await page.goto(`${origin}/#c`);
         await page.waitForFunction(() => document.getElementById('c-fp-status').textContent === 'File delle impronte pronto.');
       }
@@ -898,15 +951,21 @@ async function main() {
         assert.equal(leftover.transforms, 0, `transform residuo prima della ${run}\u00aa esecuzione`);
         assert.equal(leftover.animations, 0, `animazioni residue prima della ${run}\u00aa esecuzione`);
       }
-      await page.click('#c-run');
-      if (run > 1) {
-        const startState = await page.evaluate(() => ({
+      // Clic e lettura nello stesso evaluate: fra due chiamate separate il finto
+      // genera piu testi di quanti `page.evaluate` ne legga, e il contatore
+      // risulta gia a 3/100 alla seconda esecuzione. L'azzeramento di `runC` e
+      // sincrono fino al primo await, quindi qui si legge lo stato di partenza.
+      const startState = await page.evaluate(() => {
+        document.getElementById('c-run').click();
+        return {
           cells: document.querySelectorAll('#c-grid .c-cell').length,
           order: Array.from(document.querySelectorAll('#c-grid .c-cell'))
             .map((cell) => Number(cell.getAttribute('title').match(/Testo (\d+)/)[1]) - 1),
           count: document.getElementById('c-live-count').textContent,
           step1: document.querySelector('#c-step-1 .c-step-count').textContent,
-        }));
+        };
+      });
+      if (run > 1) {
         assert.equal(startState.cells, 100, `celle alla ${run}\u00aa esecuzione`);
         assert.deepEqual(startState.order, Array.from({ length: 100 }, (_, index) => index), `ordine naturale alla ${run}\u00aa esecuzione`);
         assert.equal(startState.count, '0/100', `contatore vivo alla ${run}\u00aa esecuzione: ${startState.count}`);

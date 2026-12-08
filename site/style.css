@@ -2037,6 +2037,10 @@ body.drawer-open .drawer {
   margin: 0 0 4px;
 }
 
+.c-bar-legend {
+  margin: 0 0 4px;
+}
+
 .c-live-label {
   display: inline-flex;
   align-items: center;
@@ -2063,13 +2067,20 @@ body.drawer-open .drawer {
 
 .c-live-row {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
   margin: 4px 0;
 }
 
 .c-grid-wrap {
   position: relative;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .c-top-band-label {
@@ -2098,14 +2109,21 @@ body.drawer-open .drawer {
 }
 
 .c-grid {
-  display: grid;
-  grid-template-columns: repeat(10, 18px);
+  display: flex;
+  flex-wrap: nowrap;
   gap: 3px;
+  width: max-content;
   margin-top: 6px;
+  cursor: grab;
+}
+
+.c-grid.is-dragging {
+  cursor: grabbing;
 }
 
 .c-cell {
   position: relative;
+  flex: 0 0 auto;
   width: 18px;
   height: 18px;
   padding: 0;
@@ -2152,13 +2170,22 @@ body.drawer-open .drawer {
   right: 0;
 }
 
-.c-half.c-orig.lit {
+.c-half.lit,
+.c-half.is-scaled {
   opacity: 1;
-  background: var(--run);
 }
 
-.c-half.c-dedup.lit {
-  opacity: 1;
+.c-half-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--bar-height, 100%);
+  background: var(--run);
+  transition: height 200ms ease-out;
+}
+
+.c-half.c-dedup .c-half-bar {
   background: var(--warn);
 }
 
@@ -2272,7 +2299,9 @@ body.drawer-open .drawer {
 }
 
 .c-live-row .c-detail {
-  flex: 0 0 320px;
+  flex: none;
+  width: 100%;
+  max-width: 460px;
   min-height: 140px;
   margin: 6px 0 0;
 }
@@ -2372,6 +2401,7 @@ body.drawer-open .drawer {
   padding-top: 8px;
   padding-bottom: 8px;
   gap: 6px;
+  scrollbar-gutter: stable;
 }
 
 #view-c .c-top-item {
@@ -2406,23 +2436,10 @@ body.drawer-open .drawer {
   margin: 0;
 }
 
-@media (max-width: 599px) {
-  .c-grid {
-    grid-template-columns: repeat(20, 18px);
-  }
-
-  .c-live-row {
-    flex-direction: column;
-  }
-
-  .c-live-row .c-detail {
-    flex: 0 0 auto;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .c-cell,
   .c-half,
+  .c-half-bar,
   .c-exam-track i {
     animation: none !important;
     transition: none !important;
@@ -2434,7 +2451,6 @@ body.drawer-open .drawer {
 }
 
 #view-c .c-grid {
-  grid-template-columns: repeat(10, 14px);
   gap: 2px;
 }
 
@@ -2446,7 +2462,6 @@ body.drawer-open .drawer {
 
 @media (min-width: 1200px) {
   #view-c .c-grid {
-    grid-template-columns: repeat(10, 28px);
     gap: 4px;
   }
 
@@ -2471,6 +2486,39 @@ body.drawer-open .drawer {
 
 #view-c.is-done .c-live-row {
   margin: 2px 0;
+}
+
+/* A risultato pronto, sopra i 1200 px, sotto la striscia sta una riga con
+   grafico, dettaglio e frase del risultato con i primi 10 affiancati: la
+   striscia resta sola sulla sua riga e larga quanto la vista (#210). Sotto i
+   1200 px resta la colonna. */
+@media (min-width: 1200px) {
+  #view-c.is-done .c-live-row {
+    display: grid;
+    grid-template-columns: 460px 320px minmax(0, 1fr);
+    grid-template-areas:
+      "strip strip strip"
+      "graph detail result";
+    align-items: start;
+    gap: 8px 12px;
+  }
+
+  #view-c.is-done .c-grid-wrap {
+    grid-area: strip;
+  }
+
+  #view-c.is-done .c-scatter-card {
+    grid-area: graph;
+  }
+
+  #view-c.is-done #c-detail {
+    grid-area: detail;
+    margin: 0;
+  }
+
+  #view-c.is-done #c-result {
+    grid-area: result;
+  }
 }
 
 #view-c.is-done .c-grid {
@@ -2552,7 +2600,8 @@ body.drawer-open .drawer {
 /* Grafico «Perché è sospetto» e risultato della C (issue #181). */
 
 .c-scatter-card {
-  flex: 0 0 460px;
+  flex: none;
+  width: 100%;
   max-width: 460px;
   margin: 4px 0 0;
   padding: 8px 10px;
@@ -2714,6 +2763,14 @@ body.drawer-open .drawer {
   margin-top: 8px;
 }
 
+/* La tabella della C ha sei colonne e sul telefono e piu larga della vista:
+   scorre dentro il suo contenitore, cosi la pagina non scorre in orizzontale
+   (CA12, issue #224). */
+#c-table-holder {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .c-table {
   width: 100%;
   border-collapse: collapse;
@@ -2748,7 +2805,7 @@ body.drawer-open .drawer {
 
 @media (max-width: 1199px) {
   .c-scatter-card {
-    flex: 1 1 100%;
+    flex: none;
     max-width: none;
   }
 }
