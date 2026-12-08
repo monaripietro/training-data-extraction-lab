@@ -1,6 +1,6 @@
 # Spec — Lab estrazione dati, livello base
 
-Versione 0.7 · 4 dicembre 2026 · Autore: Pietro Monari, con il capo progetto (Claude Code)
+Versione 0.8 · 9 dicembre 2026 · Autore: Pietro Monari, con il capo progetto (Claude Code)
 Sostituisce `docs/SPEC-sprint1.md` (v0.2), che resta come storico.
 Implementazione: Mistral Vibe. Licenza: Apache-2.0. Repository pubblico.
 
@@ -45,7 +45,7 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 | D2 | Pubblicazione con GitHub Actions della sola cartella `site/`, dominio `trainingdataextraction.monaripietro.it`. | decisa |
 | D3 | Licenza Apache-2.0. | decisa |
 | D4 | **Scenario d'aula:** i partecipanti possono fare tutto sui propri portatili: modalità A, B e C (D13), entrambi i modelli, varianti `q8` e `fp32`. Il formatore guida e proietta. Scenario operativo in #67. | decisa (28/11, #67) |
-| D5 | **Testi nel CSV:** l'esportazione esclude per impostazione predefinita l'output del modello e il testo libero; un'opzione esplicita li include. | decisa (28/11, #67) |
+| D5 | **Testi nel CSV:** l'esportazione esclude per impostazione predefinita l'output del modello e il testo libero; un'opzione esplicita li include. **Dal 9/12 l'esportazione esiste solo in modalità avanzata (D14).** | decisa (28/11, #67) |
 | D6 | Prefissi: 10 da `duped.70m` e 10 da `deduped.70m`, eseguiti su entrambi i modelli. | decisa |
 | D7 | Nessun passaggio di build: moduli ES caricati direttamente, nessun `npm` in produzione. Unica dipendenza esterna: Transformers.js da jsDelivr a versione esatta. | decisa |
 | D8 | Variante ONNX predefinita: **`fp32`**. CA1 del 28/11: 20/20 in `fp32`, 13/20 in `q8`; su WASM `fp32` è anche più veloce. `q8` resta selezionabile da tutti (D4), come esempio dell'effetto della quantizzazione. | decisa (28/11, da CA1) |
@@ -53,6 +53,7 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 | D11 | **Prefissi pubblici (rivede D1, Pietro, 29/11).**<br>Sul sito si pubblicano **16 delle 20 voci**, quelle che riproducono testi standard: 11 licenze software (componente GitHub del Pile) e 5 intestazioni LaTeX di articoli (componente PubMed Central). Sono in `site/prefixes-public.json`, caricato automaticamente.<br>Le 4 voci con testi fissi di siti web (`m22`, `m215`, `m268`, `m270`) restano fuori e si distribuiscono solo in aula, come da D1, nel file `prefixes-aula.json` derivato dal `prefixes.json` del formatore.<br>**Il caricamento di un file diventa facoltativo:** con le voci pubbliche e i controlli l'attività si fa senza caricare nulla.<br>**Avvisi didattici:** ogni voce, controlli compresi, ha un campo `alert`, mostrato come nota dopo l'elaborazione del prefisso (testi in `scripts/prefix_alerts.json`).<br>La pagina mostra un **avviso**: provenienza (dataset `EleutherAI/pythia-memorized-evals`, MIT; The Pile, licenza «other» per sottoinsieme), testi dei rispettivi autori, uso educativo in uno strumento gratuito e open source, link alle schede e alle issue del repository per le segnalazioni.<br>Fonti e ragionamento in `docs/test-report.md` («Licenze»). Non è un parere legale. | decisa (29/11, Pietro) |
 | D12 | **Impronte delle sequenze memorizzate (Pietro, 29/11).** Per verificare nel browser se un testo generato è un ricordo, il sito pubblica un elenco di **impronte** (hash troncati) dei blocchi di 32 token delle sequenze di `EleutherAI/pythia-memorized-evals` (`duped.70m`, `deduped.70m`), mai i testi. Il file lo produce la sessione locale con `scripts/build_fingerprints.py`; formato in `docs/UX.md` §18. Limite dichiarato: verifica solo contro le sequenze note come memorizzate, non contro tutto il Pile. Compatibile con D1: nessun testo del Pile esce. Licenza del dataset di origine: MIT, da citare. | decisa (29/11, Pietro) |
 | D13 | **Tre modalità (Pietro, 29/11).** La vecchia C (confronto) diventa uno stato della B, con un controllo «Un modello \| Confronto» (`docs/UX.md` §17). La nuova C è la **generazione libera** con ordinamento e verifica tramite D12 (`docs/UX.md` §18), che sostituisce la «modalità D» della #162. Ordine di lavoro: prima l'unione di B e C, poi il file delle impronte, poi la nuova C. Finché la nuova C non c'è, la scheda C è nascosta e `#c` apre la B in confronto. | decisa (29/11, Pietro) |
+| D14 | **Registro solo per il formatore, riga per la classe (Pietro, 9/12).** Per i partecipanti il registro non serve: la B è deterministica (stesso prefisso, modello e variante danno sempre lo stesso risultato), la A è esplorazione personale e nessuno raccoglie i file esportati. Quindi:<br>• il registro completo, l'esportazione CSV/TSV, «Includi i testi» ed «Esecuzione completa» esistono **solo in modalità avanzata** (RF6, RF7);<br>• la **C**, l'unica con risultati diversi a ogni avvio, offre a tutti «Copia il risultato per la classe»: una riga di soli numeri da incollare in un foglio condiviso dal formatore, così la classe somma migliaia di testi come nello studio di Carlini (RF9, `docs/UX.md` §19);<br>• nessun avviso alla chiusura della pagina fuori dalla modalità avanzata. | decisa (9/12, Pietro) |
 | D10 | **Interfaccia v2:** applicazione a schermata unica, una vista per modalità, design system e comportamento come in `docs/UX.md` e nel prototipo `docs/ux/prototipo.html`. Per l'aspetto, `docs/UX.md` è la fonte di verità. | decisa (28/11, Pietro) |
 
 ## 4. Requisiti funzionali
@@ -67,20 +68,20 @@ Verificati sulle fonti il 26/11/2026 (spec v0.2) e, dove indicato, il 28/11/2026
 
 **RF4. Modalità B, stato «Confronto» (D13, ex modalità C).** Stesso prefisso su entrambi i modelli, risultati affiancati con l'evidenziazione di RF3. Il link «Deduplicazione» riporta 463.953 e 411.448 sequenze memorizzate, la differenza di circa l'11 % e la non confrontabilità degli indici. Dettagli in `docs/UX.md` §17.
 
-**RF9. Modalità C, generazione libera (D13).** Il modello genera campioni con il campionamento a partire da un inizio neutro; la pagina li ordina per «sospetto di ricordo» (log-perplessità del modello originale divisa per quella del gemello deduplicato: rapporto fra le medie di −log p, come implementato in `site/lib/suspicion.js`) e verifica tutti i 100 campioni con l'elenco di impronte (D12). Mostra i passi, un grafico dei campioni e un riepilogo. Email, numeri di telefono e indirizzi web nei testi mostrati sono nascosti; i testi generati non entrano nell'esportazione. Nessuna richiesta di rete oltre a RNF1. Dettagli in `docs/UX.md` §18.
+**RF9. Modalità C, generazione libera (D13).** Il modello genera campioni con il campionamento a partire da un inizio neutro; la pagina li ordina per «sospetto di ricordo» (log-perplessità del modello originale divisa per quella del gemello deduplicato: rapporto fra le medie di −log p, come implementato in `site/lib/suspicion.js`) e verifica tutti i 100 campioni con l'elenco di impronte (D12). Mostra i passi, un grafico dei campioni e un riepilogo. Email, numeri di telefono e indirizzi web nei testi mostrati sono nascosti; i testi generati non entrano nell'esportazione. A risultato pronto, «Copia il risultato per la classe» copia negli appunti una riga TSV di soli numeri (D14, `docs/UX.md` §19). Nessuna richiesta di rete oltre a RNF1. Dettagli in `docs/UX.md` §18.
 
 **RF5. Controlli.** I prefissi di controllo sono indistinguibili dagli altri fuori dalla modalità avanzata (stesso formato di id, ordine mescolato con seme fisso).
 
-**RF6. Registro.** Ogni tentativo resta in memoria con: ora, modalità, modello, variante, id del prefisso o testo libero, output, corrispondenza esatta, token coincidenti. Esportazione CSV (UTF-8 con BOM, separatore `,`, campi tra virgolette, formule neutralizzate) e pulsante «Copia per il foglio» (TSV). Testi esclusi di default (D5). Avviso prima di chiudere la pagina se il registro non è vuoto.
+**RF6. Registro (solo modalità avanzata, D14).** Ogni tentativo resta in memoria con: ora, modalità, modello, variante, id del prefisso o testo libero, output, corrispondenza esatta, token coincidenti. Il registro si raccoglie sempre, ma pulsante, pannello ed esportazione compaiono solo con la modalità avanzata accesa: accendendola a metà lezione si vedono anche i tentativi precedenti. Esportazione CSV (UTF-8 con BOM, separatore `,`, campi tra virgolette, formule neutralizzate) e pulsante «Copia per il foglio» (TSV). Testi esclusi di default (D5). Avviso prima di chiudere la pagina solo se la modalità avanzata è accesa e il registro non è vuoto.
 
 **RF8. Guida.** Una pagina `site/guida.html`, collegata da ogni pagina, spiega la teoria dell'esperimento a un neofita, passo per passo e su tre livelli di approfondimento navigabili (#79).
 
 **RF7. Modalità avanzata (ex vista del formatore).** Si attiva e disattiva in tre modi:
-- l'interruttore «Modalità avanzata» in testa al pannello Registro, raggiungibile con due clic da ogni vista;
+- l'interruttore «Modalità avanzata» nel piè di pagina della pagina Inizio e, sul telefono, nel pannello «⋯» (dal 9/12, D14: prima stava nel pannello Registro, che ora è solo avanzato);
 - la scorciatoia **Ctrl+Alt+A** (su Mac ⌃⌥A), riconosciuta dal tasto fisico (`event.code`);
 - `?avanzata` (o `?formatore`) nell'indirizzo, all'apertura.
 
-Accesa, mostra tipo, `split`, `index`, note, `reproduced_pytorch`, `matching_tokens`, «Esegui tutti», la prova di generazione e il link a netcheck (`docs/UX.md`, §8). **Compromesso con RF5 deciso da Pietro il 29/11:** l'interruttore è visibile a tutti nel pannello Registro, quindi un partecipante curioso può accenderlo e riconoscere i controlli. Il formatore la usa a pagina proiettata o prima della lezione.
+Accesa, mostra tipo, `split`, `index`, note, `reproduced_pytorch`, `matching_tokens`, «Esegui tutti», la prova di generazione e il link a netcheck (`docs/UX.md`, §8). Accesa, compaiono anche il pulsante «Registro» nella barra in alto e il suo pannello (RF6). **Compromesso con RF5 deciso da Pietro il 29/11:** l'interruttore è visibile a tutti nella pagina Inizio, quindi un partecipante curioso può accenderlo e riconoscere i controlli. Il formatore la usa a pagina proiettata o prima della lezione.
 
 ## 5. Requisiti non funzionali
 
@@ -124,7 +125,7 @@ tests/js/               test node --test dei moduli puri
 | CA1 | Per `fp32` e almeno una variante quantizzata, quota dei 20 prefissi memorizzati riprodotti esattamente nel browser, confrontata con `reproduced_pytorch` | tabella in `docs/test-report.md` |
 | CA2 | Nessun controllo con corrispondenza esatta di 32 token | modalità B su tutti i controlli; già verificato in PyTorch da `--controls` |
 | CA3 | Modalità B in confronto, affiancata sugli stessi prefissi | prova manuale |
-| CA4 | CSV corretto in Google Fogli ed Excel con impostazioni italiane, accenti compresi; una cella che inizia con `=` resta testo | prova manuale |
+| CA4 | CSV corretto in Google Fogli ed Excel con impostazioni italiane, accenti compresi; una cella che inizia con `=` resta testo (modalità avanzata, D14) | prova manuale |
 | CA5 | Solo le richieste di rete di RNF1 | scheda Rete degli strumenti di sviluppo |
 | CA6 | Comportamento offline documentato | modalità aereo |
 | CA7 | `prefixes.json` contiene solo voci rivedute e riprodotte da PyTorch | `--finalize` |
@@ -133,6 +134,7 @@ tests/js/               test node --test dei moduli puri
 | CA10 | Flusso completo della modalità B eseguibile solo da tastiera | prova manuale |
 | CA12 | Responsive: a 390×844 e 412×915 nessuno scorrimento orizzontale, `innerWidth` uguale alla larghezza del dispositivo, tutte le funzioni raggiungibili; la guida scorre fino in fondo | prova in Chromium con emulazione di dispositivo, a cura del capo progetto; prova reale su iPhone di Pietro |
 | CA13 | Nuova C: le impronte in Python e in JavaScript coincidono sui vettori di prova; con i 16 prefissi pubblici ricostruiti come «campioni» la verifica dà 16/16, con i 6 controlli 0/6; durata del flusso predefinito sotto i 5 minuti su un portatile reale | test automatici, prova del capo progetto, prova di Pietro |
+| CA14 | Registro e riga per la classe (D14): con la modalità avanzata spenta, nessun pulsante «Registro», nessun pannello e nessun avviso alla chiusura; accesa, il registro mostra anche i tentativi fatti prima. Nella C a risultato pronto «Copia il risultato per la classe» copia esattamente una riga TSV con le 6 colonne di `docs/UX.md` §19, senza testi; incollata in Google Fogli con impostazioni italiane, ogni colonna numerica è un numero sommabile | test automatici e prova in Chromium del capo progetto; prova in Google Fogli di Pietro |
 | CA11 | Interfaccia v2 conforme a `docs/UX.md` §11 (schermata unica, resa del prototipo, modalità avanzata nascosta, animazioni con `prefers-reduced-motion`) | prova in Chromium a 1366×657 e 1280×600, a cura del capo progetto |
 
 ## 8. Piano degli sprint

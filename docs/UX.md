@@ -78,7 +78,7 @@ Misure prese sulla pagina in produzione, Chromium 1366×657.
 ```
 
 - La **barra laterale** compare in B e C, dove serve un prefisso. In Inizio e A è nascosta e la vista occupa tutta la larghezza.
-- Il **registro** è un pannello che scorre da destra sopra la vista: si apre con «Registro», si chiude con Esc, con ✕ o con un clic fuori.
+- Il **registro** è un pannello che scorre da destra sopra la vista: si apre con «Registro», si chiude con Esc, con ✕ o con un clic fuori. **Dal 9/12 pulsante e pannello esistono solo in modalità avanzata (D14, §19).**
 - **Navigazione con l'indirizzo:** `#inizio`, `#a`, `#b`, `#c`, così il tasto Indietro del browser funziona. Alla prima apertura, senza modelli caricati, si parte da `#inizio`; altrimenti da `#b`.
 
 ## 5. Design system
@@ -150,10 +150,10 @@ I valori esatti sono nel blocco `:root` del prototipo: vanno copiati in `site/st
 ## 8. Modalità avanzata (ex vista formatore, RF7)
 
 - **Come si attiva** (rivisto il 29/11 su indicazione di Pietro: deve essere facile):
-  - **interruttore «Modalità avanzata»** in testa al pannello Registro (`role="switch"`, `aria-checked`), quindi due clic da ogni vista: «Registro» e poi l'interruttore;
+  - **interruttore «Modalità avanzata»** (`role="switch"`, `aria-checked`) nel piè di pagina della pagina Inizio e, sul telefono, nel pannello «⋯» (dal 9/12, §19; prima stava nel pannello Registro);
   - **Ctrl+Alt+A**, su Mac ⌃⌥A, con un avviso breve. Il tasto va riconosciuto con `event.code === 'KeyA'`, non con `event.key`: su Mac Option+A produce «å» e la scorciatoia oggi non scatta;
   - `?avanzata` nell'indirizzo la attiva all'apertura; `?formatore` resta come sinonimo.
-  - **Compromesso con RF5:** l'interruttore è visibile a chi apre il Registro. Il formatore lo sa e ne tiene conto.
+  - **Compromesso con RF5:** l'interruttore è visibile a chi legge il piè di pagina della pagina Inizio. Il formatore lo sa e ne tiene conto.
 - **Quando è attiva:**
   - un'etichetta «Avanzata» compare nella barra in alto;
   - nell'elenco, sotto ogni voce: «controllo» oppure «memorizzato» + split, e i dettagli (`index`, note, `reproduced_pytorch`, `matching_tokens`) nel riquadro del prefisso;
@@ -439,7 +439,8 @@ Simula l'attaccante che non sa che cosa cercare (metodo di Carlini e colleghi, 2
 - **Nota sul limite**, vicino al risultato: «? Non verificato non vuol dire inventato: l'elenco contiene solo le sequenze note come memorizzate.»
 - **Scorrimento (deciso il 7/12, #224):** la pagina non scorre mai, in nessuno dei quattro passi, a 1366×657 e a 1280×600. Durante i passi 1–3 restano visibili senza scorrere «Avvia», i quattro box dei passi e la striscia. A risultato pronto può scorrere **solo l'area della vista** (`#view-c`), che non trascina con sé la barra in alto; il risultato si raggiunge scorrendo quella.
 - **Animazioni** con `prefers-reduced-motion`. CA11 a 1366×657 e 1280×600, CA12 sul telefono.
-- **Registro:** una riga per esecuzione, modalità «C», con soli numeri (campioni, verificati, verificati tra i primi 10, parametri, variante). **Nessun testo**, anche con «Includi i testi».
+- **Registro (solo modalità avanzata, §19):** una riga per esecuzione, modalità «C», con soli numeri (campioni, verificati, verificati tra i primi 10, parametri, variante). **Nessun testo**, anche con «Includi i testi».
+- **Riga per la classe:** a risultato pronto, «Copia il risultato per la classe» (§19), per tutti.
 
 ### File delle impronte (D12)
 - **Origine:** `EleutherAI/pythia-memorized-evals`, split `duped.70m` e `deduped.70m`, a una revisione fissata e registrata. Si leggono solo i campi `tokens` (64 ID) e `index`.
@@ -453,3 +454,46 @@ Simula l'attaccante che non sa che cosa cercare (metodo di Carlini e colleghi, 2
 - **Manifesto `site/fingerprints/memorized-70m.json`:** `format` (1), `dataset`, `revision`, righe per split, `window` (32), `starts` ([0, 16, 32]), `hash` («sha256-48»), `record_bytes` (6), `count`, `bin_sha256`, `created`.
 - **Nel browser:** il file si scarica solo all'apertura della C, con barra di avanzamento; ricerca binaria.
 - **Copertura e limiti:** un ricordo si trova se il campione contiene per intero uno dei tre blocchi, cioè almeno 47 token consecutivi di una sequenza dell'elenco. Probabilità di una coincidenza casuale tra impronte trascurabile (circa 1 su 76.000 per esecuzione di 100 campioni: 3.300 finestre su 1.121.831 impronte). L'elenco unisce i due split, quindi un'impronta trovata non dice da quale modello viene. Verifica sui dati reali: 16/16 voci pubbliche trovate, 0/6 controlli.
+
+## 19. Registro per il formatore, riga per la classe (9/12, D14, priorità 2)
+
+**Perché.** Per chi partecipa il registro non produce nulla di utile: la B è deterministica, quindi le righe di venti persone sono venti copie dello stesso dato; la A è esplorazione personale; i CSV restano sui portatili. La C invece cambia a ogni avvio: venti partecipanti fanno 2.000 testi invece di 100, e sommati mostrano quello che Carlini fa su scala. Questa sezione prevale sulle righe precedenti che parlano del registro (§3, §5, §8, §13, §15).
+
+### Per tutti
+- **Barra in alto:** nessun pulsante «Registro» e nessun contatore. Sul telefono il pannello «⋯» non ha la voce Registro.
+- **Nessun avviso alla chiusura** della pagina.
+- **Pagina Inizio:**
+  - il glossario perde la riga «registro»;
+  - il tour passa da 6 a 5 passi (si toglie l'ultimo);
+  - il piè di pagina ospita l'interruttore «Modalità avanzata» (`role="switch"`, `aria-checked`), con una riga di spiegazione rivolta al formatore.
+- **Modalità C, a risultato pronto:** sotto la frase del risultato, il pulsante **«Copia il risultato per la classe»** (secondario, non primario).
+  - Copia negli appunti **una sola riga TSV**, senza intestazione, con 6 colonne in quest'ordine:
+
+    | colonna | contenuto | esempio |
+    |---|---|---|
+    | data | data locale, `AAAA-MM-GG` | `2026-12-09` |
+    | variante | `fp32` o `q8` | `fp32` |
+    | testi | testi letti da entrambi i modelli | `100` |
+    | verificati | testi trovati nelle impronte | `2` |
+    | nei primi 10 | verificati tra i 10 più sospetti | `1` |
+    | completa | `sì` se l'esecuzione è arrivata in fondo, `no` se interrotta | `sì` |
+
+  - Numeri interi senza separatori, così Google Fogli ed Excel con impostazioni italiane li leggono come numeri.
+  - **Mai testi, mai nomi**, neppure in modalità avanzata.
+  - Dopo la copia, l'avviso breve «Riga copiata: incollala nel foglio della classe». Se gli appunti non sono disponibili, la riga compare in un campo di sola lettura già selezionato.
+  - Il pulsante sparisce all'avvio di una nuova esecuzione e ricompare con il nuovo risultato.
+
+### In modalità avanzata
+- Il pulsante «Registro» con il contatore torna nella barra in alto; pannello, schede «Esecuzione completa» e «Strumenti», «Includi i testi», «Copia per il foglio» ed «Esporta CSV» come oggi (§3, §8).
+- Il registro si raccoglie anche a modalità spenta: accendendola si vedono tutti i tentativi della sessione.
+- L'avviso alla chiusura compare solo con la modalità avanzata accesa e il registro non vuoto.
+
+### Pagina del formatore e guida
+- `formatore.html`: nuova sezione «Il foglio della classe». Contiene:
+  - come preparare un foglio Google condiviso in modifica con il link;
+  - la riga di intestazione da incollare (le 6 colonne sopra);
+  - le formule di somma (testi, verificati, nei primi 10, solo le righe con `completa = sì`);
+  - come leggere il totale: quota di ricordi sul totale dei testi e precisione dell'ordinamento nei primi 10;
+  - l'avvertenza di non scrivere nomi.
+- `guida.html`: la sezione «Il registro» diventa «Il risultato per la classe»; le righe sulla modalità avanzata indicano il nuovo interruttore. La guida non nomina il formatore.
+
