@@ -2763,6 +2763,14 @@ body.drawer-open .drawer {
   margin-top: 8px;
 }
 
+/* La tabella della C ha sei colonne e sul telefono e piu larga della vista:
+   scorre dentro il suo contenitore, cosi la pagina non scorre in orizzontale
+   (CA12, issue #224). */
+#c-table-holder {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .c-table {
   width: 100%;
   border-collapse: collapse;

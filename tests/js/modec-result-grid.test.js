@@ -80,6 +80,17 @@ test('i box della top-10 hanno tutti la stessa altezza (#197)', async () => {
   assert.ok(item && item[1].includes('height: 100%'), '.c-top-item deve avere height: 100%');
 });
 
+test('la tabella della C scorre dentro il suo contenitore (#224)', async () => {
+  const css = await readFile(CSS_URL, 'utf-8');
+  const rule = rulesOf(css).find((item) => item.selector.endsWith('#c-table-holder'));
+  assert.ok(rule, 'manca la regola #c-table-holder');
+  assert.match(
+    rule.body,
+    /overflow-x:\s*auto/,
+    'la tabella deve scorrere dentro #c-table-holder, altrimenti sul telefono scorre la pagina (CA12)'
+  );
+});
+
 test('esiste lo stile di selezione della cella (#197)', async () => {
   const css = await readFile(CSS_URL, 'utf-8');
   assert.match(css, /\.c-cell\.is-selected \{[^}]*outline:/, 'manca .c-cell.is-selected con outline');

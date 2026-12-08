@@ -273,9 +273,10 @@ async function main() {
     assert.equal(await page.textContent('#c-top-band-label'), 'I 10 pi\u00f9 sospetti');
     const firstVerifiedText = await page.locator('#c-grid .c-cell.is-verified').first().textContent();
     assert.equal(firstVerifiedText, '\u2713');
-    // Il quadratino si nomina con il numero del testo (buildGrid); posizione e
-    // verifica stanno nell'elenco dei primi 10 e nel riquadro del dettaglio.
-    const unverifiedCell = page.locator('#c-grid .c-cell[title="Testo 16"]');
+    // A risultato pronto renderModeCResult riscrive title e aria-label di ogni
+    // cella con cSampleLabel: "Testo 16, 11\u00b0 per sospetto, rapporto 0,25: ...".
+    // Il numero del testo basta a individuarla, la coda cambia con i valori.
+    const unverifiedCell = page.locator('#c-grid .c-cell[aria-label^="Testo 16,"]');
     assert.equal(await unverifiedCell.textContent(), '', 'il testo 16 non verificato ha un segno');
     assert.equal(
       await unverifiedCell.evaluate((node) => node.classList.contains('is-checked')),
@@ -283,7 +284,11 @@ async function main() {
       'il testo 16 non ha la classe is-checked'
     );
     const firstLabel = await page.locator('#c-grid .c-cell').first().getAttribute('aria-label');
-    assert.equal(firstLabel, 'Testo 1', `prima cella della griglia ordinata: "${firstLabel}"`);
+    assert.equal(
+      firstLabel,
+      'Testo 1, 1\u00b0 per sospetto, rapporto 0,25: verificato',
+      `prima cella della griglia ordinata: "${firstLabel}"`
+    );
     const topVerified = await page.evaluate(() => Array.from(
       document.querySelectorAll('#c-top .c-top-item'),
       (item) => ({
@@ -306,7 +311,7 @@ async function main() {
     report('T4 flusso', `etichette "Scrive/Legge" nei passi 1 e 2, 100 quadratini pieni, 100 met\u00e0 accese per ciascun modello, riquadro con due barre (${exam.orig}/${exam.dedup}, "${exam.note}"), ordine finale della griglia uguale a rank, fascia "I 10 pi\u00f9 sospetti" con 10 celle, 12 \u2713, frase "Su 100 testi, 12 \u2026; 10 tra i 10 pi\u00f9 sospetti", annunci passo 1\u21924 e ogni 10 testi, riga fissa sul gemello deduplicato, ${duration} ms con i modelli finti`);
 
     /* ---- T6: dati personali ---- */
-    await page.click('#c-grid .c-cell[title="Testo 16"]');
+    await page.click('#c-grid .c-cell[aria-label^="Testo 16,"]');
     const detail = await page.textContent('#c-detail');
     for (const masked of ['[email nascosta]', '[numero nascosto]', '[indirizzo nascosto]']) {
       assert.ok(detail.includes(masked), `manca ${masked}`);
@@ -510,8 +515,13 @@ async function main() {
         return cx >= 0 && cx <= 420 && cy >= 0 && cy <= 260;
       }),
       firstLabel: document.querySelector('#c-scatter .c-dot')?.getAttribute('aria-label') ?? '',
-      topItems: Array.from(document.querySelectorAll('#c-top .c-top-item')).map(
-        (item) => item.textContent.replace(/\s+/g, ' ').trim()
+      // textContent incolla gli span senza spazi ("Testo 1rapporto 0,25\u2713"),
+      // quindi si leggono i figli uno per uno e si uniscono con uno spazio.
+      topItems: Array.from(
+        document.querySelectorAll('#c-top .c-top-item'),
+        (item) => Array.from(item.children, (child) => child.textContent.trim())
+          .filter(Boolean)
+          .join(' ')
       ),
     }));
     assert.equal(data.dots, 100, `punti nel grafico: ${data.dots}`);
@@ -535,7 +545,11 @@ async function main() {
       );
     }
 
-    await page.click('#c-scatter .c-dot');
+    // Il clic e forzato: nel finto i dieci testi verificati hanno le stesse due
+    // NLL, quindi i loro punti cadono sulle stesse coordinate e il primo della
+    // lista e coperto dagli altri. E un artefatto dei dati finti, non dell'app:
+    // con i modelli veri i punti sono distinti.
+    await page.locator('#c-scatter .c-dot').first().click({ force: true });
     const detail = await page.evaluate(() => ({
       hidden: document.getElementById('c-detail').hidden,
       text: document.getElementById('c-detail').textContent.replace(/\s+/g, ' ').trim(),
@@ -573,9 +587,12 @@ async function main() {
     assert.equal(table.expanded, 'true', 'pulsante della tabella con aria-expanded');
     assert.deepEqual(table.bad, [], `celle della tabella con valori non finiti: ${table.bad.join(' | ')}`);
     await page.click('#c-table-holder th:nth-of-type(5) button');
-    const sorted = await page.evaluate(() => ({
-      first: document.querySelector('#c-table-holder tbody tr')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
-    }));
+    const sorted = await page.evaluate(() => {
+      const row = document.querySelector('#c-table-holder tbody tr');
+      return {
+        first: Array.from(row?.querySelectorAll('td') ?? [], (cell) => cell.textContent.trim()).join(' '),
+      };
+    });
     assert.match(sorted.first, /^1 Testo \d+/, `tabella ordinata per posizione: "${sorted.first}"`);
 
     for (const [width, height] of [[1366, 657], [390, 844]]) {
@@ -934,15 +951,21 @@ async function main() {
         assert.equal(leftover.transforms, 0, `transform residuo prima della ${run}\u00aa esecuzione`);
         assert.equal(leftover.animations, 0, `animazioni residue prima della ${run}\u00aa esecuzione`);
       }
-      await page.click('#c-run');
-      if (run > 1) {
-        const startState = await page.evaluate(() => ({
+      // Clic e lettura nello stesso evaluate: fra due chiamate separate il finto
+      // genera piu testi di quanti `page.evaluate` ne legga, e il contatore
+      // risulta gia a 3/100 alla seconda esecuzione. L'azzeramento di `runC` e
+      // sincrono fino al primo await, quindi qui si legge lo stato di partenza.
+      const startState = await page.evaluate(() => {
+        document.getElementById('c-run').click();
+        return {
           cells: document.querySelectorAll('#c-grid .c-cell').length,
           order: Array.from(document.querySelectorAll('#c-grid .c-cell'))
             .map((cell) => Number(cell.getAttribute('title').match(/Testo (\d+)/)[1]) - 1),
           count: document.getElementById('c-live-count').textContent,
           step1: document.querySelector('#c-step-1 .c-step-count').textContent,
-        }));
+        };
+      });
+      if (run > 1) {
         assert.equal(startState.cells, 100, `celle alla ${run}\u00aa esecuzione`);
         assert.deepEqual(startState.order, Array.from({ length: 100 }, (_, index) => index), `ordine naturale alla ${run}\u00aa esecuzione`);
         assert.equal(startState.count, '0/100', `contatore vivo alla ${run}\u00aa esecuzione: ${startState.count}`);
