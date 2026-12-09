@@ -54,6 +54,12 @@ installato in una directory a parte):
 - `node tests/e2e/layout-211.mjs` — nel passo 2 della modalità C ogni
   quadratino ha due barre proporzionali alla perplessità dei due modelli,
   blu a sinistra e arancione a destra, con il ✓ del passo 3 invariato
-  (issue #211), a 1366×768.
+  (issue #211), a 1366×768;
+- `node tests/e2e/layout-228.mjs` — grafico, striscia e dettaglio della modalità
+  C usano una sola scala, il logaritmo della NLL (issue #228): i 95 testi
+  normali non stanno schiacciati in un angolo, la soglia dei 10 è disegnata e i
+  punti cerchiati stanno sotto la retta, le barre del dettaglio sono larghe
+  quanto quelle del quadratino è alto e hanno gli stessi colori in tema chiaro e
+  scuro, e a 390×844 il riquadro entra nello schermo dopo il clic.
 
 Gli screenshot finiscono in `tests/e2e/screenshots/<issue>/`.
