@@ -1,31 +1,23 @@
-// Altezze proporzionali delle barre della modalit\u00e0 C (issue #211).
-// Modulo puro, niente DOM. Il valore \u00e8 la log-perplessit\u00e0 (NLL medio) letta
-// dal modello: pi\u00f9 \u00e8 alta, pi\u00f9 il testo lo ha sorpreso.
+// Altezze delle barre della modalita C (issue #211), sulla scala comune
+// dell'issue #228: `logNllPosition` di `nllScale.js`, cioe il logaritmo della
+// NLL normalizzato tra minimo e massimo di tutti i valori letti, dei due modelli
+// insieme. La striscia e il riquadro del dettaglio usano lo stesso intervallo,
+// quindi la barra di un quadratino e la barra del suo dettaglio hanno la stessa
+// lunghezza in percentuale.
 //
-// La scala \u00e8 **comune ai due modelli** (revisione del 5/12): altezza =
-// (valore - min) / (max - min), con min e max su tutti i valori letti, dei due
-// modelli insieme. Cos\u00ec la barra blu e quella arancione dello stesso
-// quadratino si possono confrontare, che \u00e8 quello che spiega il passo 2.
+// Modulo puro, niente DOM.
 
+import { logNllPosition, logNllRange } from './nllScale.js';
+
+// Intervallo comune ai due modelli.
 export function barRange(original, deduped) {
-  const values = [...(original ?? []), ...(deduped ?? [])].filter(
-    (value) => typeof value === 'number' && Number.isFinite(value)
-  );
-  if (values.length === 0) {
-    return null;
-  }
-  return { min: Math.min(...values), max: Math.max(...values) };
+  return logNllRange(original, deduped);
 }
 
-export function barHeight(value, range) {
-  if (!range || typeof value !== 'number' || !Number.isFinite(value)) {
-    return null;
-  }
-  const { min, max } = range;
-  if (max === min) {
-    return 50;
-  }
-  return ((value - min) / (max - min)) * 100;
+// Lunghezza della barra in percentuale, 0..100. `null` quando il valore manca.
+export function barPercent(value, range) {
+  const position = logNllPosition(value, range);
+  return position === null ? null : position * 100;
 }
 
 export function barHeights(original, deduped) {
@@ -34,7 +26,7 @@ export function barHeights(original, deduped) {
   }
   const range = barRange(original, deduped);
   return {
-    original: original.map((value) => barHeight(value, range)),
-    deduped: deduped.map((value) => barHeight(value, range)),
+    original: original.map((value) => barPercent(value, range)),
+    deduped: deduped.map((value) => barPercent(value, range)),
   };
 }
