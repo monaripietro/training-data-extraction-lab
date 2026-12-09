@@ -59,18 +59,24 @@ test('le metà restano visibili dopo il passo 2, senza il lampeggio binario (#21
   }
 });
 
-test('app.js costruisce la sotto-barra e usa la scala comune (#211)', async () => {
+test('app.js costruisce la sotto-barra e usa la scala comune (#211, #228)', async () => {
   const app = await readFile(APP_URL, 'utf-8');
   assert.ok(app.includes("'c-half-bar'"), 'buildGrid deve creare la sotto-barra');
   assert.match(
     app,
-    /import \{ barHeight, barRange \} from '\.\/lib\/bars\.js/,
-    'app.js deve importare barHeight e barRange'
+    /import \{ barPercent, barRange \} from '\.\/lib\/bars\.js/,
+    'app.js deve importare barPercent e barRange'
   );
+  assert.ok(!app.includes('barHeight('), 'la vecchia barHeight lineare non deve restare');
   assert.match(
     app,
     /function applyBarHeights\(\)[\s\S]*?barRange\(/,
     'applyBarHeights deve calcolare la scala comune sui due modelli'
+  );
+  assert.match(
+    app,
+    /applyBarHeight\(cell\.querySelector\('\.c-half\.c-orig'\), barPercent\(sample\.nllOriginal, cNllRange\)\)/,
+    'l’altezza del quadratino deve venire da barPercent sulla scala comune'
   );
   assert.ok(app.includes('is-scaled'), 'le metà con barra devono avere is-scaled');
 });

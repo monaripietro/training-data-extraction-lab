@@ -1,58 +1,61 @@
-// Guardie sul modulo delle barre proporzionali del passo 2 della modalit\u00e0 C
-// (issue #211, revisione del 5/12): altezza % = (valore - minimo) / (massimo -
-// minimo), con minimo e massimo su tutti i valori dei due modelli, cos\u00ec le due
-// barre dello stesso quadratino si possono confrontare.
+// Guardie sulle barre della modalita C (issue #211) sulla scala unica
+// dell'issue #228: lunghezza = logNllPosition * 100, cioe il logaritmo della
+// NLL normalizzato tra minimo e massimo di tutti i valori letti, dei due modelli
+// insieme. Cosi la barra di un quadratino e quella del suo dettaglio hanno la
+// stessa lunghezza.
 
-import test from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { barHeight, barHeights, barRange } from '../../site/lib/bars.js';
 
-test('usa una scala comune ai due modelli (#211)', () => {
+import { barHeights, barPercent, barRange } from '../../site/lib/bars.js';
+
+function rounded(values) {
+  return values.map((value) => (value === null ? null : Math.round(value * 10) / 10));
+}
+
+test('le barre usano il logaritmo della NLL, comune ai due modelli (#228)', () => {
+  // ln 1 = 0 · ln 5 = 1,6094: la scala copre 0-100 sul totale dei due elenchi.
   const { original, deduped } = barHeights([1, 2], [3, 5]);
-  assert.deepEqual(original, [0, 25]);
-  assert.deepEqual(deduped, [50, 100]);
+  assert.deepEqual(rounded(original), [0, 43.1]);
+  assert.deepEqual(rounded(deduped), [68.3, 100]);
 });
 
-test('la scala comune copre 0\u2013100 sul totale dei due elenchi', () => {
+test('la scala copre 0 e 100 sul totale dei due elenchi (#228)', () => {
   const { original, deduped } = barHeights([10, 30], [20, 40]);
   assert.equal(Math.min(...original, ...deduped), 0);
   assert.equal(Math.max(...original, ...deduped), 100);
 });
 
-test('i valori mancanti restano senza barra', () => {
+test('i valori mancanti restano senza barra (#228)', () => {
   const { original, deduped } = barHeights([null, 5], [undefined, 15]);
   assert.deepEqual(original, [null, 0]);
   assert.deepEqual(deduped, [null, 100]);
 });
 
-test('con tutti i valori uguali la barra sta a met\u00e0', () => {
+test('con tutti i valori uguali la barra sta a metà (#228)', () => {
   const { original, deduped } = barHeights([7, 7], [7, 7]);
   assert.deepEqual(original, [50, 50]);
   assert.deepEqual(deduped, [50, 50]);
 });
 
-test('senza valori leggibili nessuna barra', () => {
+test('senza valori leggibili nessuna barra (#228)', () => {
   assert.deepEqual(barHeights([null], [null]), { original: [null], deduped: [null] });
   assert.equal(barRange([null], [null]), null);
   assert.deepEqual(barHeights([], []), { original: [], deduped: [] });
 });
 
-test('barRange e barHeight servono le barre dal vivo', () => {
-  assert.deepEqual(barRange([2], [4]), { min: 2, max: 4 });
-  assert.equal(barHeight(2, { min: 2, max: 4 }), 0);
-  assert.equal(barHeight(3, { min: 2, max: 4 }), 50);
-  assert.equal(barHeight(4, { min: 2, max: 4 }), 100);
-  assert.equal(barHeight(null, { min: 2, max: 4 }), null);
-  assert.equal(barHeight(3, { min: 2, max: 2 }), 50);
-  assert.equal(barHeight(3, null), null);
+test('barPercent accetta l’intervallo condiviso (#228)', () => {
+  const range = barRange([1], [9]);
+  assert.equal(barPercent(1, range), 0);
+  assert.equal(barPercent(9, range), 100);
+  assert.ok(
+    Math.abs(barPercent(3, range) - (Math.log(3) / Math.log(9)) * 100) < 1e-9,
+    'fra 1 e 9 il valore 3 sta a meta della scala logaritmica'
+  );
+  assert.equal(barPercent(null, range), null);
 });
 
-test('le altezze restano fra 0 e 100 con valori negativi o grandi', () => {
-  const { original } = barHeights([-1e9, 0, 1e9, Number.POSITIVE_INFINITY], []);
-  assert.deepEqual(original, [0, 50, 100, null]);
-});
-
-test('servono i due elenchi', () => {
-  assert.throws(() => barHeights('no', []), /servono i due elenchi/);
-  assert.throws(() => barHeights([], 'no'), /servono i due elenchi/);
+test('servono due elenchi (#228)', () => {
+  assert.throws(() => barHeights(null, []), /servono i due elenchi di valori/);
+  assert.throws(() => barHeights([], undefined), /servono i due elenchi di valori/);
 });
