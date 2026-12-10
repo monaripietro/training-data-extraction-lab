@@ -124,7 +124,16 @@ test('la copia usa gli appunti e, se non ci sono, un campo già selezionato (#23
   const row = functionSource(app, 'classRowText');
   assert.ok(row.includes('classRow({'), 'la riga deve venire dal modulo puro');
   assert.ok(row.includes('verify') || row.includes('verified === true'), 'deve contare i verificati');
-  assert.ok(row.includes('complete: !cAbort'), 'un’esecuzione interrotta non è completa');
+  assert.ok(
+    row.includes('complete: isCompleteRun(ranked, C_SAMPLES)'),
+    'la completezza la decide il predicato puro, non cAbort: dopo la generazione '
+      + 'cAbort torna false anche con pochi testi'
+  );
+  assert.equal(
+    row.includes('complete: !cAbort'),
+    false,
+    'cAbort da solo sbaglia due casi: stop nel passo 1 e impronte non disponibili'
+  );
 });
 
 test('il glossario di Inizio non nomina più il registro (#230)', async () => {

@@ -2,6 +2,8 @@
 // avanzata (l'interruttore sta nel pie' di pagina della pagina Inizio, non piu'
 // nel pannello del registro), nessun avviso alla chiusura senza modalita
 // avanzata, e a risultato pronto la C offre \u00abCopia il risultato per la classe\u00bb.
+// La riga dice \u00abno\u00bb quando la corsa non e completa: qui il caso delle impronte
+// non disponibili, dove nessun testo puo essere verificato.
 //
 //   node tests/e2e/registro-d14.mjs
 //
@@ -31,6 +33,7 @@ const MIME = {
 };
 
 const READY = 'File delle impronte pronto.';
+const INVALID = 'File delle impronte non valido: verifica non disponibile.';
 const CLASS_ROW = /^\d{4}-\d{2}-\d{2}\t(fp32|q8)\t\d+\t\d+\t\d+\t(s\u00ec|no)$/;
 
 const consoleErrors = [];
@@ -280,6 +283,50 @@ async function main() {
     report(
       `riga per la classe senza appunti, ${label}`,
       'la riga compare in un campo di sola lettura gia selezionato'
+    );
+    await context.close();
+  }
+
+  /* ---- impronte non disponibili: la riga dice no (#230, revisione) ---- */
+  {
+    const { context, page } = await newSession(browser, config, {
+      viewport: { width: 1280, height: 800 },
+    });
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+    await context.route('**/fingerprints/memorized-70m.json*', (route) => {
+      route.fulfill({ status: 404, body: 'not found' });
+    });
+    await page.goto(`${origin}/#c`);
+    await page.waitForTimeout(150);
+    await page.waitForFunction(
+      (expected) => document.getElementById('c-fp-status').textContent === expected,
+      INVALID,
+      { timeout: 90000 }
+    );
+    await page.click('#c-run');
+    await page.waitForFunction(
+      () => !document.getElementById('c-result').hidden,
+      null,
+      { timeout: 240000 }
+    );
+    await page.waitForTimeout(300);
+    await page.click('#c-class-copy');
+    await page.waitForFunction(async () => {
+      const text = await navigator.clipboard.readText();
+      return text.split('\t').length === 6;
+    }, null, { timeout: 15000 });
+    const row = await page.evaluate(() => navigator.clipboard.readText());
+    const fields = row.split('\t');
+    assert.match(row, CLASS_ROW, `riga non valida: "${row}"`);
+    assert.equal(
+      fields[5],
+      'no',
+      'senza verifica la corsa non e completa: la riga non deve entrare nei totali della classe'
+    );
+    assert.equal(fields[3], '0', 'senza impronte non ci sono testi verificati');
+    report(
+      'impronte non disponibili',
+      `la riga finisce con "no" (${fields[2]} testi, 0 verificati): "${row}"`
     );
     await context.close();
   }

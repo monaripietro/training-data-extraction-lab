@@ -40,6 +40,21 @@ function count(value, name) {
   return String(number);
 }
 
+// Una corsa e completa solo se sono stati scritti tutti i testi attesi, i due
+// modelli li hanno letti tutti e la verifica e stata fatta su tutti (`verified`
+// vale `true` o `false`, mai `null`). `cAbort` da solo non basta: dopo la
+// generazione torna `false` anche se lo Stop ha lasciato meno di `C_SAMPLES`
+// testi, e con le impronte non disponibili tutti i `verified` restano `null`
+// (#230, revisione).
+export function isCompleteRun(samples, expected) {
+  if (!Array.isArray(samples) || samples.length !== expected) {
+    return false;
+  }
+  return samples.every((sample) => Number.isFinite(sample.nllOriginal)
+    && Number.isFinite(sample.nllDeduped)
+    && typeof sample.verified === 'boolean');
+}
+
 export function classRow({
   date = new Date(),
   variant,

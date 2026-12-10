@@ -28,7 +28,7 @@ import { TOUR_STEPS, hasNext, hasPrev } from './lib/tour.js?v=dev';
 import * as experimentLog from './lib/log.js?v=dev';
 import * as fingerprints from './lib/fingerprints.js?v=dev';
 import { meanNll, suspicionScore, rank, resultSentence, perplexity, formatPpl, formatRatio, positionLabel } from './lib/suspicion.js?v=dev';
-import { classRow } from './lib/classRow.js?v=dev';
+import { classRow, isCompleteRun } from './lib/classRow.js?v=dev';
 import { scatterLayout } from './lib/scatter.js?v=dev';
 import { maskText } from './lib/mask.js?v=dev';
 import { noteFor, validateNotes } from './lib/prefix-notes.js?v=dev';
@@ -2497,7 +2497,9 @@ function classRowText() {
     total: read.length,
     verified: ranked.filter((sample) => sample.verified === true).length,
     verifiedTop10: ranked.slice(0, C_TOP).filter((sample) => sample.verified === true).length,
-    complete: !cAbort,
+    // #230, revisione: non basta `!cAbort`. Una corsa e completa solo con tutti
+    // i testi scritti, letti da entrambi i modelli e verificati.
+    complete: isCompleteRun(ranked, C_SAMPLES),
   });
 }
 

@@ -4,7 +4,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CLASS_ROW_FIELDS, classRow, localDate } from '../../site/lib/classRow.js';
+import {
+  CLASS_ROW_FIELDS,
+  classRow,
+  isCompleteRun,
+  localDate,
+} from '../../site/lib/classRow.js';
 
 function row(overrides = {}) {
   return classRow({
@@ -71,4 +76,39 @@ test('la riga non contiene testi ne id di campione (#230)', () => {
   for (const forbidden of ['Testo', 'prefisso', 'output', '@', 'http']) {
     assert.ok(!text.includes(forbidden), `la riga non deve contenere ${forbidden}`);
   }
+});
+
+test('una corsa e completa solo con tutti i testi letti e verificati (#230, revisione)', () => {
+  const full = Array.from({ length: 100 }, () => ({
+    nllOriginal: 2,
+    nllDeduped: 8,
+    verified: false,
+  }));
+  assert.equal(isCompleteRun(full, 100), true, 'tutti letti e controllati: completa');
+
+  assert.equal(isCompleteRun(full.slice(1), 100), false, '99 testi: incompleta');
+  assert.equal(isCompleteRun(full, 101), false, 'attesi piu testi di quelli scritti');
+
+  const missingRead = full.map((sample, index) => (
+    index === 3 ? { ...sample, nllDeduped: null } : sample
+  ));
+  assert.equal(isCompleteRun(missingRead, 100), false, 'una NLL mancante: incompleta');
+
+  const nullOriginal = full.map((sample, index) => (
+    index === 9 ? { ...sample, nllOriginal: null } : sample
+  ));
+  assert.equal(isCompleteRun(nullOriginal, 100), false, 'una NLL originale mancante: incompleta');
+
+  const unverified = full.map((sample, index) => (
+    index === 7 ? { ...sample, verified: null } : sample
+  ));
+  assert.equal(isCompleteRun(unverified, 100), false, 'verifica non fatta: incompleta');
+
+  const found = full.map((sample, index) => (
+    index < 12 ? { ...sample, verified: true } : sample
+  ));
+  assert.equal(isCompleteRun(found, 100), true, 'verificato vero o falso vanno bene entrambi');
+
+  assert.equal(isCompleteRun([], 100), false, 'nessun testo: incompleta');
+  assert.equal(isCompleteRun(null, 100), false, 'senza elenco: incompleta');
 });
