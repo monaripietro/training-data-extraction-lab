@@ -2258,8 +2258,9 @@ function renderCScatter(ranked) {
     }));
     const xTickLabel = svgEl('text', {
       x: tick.cx,
-      y: region.y1 + 15,
+      y: region.y1 + 18,
       class: 'c-scatter-tick-label',
+      'data-axis': 'x',
       'text-anchor': 'middle',
       'aria-hidden': 'true',
     });
@@ -2274,8 +2275,9 @@ function renderCScatter(ranked) {
     }));
     const yTickLabel = svgEl('text', {
       x: region.x1 - 6,
-      y: tick.cy + 3,
+      y: tick.cy + 5,
       class: 'c-scatter-tick-label',
+      'data-axis': 'y',
       'text-anchor': 'end',
       'aria-hidden': 'true',
     });

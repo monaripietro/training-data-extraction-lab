@@ -443,8 +443,10 @@ Simula l'attaccante che non sa che cosa cercare (metodo di Carlini e colleghi, 2
   su tutti i valori letti nella corsa, dei due modelli insieme. La perplessità compare solo come
   numero e come etichetta delle tacche. Nel grafico i due assi hanno la stessa scala e l'area è
   quadrata, quindi un rapporto costante è una retta parallela alla diagonale; una seconda retta
-  parallela, al rapporto del 10° testo, è la soglia dei 10 più sospetti. Le due barre del
-  dettaglio hanno il colore della striscia (blu `--run` l'originale, arancione `--warn` il gemello).
+  parallela, al rapporto del 10° testo, è la soglia dei 10 più sospetti (retta grigia
+  tratteggiata, `--text-2`: l'arancione è il colore del gemello e qui confonderebbe). Le due barre
+  del dettaglio hanno il colore della striscia (blu `--run` l'originale, arancione `--warn` il
+  gemello); le tacche dei due assi sono quattro, con i numeri in perplessità.
 - **Animazioni** con `prefers-reduced-motion`. CA11 a 1366×657 e 1280×600, CA12 sul telefono.
 - **Registro:** una riga per esecuzione, modalità «C», con soli numeri (campioni, verificati, verificati tra i primi 10, parametri, variante). **Nessun testo**, anche con «Includi i testi».
 

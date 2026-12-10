@@ -13,6 +13,16 @@
 
 import { logNllPosition, logNllRange } from './nllScale.js';
 
+// Tacche per asse del grafico: quattro, cosi le scritte restano leggibili
+// senza sovrapporsi (#228, revisione). Sotto le quattro tacche la distanza
+// minima fra le scritte non si tocca.
+const TICK_LIMIT = 4;
+
+// Distanza minima fra due tacche, in unita del disegno: sotto questa misura le
+// scritte di due tacche vicine si toccherebbero. Una scritta come \u00ab10.000\u00bb,
+// con quindici unita' di carattere, e' larga quasi cinquanta unita'.
+const TICK_MIN_GAP = 42;
+
 // Valori di perplessita leggibili, da 1 in su.
 const TICK_VALUES = [
   1, 1.5, 2, 3, 4, 5, 7, 10, 15, 20, 30, 50, 70, 100,
@@ -44,7 +54,9 @@ export function perplexityTicks(min, max, limit = 5) {
 export function scatterLayout(samples, options = {}) {
   const width = options.width ?? 300;
   const height = options.height ?? 300;
-  const pad = { top: 10, right: 12, bottom: 28, left: 26, ...(options.padding ?? {}) };
+  // Il margine sinistro tiene la scritta dell'asse verticale e i numeri delle
+  // tacche, il margine in basso le tacche e il titolo dell'asse orizzontale.
+  const pad = { top: 10, right: 12, bottom: 34, left: 50, ...(options.padding ?? {}) };
   const topCount = options.topCount ?? 10;
   const measured = samples.filter(
     (sample) => Number.isFinite(sample.perplexityOriginal)
@@ -87,14 +99,30 @@ export function scatterLayout(samples, options = {}) {
     };
   });
 
-  const ticks = perplexityTicks(
-    Math.exp(range.min),
-    Math.exp(range.max)
-  ).map((value) => ({
+  // L'intervallo di `t` vale ln(NLL): la perplessita e exp(NLL) = exp(exp(t)).
+  // Senza il secondo esponenziale si passerebbero alla scelta delle tacche due
+  // NLL spacciate per perplessita, e le tacche basse finirebbero fuori area
+  // schiacciate sul bordo (#228, revisione).
+  const perplexityMin = Math.exp(Math.exp(range.min));
+  const perplexityMax = Math.exp(Math.exp(range.max));
+  const candidates = perplexityTicks(perplexityMin, perplexityMax, TICK_LIMIT).map((value) => ({
     value,
     cx: left + (logNllPosition(Math.log(value), range) ?? 0) * side,
     cy: bottom - (logNllPosition(Math.log(value), range) ?? 0) * side,
   }));
+  // Con intervalli molto larghi due tacche possono cadere quasi sullo stesso
+  // pixel: si tengono quelle abbastanza distanti, senza scendere sotto le tre.
+  const ticks = [];
+  for (const tick of candidates) {
+    const previous = ticks[ticks.length - 1];
+    if (!previous || tick.cx - previous.cx >= TICK_MIN_GAP) {
+      ticks.push(tick);
+    }
+  }
+  if (ticks.length < 3) {
+    ticks.length = 0;
+    ticks.push(...candidates);
+  }
 
   // Soglia dei piu sospetti: retta parallela alla diagonale per il punto del
   // decimo testo ordinato. I primi dieci stanno sotto o su quella retta.
@@ -104,8 +132,8 @@ export function scatterLayout(samples, options = {}) {
   return {
     width,
     height,
-    min: Math.exp(range.min),
-    max: Math.exp(range.max),
+    min: perplexityMin,
+    max: perplexityMax,
     plot: { left, right, top, bottom },
     points,
     ticks,

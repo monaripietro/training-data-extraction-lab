@@ -2648,18 +2648,22 @@ body.drawer-open .drawer {
 
 .c-scatter-tick-label {
   fill: var(--text-2);
-  font-size: 9px;
+  /* Quindici unita' del disegno, cioe' circa 14 px a schermo: la scritta resta
+     leggibile anche proiettata in aula (#228, revisione). */
+  font-size: 15px;
 }
 
-/* Soglia dei 10 piu sospetti: parallela alla diagonale (#228). */
+/* Soglia dei 10 piu sospetti: parallela alla diagonale (#228). Grigia, non
+   arancione: --warn e' il colore del gemello nella striscia e nel dettaglio, e
+   qui farebbe pensare che la retta riguardi il gemello (revisione). */
 .c-scatter-threshold {
-  stroke: var(--warn);
+  stroke: var(--text-2);
   stroke-dasharray: 2 3;
   stroke-width: 1.2;
 }
 
 .c-scatter-threshold-label {
-  fill: var(--warn);
+  fill: var(--text-2);
   font-weight: 600;
 }
 
