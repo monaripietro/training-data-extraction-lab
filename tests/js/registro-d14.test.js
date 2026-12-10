@@ -116,7 +116,7 @@ test('la copia usa gli appunti e, se non ci sono, un campo già selezionato (#23
   assert.ok(copy.includes('navigator.clipboard'), 'deve usare navigator.clipboard');
   assert.ok(copy.includes('writeText(text)'), 'deve scrivere la riga negli appunti');
   assert.ok(
-    copy.includes('Riga copiata: incollala nel foglio della classe'),
+    copy.includes('Riga copiata: incollala nel foglio condiviso della classe.'),
     'manca l’avviso dopo la copia'
   );
   assert.ok(copy.includes('field.value = text'), 'nel ripiego la riga va nel campo');

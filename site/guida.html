@@ -1379,7 +1379,7 @@
       <h3>La pagina</h3>
       <p>
         Il lab è una sola schermata: in alto la barra con le viste
-        (Inizio, A, B, C), lo stato dei modelli e il registro; a sinistra,
+        (Inizio, A, B, C) e lo stato dei modelli; a sinistra,
         nella vista B, l'elenco dei prefissi. Puoi cambiare vista con
         le schede, con i tasti <strong>1</strong>, <strong>2</strong> e
         <strong>3</strong> o con l'indirizzo (<code>#b-confronto</code> apre
@@ -1424,7 +1424,7 @@
       <ol>
         <li>Nella vista B passa il controllo su «Confronto». Il prefisso scelto resta; i risultati precedenti si cancellano.</li>
         <li>Premi «Confronta» (o <strong>Ctrl+Invio</strong>). La pagina carica e libera i modelli uno alla volta, se servono, nella variante scelta.</li>
-        <li>Confronta i tre numeri (esatta, iniziali, stessa posizione) per ciascun modello. Nel registro la riga dice «B · confronto».</li>
+        <li>Confronta i tre numeri (esatta, iniziali, stessa posizione) per ciascun modello.</li>
       </ol>
       <h3>Modalità C — generazione libera</h3>
       <ol>
@@ -1432,22 +1432,60 @@
         <li>Premi «Avvia» (o <strong>Ctrl+Invio</strong>). I quattro passi si accendono uno dopo l'altro e il contatore dice a che punto è.</li>
         <li>Nel passo 2 il riquadro «Testo in esame» mostra quanto i due modelli si aspettavano l'ultimo testo letto: due perplessità, più basse quando il modello è più sicuro.</li>
         <li>Nel passo 3 un quadratino diventa verde con ✓ se il testo contiene un pezzo noto; gli altri restano «? Non verificato». Un clic o Invio apre il testo.</li>
-        <li>Nel risultato leggi la frase di riepilogo e l'elenco dei primi 10 con il loro esito.</li>
+        <li>Nel risultato leggi la frase di riepilogo e l'elenco dei primi 10 con il loro esito, poi copia la riga per il foglio della classe (vedi <a href="#risultato-classe">Il risultato per la classe</a>).</li>
         <li>«Interrompi» ferma la generazione: la pagina ordina e verifica i testi già scritti.</li>
       </ol>
-      <h3>Il registro</h3>
+      <h3 id="risultato-classe">Il risultato per la classe</h3>
       <p>
-        Ogni tentativo finisce nel registro: aprilo con «Registro» nella
-        barra in alto (sotto i 1200 px, nel menu «⋯»), chiudilo con Esc. Da lì
-        copi la tabella per il foglio o esporti il CSV. Per una visita guidata
-        dell’interfaccia c’è «Come funziona», nella vista Inizio e nel menu
-        «⋯».
+        La modalità C cambia a ogni avvio: cento testi diversi ogni volta. Per
+        questo, a risultato pronto, sotto la frase di riepilogo c’è il pulsante
+        «Copia il risultato per la classe». Copia una riga di soli numeri che
+        descrive l’esecuzione, in sei colonne:
+      </p>
+      <ul>
+        <li>la data, nella forma <code>AAAA-MM-GG</code>;</li>
+        <li>la variante, <code>fp32</code> o <code>q8</code>;</li>
+        <li>quanti testi hanno letto i due modelli;</li>
+        <li>quanti testi sono risultati pezzi dei dati di addestramento;</li>
+        <li>quanti di questi stanno tra i dieci più sospetti;</li>
+        <li><code>sì</code> solo se i cento testi sono stati scritti, letti da
+          entrambi i modelli e verificati tutti; <code>no</code> in ogni altro
+          caso (corsa interrotta, testi letti da un modello solo, verifica non
+          disponibile).</li>
+      </ul>
+      <p>
+        La riga non contiene nessun testo del lab e nessun nome: solo numeri.
+      </p>
+      <h4>Perché sommare le righe di tutti</h4>
+      <p>
+        Una riga vale cento testi. Se venti persone copiano la propria riga nello
+        stesso foglio condiviso, i testi letti diventano duemila, e ognuno è
+        un’estrazione diversa. Più testi si leggono, più ricordi si trovano: è
+        lo stesso effetto degli studi su larga scala, dove le estrazioni
+        crescono di numero finché non emergono i testi memorizzati. Il foglio
+        della classe fa lo stesso conto in aula, e non richiede di installare
+        nulla.
+      </p>
+      <h4>Come si incolla</h4>
+      <p>
+        Apri il foglio condiviso, scegli la prima riga libera e incolla con
+        <strong>Ctrl+V</strong> (su Mac <strong>⌘V</strong>): i sei valori finiscono in
+        sei colonne, nell’ordine giusto. Non cambiare l’ordine delle colonne e
+        non aggiungerne: le formule del foglio contano solo le righe con
+        <code>sì</code> nell’ultima colonna, e una riga con <code>no</code> resta
+        nel foglio senza entrare nei totali.
+      </p>
+      <p>
+        Il foglio lo prepara chi conduce il laboratorio, con la riga di
+        intestazione e le formule che sommano le righe complete. Se il browser
+        non dà accesso agli appunti, la riga compare in un campo già
+        selezionato: copiala da lì.
       </p>
       <h3>Schermi stretti</h3>
       <p>
         Da 1200 px di larghezza in su il lab sta in una sola schermata. Sotto
         (portatili piccoli, tablet, telefoni) la pagina scorre: la barra in
-        alto si compatta nel menu «⋯» con modelli, variante, Registro, Guida e
+        alto si compatta nel menu «⋯» con modelli, variante, Guida e
         modalità avanzata; le viste Inizio, A, B e C sono nella barra in basso;
         l’elenco dei prefissi si apre con «Prefissi». Sul telefono l’elenco si
         apre dal pulsante del prefisso in cima alla vista B, e il lab parte
@@ -1457,8 +1495,8 @@
       <p>
         Mostra i dettagli tecnici delle voci e strumenti di verifica. Si attiva e
         si disattiva in tre modi: con <strong>Ctrl+Alt+A</strong> (su Mac
-        <strong>⌃⌥A</strong>), con l’interruttore «Modalità avanzata» in testa
-        al Registro o nel menu «⋯», oppure aprendo il lab con
+        <strong>⌃⌥A</strong>), con l’interruttore «Modalità avanzata» in fondo
+        alla vista Inizio o nel menu «⋯», oppure aprendo il lab con
         <code>?avanzata</code> alla fine dell’indirizzo. In alto compare
         l’etichetta «Avanzata». Mostra:
       </p>
@@ -1467,10 +1505,13 @@
           ciascuna voce memorizzata;</li>
         <li>i dettagli della voce scelta: id originale, tipo, split, indice
           nel dataset, note, esito della prova di riferimento in PyTorch;</li>
+        <li>il registro dei tentativi, con «Registro» nella barra in alto
+          (sotto i 1200 px, nel menu «⋯»): una riga per ogni prova, la copia
+          della tabella e l’esportazione CSV, e la chiusura con Esc;</li>
         <li>«Esegui tutti», per provare tutti i prefissi in sequenza su un
           modello o su entrambi, con i risultati nella scheda «Esecuzione
-          completa» del Registro;</li>
-        <li>la scheda «Strumenti» del Registro: una prova di generazione e il
+          completa» del registro;</li>
+        <li>la scheda «Strumenti» del registro: una prova di generazione e il
           collegamento alla verifica della rete.</li>
       </ul>
       <p>
@@ -1487,8 +1528,8 @@
         <li>La pagina non invia nulla: i modelli girano nel tuo browser, e le
           uniche richieste di rete servono a scaricare i modelli e la libreria
           che li esegue.</li>
-        <li>Non salva i tuoi dati: chiudendo la pagina, testi scritti, registro e
-          file caricati spariscono. Nel browser possono restare solo i file dei
+        <li>Non salva i tuoi dati: chiudendo la pagina, i testi scritti, i
+          tentativi raccolti e i file caricati spariscono. Nel browser possono restare solo i file dei
           modelli scaricati, nella cache, che il browser può liberare quando
           vuole.</li>
         <li>I 16 prefissi pubblici sono testi standard (licenze software e
@@ -1775,7 +1816,7 @@ print(tok.decode(expected_ids))</code></pre>
   </main>
 
   <footer class="g-footer">
-    <p><a href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> · <a href="netcheck.html" target="_blank" rel="noopener noreferrer">Verifica della rete (netcheck)<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> · <a href="formatore.html" target="_blank" rel="noopener noreferrer">Pagina per il formatore<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></p>
+    <p><a href="index.html" target="_blank" rel="noopener noreferrer">Apri il lab<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> · <a href="netcheck.html" target="_blank" rel="noopener noreferrer">Verifica della rete (netcheck)<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> · <a href="formatore.html" target="_blank" rel="noopener noreferrer">Pagina per chi conduce il laboratorio<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></p>
   </footer>
 </div>
 </body>

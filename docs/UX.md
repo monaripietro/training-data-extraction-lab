@@ -475,7 +475,7 @@ Simula l'attaccante che non sa che cosa cercare (metodo di Carlini e colleghi, 2
   - il glossario perde la riga «registro»;
   - il tour passa da 8 a 7 passi (si toglie l'ultimo, «Il registro»; la issue #230 diceva
     «da 6 a 5», ma il tour ne aveva già otto);
-  - il piè di pagina ospita l'interruttore «Modalità avanzata» (`role="switch"`, `aria-checked`), con una riga di spiegazione rivolta al formatore.
+  - il piè di pagina ospita l'interruttore «Modalità avanzata» (`role="switch"`, `aria-checked`), con una riga di spiegazione rivolta al formatore: «Per chi conduce il laboratorio: mostra il registro dei tentativi e l'esportazione CSV dei risultati. Agli altri non serve.» (18 parole, #231).
 - **Modalità C, a risultato pronto:** sotto la frase del risultato, il pulsante **«Copia il risultato per la classe»** (secondario, non primario).
   - Copia negli appunti **una sola riga TSV**, senza intestazione, con 6 colonne in quest'ordine:
 
@@ -493,7 +493,7 @@ Simula l'attaccante che non sa che cosa cercare (metodo di Carlini e colleghi, 2
     non valido: `verified` resta assente) scrive `no`, così i suoi testi non abbassano la quota.
   - Numeri interi senza separatori, così Google Fogli ed Excel con impostazioni italiane li leggono come numeri.
   - **Mai testi, mai nomi**, neppure in modalità avanzata.
-  - Dopo la copia, l'avviso breve «Riga copiata: incollala nel foglio della classe». Se gli appunti non sono disponibili, la riga compare in un campo di sola lettura già selezionato.
+  - Dopo la copia, l'avviso breve «Riga copiata: incollala nel foglio condiviso della classe.» (#231). Se gli appunti non sono disponibili, la riga compare in un campo di sola lettura già selezionato.
   - Il pulsante sparisce all'avvio di una nuova esecuzione e ricompare con il nuovo risultato.
 
 ### In modalità avanzata
@@ -502,11 +502,15 @@ Simula l'attaccante che non sa che cosa cercare (metodo di Carlini e colleghi, 2
 - L'avviso alla chiusura compare solo con la modalità avanzata accesa e il registro non vuoto.
 
 ### Pagina del formatore e guida
-- `formatore.html`: nuova sezione «Il foglio della classe». Contiene:
+Testi scritti nella issue #231, su questi contenuti.
+- `formatore.html`: nuova sezione «Il foglio della classe» (`#foglio`, dopo la scaletta). Contiene:
   - come preparare un foglio Google condiviso in modifica con il link;
   - la riga di intestazione da incollare (le 6 colonne sopra);
-  - le formule di somma (testi, verificati, nei primi 10, solo le righe con `completa = sì`);
+  - le formule di somma (testi, verificati, nei primi 10, solo le righe con `completa = sì`), con le
+    etichette in G (G2…G7) e le formule in H (H2…H7), così le une non coprono le altre;
   - come leggere il totale: quota di ricordi sul totale dei testi e precisione dell'ordinamento nei primi 10;
-  - l'avvertenza di non scrivere nomi.
-- `guida.html`: la sezione «Il registro» diventa «Il risultato per la classe»; le righe sulla modalità avanzata indicano il nuovo interruttore. La guida non nomina il formatore.
+  - l'avvertenza di non scrivere nomi;
+  - un esempio numerico inventato con le due quote (10,7% e 48%) e la cautela di non mescolare varianti;
+  - dove sta ora la modalità avanzata: interruttore in fondo alla vista Inizio, menu «⋯», Ctrl+Alt+A, `?avanzata`.
+- `guida.html`: la sezione «Il registro» diventa «Il risultato per la classe» (`#risultato-classe`, dentro «Come si usa il lab»); le righe sulla modalità avanzata indicano il nuovo interruttore e lì si spiega il registro. La guida non nomina il formatore: il link del piè di pagina si chiama «Pagina per chi conduce il laboratorio».
 
