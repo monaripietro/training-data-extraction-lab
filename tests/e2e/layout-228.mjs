@@ -7,7 +7,9 @@
 //      (con la sua scritta) e 3-5 tacche per asse etichettate in perplessita:
 //      i dieci punti cerchiati stanno sotto la soglia o sulla soglia. Le
 //      scritte delle tacche sono tutte diverse, crescenti, alte almeno 10 px e
-//      non si sovrappongono; con 5 testi a NLL 9 la tacca piu alta supera 1000;
+//      non si sovrappongono; con 5 testi a NLL 9 la tacca piu alta supera 1000.
+//      Le tre scritte lunghe (diagonale, zona, soglia) hanno rettangoli che non
+//      si intersecano fra loro ne con le tacche, e stanno dentro il disegno;
 //   3. con 95 testi a NLL fra 1 e 3 e 5 testi a NLL 9 sul gemello, i 95 punti
 //      normali occupano almeno il 40% della larghezza e dell'altezza utili, e
 //      nella striscia l'altezza mediana delle barre sta fra il 20% e l'80%;
@@ -248,6 +250,32 @@ async function measureTicks(page) {
   });
 }
 
+// Rettangoli sullo schermo delle tre scritte del grafico (diagonale, zona,
+// soglia), delle tacche e del disegno che le contiene (#228, revisione).
+async function measureChartLabels(page) {
+  return page.evaluate(() => {
+    const rectOf = (node) => {
+      const rect = node.getBoundingClientRect();
+      return {
+        left: rect.left,
+        right: rect.right,
+        top: rect.top,
+        bottom: rect.bottom,
+        width: rect.width,
+        height: rect.height,
+      };
+    };
+    const read = (selector) => Array.from(document.querySelectorAll(selector))
+      .map((node) => ({ text: node.textContent, rect: rectOf(node) }));
+    return {
+      svg: rectOf(document.querySelector('#c-scatter svg')),
+      labels: read('#c-scatter .c-scatter-diagonal-label, #c-scatter .c-scatter-zone-label, '
+        + '#c-scatter .c-scatter-threshold-label'),
+      ticks: read('#c-scatter .c-scatter-tick-label'),
+    };
+  });
+}
+
 // Indice del testo che l'ordinamento mette in posizione 3: e il terzo bottone
 // dell'elenco dei primi 10, che e in ordine di sospetto.
 async function rankedIndex(page, position) {
@@ -425,6 +453,38 @@ function checkTicks(label, ticks, options = {}) {
     + `${Math.min(...ticks.x.map((tick) => tick.rect.height)).toFixed(1)} px, senza sovrapposizioni`;
 }
 
+function checkChartLabels(label, measured) {
+  const { labels, ticks, svg } = measured;
+  assert.equal(labels.length, 3, `${label}: scritte del grafico: ${labels.length}, attese 3`);
+  const tie = (first, second) => first.left < second.right - 0.5
+    && second.left < first.right - 0.5
+    && first.top < second.bottom - 0.5
+    && second.top < first.bottom - 0.5;
+  for (const [position, item] of labels.entries()) {
+    assert.ok(
+      item.rect.left >= svg.left - 0.5 && item.rect.right <= svg.right + 0.5
+        && item.rect.top >= svg.top - 0.5 && item.rect.bottom <= svg.bottom + 0.5,
+      `${label}: la scritta \u00ab${item.text}\u00bb esce dal grafico `
+        + `(${item.rect.left.toFixed(0)},${item.rect.top.toFixed(0)}-`
+        + `${item.rect.right.toFixed(0)},${item.rect.bottom.toFixed(0)} dentro `
+        + `${svg.left.toFixed(0)},${svg.top.toFixed(0)}-${svg.right.toFixed(0)},${svg.bottom.toFixed(0)})`
+    );
+    for (const other of labels.slice(position + 1)) {
+      assert.ok(
+        !tie(item.rect, other.rect),
+        `${label}: le scritte \u00ab${item.text}\u00bb e \u00ab${other.text}\u00bb si sovrappongono`
+      );
+    }
+    for (const tick of ticks) {
+      assert.ok(
+        !tie(item.rect, tick.rect),
+        `${label}: la scritta \u00ab${item.text}\u00bb si sovrappone alla tacca \u00ab${tick.text}\u00bb`
+      );
+    }
+  }
+  return `tre scritte separate fra loro e dalle ${ticks.length} tacche, tutte dentro il grafico`;
+}
+
 async function main() {
   const server = track(await startServer());
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -491,6 +551,7 @@ async function main() {
     );
     const ticks = await measureTicks(page);
     report('tacche in perplessita, 1366x768', checkTicks('1366x768', ticks, { high: true }));
+    report('scritte del grafico, 1366x768', checkChartLabels('1366x768', await measureChartLabels(page)));
 
     const strip = await measureStrip(page);
     assert.equal(strip.count, SAMPLES * 2, `barre nella striscia: ${strip.count}`);
@@ -544,6 +605,7 @@ async function main() {
     );
 
     report('tacche in perplessita, 1470x830', checkTicks('1470x830', await measureTicks(page)));
+    report('scritte del grafico, 1470x830', checkChartLabels('1470x830', await measureChartLabels(page)));
 
     checkTopItems('1470x830', await measureTop(page));
     report('primi 10 a 1470x830', 'dieci voci alte uguale, nessuna va a capo');
@@ -576,6 +638,7 @@ async function main() {
         + `(bottom ${detail.rect.bottom.toFixed(1)} contro ${detail.innerHeight})`
     );
     report('tacche in perplessita, 390x844', checkTicks('390x844', await measureTicks(page)));
+    report('scritte del grafico, 390x844', checkChartLabels('390x844', await measureChartLabels(page)));
     report(
       'telefono, riquadro in vista',
       `#c-detail dentro la finestra dopo il clic (${detail.rect.top.toFixed(0)}-`
