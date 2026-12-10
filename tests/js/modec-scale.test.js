@@ -41,20 +41,43 @@ function functionSource(source, name) {
 test('il grafico disegna la soglia dei 10 con la sua scritta (#228)', async () => {
   const app = await readFile(APP_URL, 'utf-8');
   const scatter = functionSource(app, 'renderCScatter');
-  assert.ok(scatter.includes("'c-scatter-threshold'"), 'manca la retta della soglia');
+  assert.ok(scatter.includes("class: 'c-scatter-threshold'"), 'manca la retta della soglia');
   assert.ok(
-    scatter.includes("'c-scatter-label c-scatter-threshold-label'"),
-    'manca l’etichetta della soglia'
+    scatter.includes("lineLabel('soglia dei 10 pi") && scatter.includes('sospetti'),
+    'manca la scritta della soglia, o non e piu quella decisa nella issue'
   );
-  assert.match(
-    scatter,
-    /thresholdLabel\.textContent = 'soglia dei 10 pi\\u00f9 sospetti'/,
-    'la scritta della soglia non è quella decisa nell’issue'
+  assert.ok(
+    scatter.includes("' c-scatter-threshold-label'"),
+    'la scritta della soglia deve avere la sua classe'
   );
-  assert.match(
-    scatter,
-    /if \(layout\.threshold\)/,
+  assert.ok(
+    scatter.includes('if (layout.threshold)'),
     'la soglia va disegnata solo quando i testi bastano a calcolarla'
+  );
+});
+
+test('le scritte di diagonale e soglia stanno lungo la retta, ruotate (#228, revisione)', async () => {
+  const app = await readFile(APP_URL, 'utf-8');
+  const scatter = functionSource(app, 'renderCScatter');
+  assert.ok(
+    scatter.includes('rotate(-45 ${anchor.x} ${anchor.y})'),
+    'le scritte delle rette devono essere ruotate di -45 gradi sul loro punto'
+  );
+  assert.ok(
+    scatter.includes("'text-anchor': 'end'"),
+    'la scritta deve finire verso l alto a destra, non cominciare da li'
+  );
+  assert.ok(
+    scatter.includes("' c-scatter-diagonal-label'"),
+    'la scritta della diagonale deve avere la sua classe'
+  );
+  assert.ok(
+    scatter.includes('x: region.x2 - 6,') && scatter.includes('y: region.y2 + 6,'),
+    'la scritta della diagonale deve stare vicino all estremo in alto a destra'
+  );
+  assert.ok(
+    scatter.includes('x: topEnd.x - 17,') && scatter.includes('y: topEnd.y + 17,'),
+    'la scritta della soglia deve stare lungo la retta, un poco dentro l estremo in alto a destra'
   );
 });
 

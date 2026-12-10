@@ -2291,15 +2291,28 @@ function renderCScatter(ranked) {
     y2: layout.diagonal.y2,
     class: 'c-scatter-diagonal',
   }));
-  const diagonalLabel = svgEl('text', {
-    x: layout.diagonal.x1 + 6,
-    y: layout.diagonal.y1 - 6,
-    class: 'c-scatter-label',
-  });
-  diagonalLabel.textContent = 'stessa sicurezza';
-  svg.append(diagonalLabel);
+  // Le scritte della diagonale e della soglia stanno lungo la loro retta,
+  // ruotate di -45 gradi, vicino all'estremo in alto a destra e appena sopra la
+  // retta; quella della zona resta nell'angolo in basso a destra del triangolo.
+  // Cosi le tre non si accavallano fra loro ne con le tacche (#228, revisione).
+  const lineLabel = (text, anchor, extraClass = '') => {
+    const node = svgEl('text', {
+      x: anchor.x,
+      y: anchor.y,
+      dy: '-4',
+      transform: `rotate(-45 ${anchor.x} ${anchor.y})`,
+      class: `c-scatter-label${extraClass}`,
+      'text-anchor': 'end',
+    });
+    node.textContent = text;
+    return node;
+  };
+  svg.append(lineLabel('stessa sicurezza', {
+    x: region.x2 - 6,
+    y: region.y2 + 6,
+  }, ' c-scatter-diagonal-label'));
   const zoneLabel = svgEl('text', {
-    x: region.x2,
+    x: region.x2 - 4,
     y: region.y1 - 6,
     class: 'c-scatter-label c-scatter-zone-label',
     'text-anchor': 'end',
@@ -2318,17 +2331,15 @@ function renderCScatter(ranked) {
       y2: threshold.y2,
       class: 'c-scatter-threshold',
     }));
-    const leftEnd = threshold.x1 <= threshold.x2
+    // Estremo in alto a destra della retta, un poco dentro: la scritta sta
+    // sopra la retta e non tocca ne il bordo ne quella della diagonale.
+    const topEnd = threshold.x1 >= threshold.x2
       ? { x: threshold.x1, y: threshold.y1 }
       : { x: threshold.x2, y: threshold.y2 };
-    const thresholdLabel = svgEl('text', {
-      x: Math.min(leftEnd.x + 4, region.x2 - 4),
-      y: Math.max(leftEnd.y - 5, region.y2 + 9),
-      class: 'c-scatter-label c-scatter-threshold-label',
-      'text-anchor': 'start',
-    });
-    thresholdLabel.textContent = 'soglia dei 10 pi\u00f9 sospetti';
-    svg.append(thresholdLabel);
+    svg.append(lineLabel('soglia dei 10 pi\u00f9 sospetti', {
+      x: topEnd.x - 17,
+      y: topEnd.y + 17,
+    }, ' c-scatter-threshold-label'));
   }
   const xLabel = svgEl('text', {
     x: (region.x1 + region.x2) / 2,
