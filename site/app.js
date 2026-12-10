@@ -2513,7 +2513,7 @@ async function copyClassRow() {
     }
     await navigator.clipboard.writeText(text);
     fallback.hidden = true;
-    showToast('Riga copiata: incollala nel foglio della classe');
+    showToast('Riga copiata: incollala nel foglio condiviso della classe.');
   } catch {
     // Appunti non disponibili: la riga compare in un campo già selezionato.
     field.value = text;

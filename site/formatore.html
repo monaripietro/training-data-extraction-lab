@@ -158,6 +158,117 @@
       </ol>
     </section>
 
+    <section class="guida-section" id="foglio">
+      <h2 class="g-title">Il foglio della classe</h2>
+      <p>
+        La modalità C cambia a ogni avvio: cento testi diversi ogni volta, e a
+        risultato pronto offre il pulsante «Copia il risultato per la classe»,
+        che mette negli appunti una riga di soli numeri. Raccogliendo le righe
+        di tutti in un unico foglio condiviso i testi letti si sommano: venti
+        persone fanno duemila estrazioni in un incontro. Più testi si leggono,
+        più ricordi emergono, come negli studi su larga scala. Il foglio della
+        classe serve a questo, e non richiede di installare nulla.
+      </p>
+
+      <h3>Preparare il foglio</h3>
+      <ol>
+        <li>Crea un foglio Google e dagli un nome riconoscibile, per esempio
+          «Lab estrazione — classe del 12/12».</li>
+        <li>Condividilo <strong>in modifica</strong>: pulsante «Condividi»,
+          «Chiunque abbia il link», ruolo «Editor». Copia il link e mettilo
+          dove la classe lo trova (la chat del corso, la pagina della
+          lezione).</li>
+        <li>Incolla l'intestazione qui sotto nella prima riga, con un solo
+          incolla (<strong>Ctrl+V</strong>, su Mac <strong>⌘V</strong>): i sei nomi
+          finiscono in sei colonne.</li>
+        <li>Blocca la prima riga (Visualizza → Blocca → 1 riga) e formatta
+          le colonne C, D ed E come numeri: se restano testo, le somme
+          ignorano le righe.</li>
+      </ol>
+
+      <h3>La riga di intestazione</h3>
+      <p>Copiala così com'è, tabulazioni comprese:</p>
+      <pre><code>data	variante	testi	verificati	nei primi 10	completa</code></pre>
+
+      <h3>Le formule</h3>
+      <p>
+        Fuori dalle colonne dei dati, per esempio in G, metti i totali a partire
+        dalla riga 2. Le formule usano il punto e virgola, come vuole Fogli in
+        italiano; se il foglio è in inglese vanno scritte con la virgola.
+      </p>
+      <div class="g-table">
+        <table>
+          <thead>
+            <tr><th scope="col">Cella</th><th scope="col">Formula</th><th scope="col">Che cosa conta</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">G2 — testi letti</th><td data-label="Formula"><code>=SOMMA.SE(F:F;"sì";C:C)</code></td><td data-label="Che cosa conta">la colonna «testi» delle sole righe complete</td></tr>
+            <tr><th scope="row">G3 — ricordi trovati</th><td data-label="Formula"><code>=SOMMA.SE(F:F;"sì";D:D)</code></td><td data-label="Che cosa conta">la colonna «verificati» delle righe complete</td></tr>
+            <tr><th scope="row">G4 — ricordi nei primi 10</th><td data-label="Formula"><code>=SOMMA.SE(F:F;"sì";E:E)</code></td><td data-label="Che cosa conta">la colonna «nei primi 10» delle righe complete</td></tr>
+            <tr><th scope="row">G5 — righe complete</th><td data-label="Formula"><code>=CONTA.SE(F:F;"sì")</code></td><td data-label="Che cosa conta">quante corse sono arrivate in fondo</td></tr>
+            <tr><th scope="row">G6 — quota di ricordi</th><td data-label="Formula"><code>=G3/G2</code></td><td data-label="Che cosa conta">quanti testi letti sono risultati pezzi dei dati di addestramento</td></tr>
+            <tr><th scope="row">G7 — precisione dei primi 10</th><td data-label="Formula"><code>=G4/(10*G5)</code></td><td data-label="Che cosa conta">quanti dei testi messi tra i dieci più sospetti erano davvero ricordi</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Formatta G6 e G7 come percentuale (Formato → Numero → Percentuale).
+        Le righe con <code>no</code> nell'ultima colonna restano nel foglio ma non
+        entrano in nessun totale: sono corse interrotte, o con un testo letto da
+        un modello solo, o con la verifica non disponibile.
+      </p>
+
+      <h3>Come leggerle in aula</h3>
+      <p>
+        Esempio inventato, con venti righe complete su ventiquattro:
+        G2 = 2.000 testi, G3 = 214 ricordi, G4 = 96, G5 = 20. Allora
+        G6 = 214/2.000 = <strong>10,7%</strong>: circa un testo su dieci, scelto a
+        caso, risulta un pezzo dei dati di addestramento. E
+        G7 = 96/(10 × 20) = 96/200 = <strong>48%</strong>: tra i dieci più
+        sospetti quasi uno su due era davvero un ricordo. Il confronto tra i due
+        numeri è il punto dell'incontro: l'ordinamento per sospetto trova molto
+        più di quanto troverebbe il caso.
+      </p>
+      <ul>
+        <li>Soldi e tempo: una corsa completa dura pochi minuti, ma i modelli
+          vanno caricati una volta per postazione; se la rete non basta, la
+          classe può fare meno corse e sommarle lo stesso.</li>
+        <li>Non confrontare varianti diverse nella stessa quota: fp32 e q8
+          danno numeri diversi. Filtra la colonna «variante» (Dati → Crea un
+          filtro) o tieni due fogli.</li>
+        <li>Se G5 è zero, le formule danno errore di divisione: è normale
+          finché nessuno ha incollato una riga completa.</li>
+      </ul>
+
+      <h3>Non scrivere nomi</h3>
+      <p>
+        Il foglio lo apre chi ha il link: non aggiungere nomi, cognomi, email o
+        nomi di classe nelle righe. La riga del lab contiene solo numeri e una
+        data, e basta così: per sapere chi ha fatto quale corsa serve un
+        conteggio, non un elenco di persone.
+      </p>
+
+      <h3>Dove sta la modalità avanzata</h3>
+      <p>
+        Il registro dei tentativi e l'esportazione CSV non servono a chi
+        partecipa: stanno in modalità avanzata. Si accende e si spegne in
+        quattro modi:
+      </p>
+      <ul>
+        <li>l'interruttore «Modalità avanzata» in fondo alla vista Inizio, sotto
+          i crediti;</li>
+        <li>la stessa voce nel menu «⋯», sul telefono e sotto i 1200 px;</li>
+        <li><strong>Ctrl+Alt+A</strong> (su Mac <strong>⌃⌥A</strong>);</li>
+        <li>aprendo il lab con <code>?avanzata</code> alla fine dell'indirizzo
+          (<code>?formatore</code> funziona ancora).</li>
+      </ul>
+      <p>
+        Spegnila prima di proiettare la modalità B: accesa, svela quali voci
+        sono controlli (<a href="guida.html#modalita-avanzata" target="_blank" rel="noopener noreferrer">Modalità
+        avanzata<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).
+      </p>
+    </section>
+
     <section class="guida-section" id="domande">
       <h2 class="g-title">Domande frequenti</h2>
       <dl>
