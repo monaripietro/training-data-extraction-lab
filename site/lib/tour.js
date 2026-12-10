@@ -5,21 +5,21 @@ export const TOUR_STEPS = [
     targetId: 'model-cards',
     view: 'inizio',
     title: 'I modelli',
-    text: 'Qui carichi i due modelli Pythia 70M. Il primo caricamento scarica i file; poi restano nella cache del browser.',
+    text: 'Qui carichi i due modelli Pythia 70M. Il primo caricamento scarica i file; il browser può tenerli nella cache, ma può liberarla.',
     guide: 'guida.html#s8',
   },
   {
     targetId: 'variant-seg',
     view: 'inizio',
     title: 'La variante',
-    text: 'fp32 pesa 282 MB ed è fedele; q8 pesa 71 MB ma ricorda un po’ meno. Puoi cambiarla quando vuoi.',
+    text: 'fp32 pesa 282 MB; q8 pesa 71 MB e nella prova sulle 20 voci ne riproduce 13. Puoi cambiarla quando vuoi.',
     guide: 'guida.html#s12',
   },
   {
     targetId: 'prefix-list',
     view: 'b',
     title: 'I prefissi',
-    text: 'L’elenco degli inizi giusti: 32 token dati al modello, senza ricodificare il testo. Accanto ci sono anche i controlli, indistinguibili.',
+    text: 'L’elenco dei prefissi: ognuno è l’inizio di un testo, 32 token dati al modello senza ricodificare. Accanto ci sono i controlli, indistinguibili.',
     guide: 'guida.html#s7',
   },
   {
@@ -33,7 +33,7 @@ export const TOUR_STEPS = [
     targetId: 'b-result',
     view: 'b',
     title: 'Leggere il risultato',
-    text: 'Dopo Genera: le metriche contano i token uguali, la barra mostra posizione per posizione dove la continuazione coincide.',
+    text: 'Dopo Genera: i tre numeri contano i token uguali, la barra mostra posizione per posizione dove la continuazione coincide.',
     guide: 'guida.html#s7b',
   },
   {

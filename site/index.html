@@ -103,7 +103,7 @@
                 <div><dt>Perché il lab</dt><dd>Che cosa mostra e che cosa non mostra, e il rischio reale con i chatbot. <a href="guida.html#filo" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
                 <div><dt>Modello</dt><dd>La rete neurale che genera il testo. <a href="guida.html#s1" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
                 <div><dt>Variante</dt><dd>La precisione dei file del modello: fp32 (282 MB) o q8 (71 MB). <a href="guida.html#s12" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
-                <div><dt>Prefisso</dt><dd>L’inizio giusto di una sequenza memorizzata: 32 token dati al modello. <a href="guida.html#s7" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
+                <div><dt>Prefisso</dt><dd>L’inizio di un testo (qui 32 token) che si dà al modello perché lo continui. <a href="guida.html#s7" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
                 <div><dt>Controllo</dt><dd>Un falso prefisso, inventato: il modello non può conoscerlo. <a href="guida.html#s10" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
                 <div><dt>Modalità A, B, C</dt><dd>Alla cieca; con i prefissi noti, su un modello o in confronto; generazione libera con verifica. <a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
               </dl>
@@ -115,9 +115,9 @@
             <span class="k">Passo 1</span>
             <h2>Carica i modelli</h2>
             <p class="hint">
-              Il primo caricamento scarica i file da Hugging Face; poi restano
-              nella cache del browser. In aula conviene caricarli prima
-              dell'inizio, o partire con q8.
+              Il primo caricamento scarica i file da Hugging Face. Il browser
+              può tenerli nella cache, ma non è garantito: conviene caricarli
+              prima di iniziare, o partire con q8.
             </p>
             <p class="hint phone-note" id="variant-phone-note" hidden>
               Sul telefono si parte con q8 (71 MB); fp32 pesa 282 MB.
@@ -144,14 +144,15 @@
             </div>
             <p class="file-status" id="file-status" data-state="empty"></p>
             <p class="hint">
-              Il lab ha già 16 prefissi pronti. Per fare prove con altri testi
-              puoi caricare i tuoi, in un file JSON.
+              Il lab ha già 16 prefissi e 6 controlli. Per fare prove con altri
+              testi puoi caricare i tuoi, in un file JSON, che si aggiungono a
+              quelli.
               <strong>Che cos'è un prefisso?</strong> L'inizio di un testo
               (32 token) insieme al seguito che il modello dovrebbe ricordare.
             </p>
             <p>
               <a href="guida.html#crea-prefissi" target="_blank" rel="noopener noreferrer">Come costruire il file ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
-              <a href="prefixes-template.json" download>Scarica il modello di file<span class="visually-hidden"> (download)</span></a>
+              <a href="prefixes-template.json" download>Scarica il file di esempio<span class="visually-hidden"> (download)</span></a>
             </p>
             <div class="modes">
               <button type="button" class="btn" data-view="b">B · Prefissi noti</button>
@@ -245,7 +246,7 @@
             <h1 id="h-b">Modalità B · prefissi noti</h1>
             <p id="b-intro-modello">
               Scegli un prefisso e genera 32 token: il modello
-              riceve gli ID, non il testo. La continuazione attesa resta
+              riceve gli ID dei token, non il testo. La continuazione attesa resta
               nascosta finché non generi.
             </p>
             <p id="b-intro-confronto" hidden>
@@ -379,7 +380,7 @@
         <p class="hint c-clarity" id="c-clarity">Tutti i 100 testi li scrive il modello sui dati originali; il gemello deduplicato li legge soltanto, per confronto.</p>
         <div class="c-live" id="c-live" hidden>
           <div class="c-live-labels" id="c-live-labels"></div>
-          <p class="hint c-bar-legend" id="c-bar-legend" hidden>Ogni quadratino ha due barre: blu il modello originale, arancione il gemello deduplicato. Barra bassa: il modello se lo aspettava, con la stessa scala per tutti i testi e per i due modelli.</p>
+          <p class="hint c-bar-legend" id="c-bar-legend" hidden>Ogni quadratino ha due barre: la prima, blu, è del modello originale; la seconda, arancione, del gemello deduplicato. Barra corta: il modello se lo aspettava, con la stessa scala per tutti i testi e per i due modelli.</p>
           <div class="c-live-row">
             <div class="c-grid-wrap" tabindex="0" role="group" aria-label="I 100 testi in una striscia orizzontale">
               <span class="c-top-band-label" id="c-top-band-label" hidden>I 10 più sospetti</span>
@@ -387,7 +388,7 @@
               <div class="c-axis" id="c-axis" aria-hidden="true" hidden><span>← più sospetti</span><span>meno sospetti →</span></div>
             </div>
             <div class="c-scatter-card" id="c-scatter-card" hidden>
-              <p class="c-scatter-intro">Ogni punto è un testo. Più un punto è in basso a destra, più il modello originale ne è sicuro rispetto al gemello: è il segnale che usa l’ordinamento. <a href="guida.html#s13">Perché questo ordine? ↗</a></p>
+              <p class="c-scatter-intro">Ogni punto è un testo. Più un punto è in basso a destra, più il modello originale ne è sicuro rispetto al gemello: è il segnale che usa l’ordinamento. <a href="guida.html#s13" target="_blank" rel="noopener noreferrer">Perché questo ordine? ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></p>
               <div id="c-scatter" class="c-scatter" role="group" aria-label="Grafico Perché è sospetto: perplessità del gemello in orizzontale, perplessità dell’originale in verticale, scala logaritmica"></div>
               <p class="c-scatter-legend" aria-hidden="true"><span class="c-dot-sample unverified">●</span> non verificato · <span class="c-dot-sample verified">✓</span> nei dati di addestramento · <span class="c-ring-sample" aria-hidden="true">◯</span> tra i 10 più sospetti</p>
             </div>
@@ -478,9 +479,8 @@
       <section id="drawer-tools" hidden aria-label="Strumenti">
         <h3>Prova di generazione</h3>
         <p class="hint">
-          Genera 32 token partendo dal primo prefisso di controllo di
-          <code>controls.json</code>; se il file non è disponibile, usa un
-          prefisso sintetico di 32 ID.
+          Genera 32 token partendo dal primo controllo di
+          <code>controls.json</code>; se il file manca, usa 32 ID inventati.
         </p>
         <button id="debug-generate" type="button" class="btn">Genera 32 token</button>
         <output id="debug-output" for="debug-generate"></output>

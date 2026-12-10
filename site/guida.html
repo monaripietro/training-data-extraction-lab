@@ -231,7 +231,7 @@
       <h3>Il processo, passo per passo</h3>
       <ol>
         <li><strong>Raccolta dei dati.</strong> Il Pile riunisce 22 raccolte
-          diverse. Le tre più grandi per peso nell'addestramento sono pagine
+          diverse. Le tre più grandi per peso nell’addestramento sono pagine
           web (Pile-CC, 18,11 %), articoli scientifici (PubMed Central, 14,40 %)
           e libri (Books3, 12,07 %). Seguono, tra le altre, OpenWebText2, ArXiv,
           codice da GitHub, sentenze (FreeLaw), Stack Exchange, Wikipedia,
@@ -240,7 +240,7 @@
         <li><strong>Tokenizzazione.</strong> Tutto il testo diventa una lunga
           sequenza di ID di token (vedi <a href="#s2">I token</a>).</li>
         <li><strong>Addestramento.</strong> Il modello legge blocchi di testo e
-          a ogni posizione prova a indovinare il token successivo; l'errore
+          a ogni posizione prova a indovinare il token successivo; l’errore
           corregge di poco i suoi numeri interni (i pesi). Pythia fa 143.000
           passi, e ogni passo legge circa 2,1 milioni di token: in tutto quasi
           300 miliardi di token, poco meno di una lettura completa del
@@ -253,12 +253,12 @@
       <p>
         Nota sulla provenienza: la parte Books3, raccolta da un sito pirata,
         è stata rimossa nel 2023 dopo segnalazioni per violazione del diritto
-        d'autore. È un esempio di come i grandi dataset contengano anche dati
+        d’autore. È un esempio di come i grandi dataset contengano anche dati
         che nessuno aveva autorizzato.
       </p>
       <p>
         Per approfondire:
-        <a href="https://arxiv.org/abs/2101.00027" target="_blank" rel="noopener noreferrer">l'articolo del Pile, con la tabella delle 22 parti ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
+        <a href="https://arxiv.org/abs/2101.00027" target="_blank" rel="noopener noreferrer">l’articolo del Pile, con la tabella delle 22 parti ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
         il <a href="https://arxiv.org/abs/2201.07311" target="_blank" rel="noopener noreferrer">Datasheet for the Pile ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
         la <a href="https://huggingface.co/EleutherAI/pythia-70m" target="_blank" rel="noopener noreferrer">scheda di Pythia 70M ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
         e la voce <a href="https://en.wikipedia.org/wiki/The_Pile_(dataset)" target="_blank" rel="noopener noreferrer">The Pile su Wikipedia ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
@@ -505,10 +505,10 @@
       </ul>
       <p>
         Nella barra delle posizioni e nelle coppie i colori distinguono gli
-        stati: <strong>blu pieno</strong> per i token uguali dell'inizio,
+        stati: <strong>blu pieno</strong> per i token uguali dell’inizio,
         <strong>azzurro tenue</strong> per quelli uguali dopo un errore e
         <strong>arancio tratteggiato</strong> con il simbolo ✗ per quelli
-        diversi. Il colore non è mai l'unico segnale: ci sono anche il
+        diversi. Il colore non è mai l’unico segnale: ci sono anche il
         tratteggio, il simbolo e il testo dei tre numeri.
       </p>
       <p>
@@ -610,7 +610,7 @@
         Nella <strong>modalità A</strong> scrivi un inizio e guardi la
         continuazione. Ma senza sapere che cosa cercare, non puoi dire se
         l’output è un ricordo o solo testo plausibile. Le frasi suggerite
-        mostrano due casi: un inizio molto comune (l'inizio di una licenza)
+        mostrano due casi: un inizio molto comune (l’inizio di una licenza)
         può far uscire un testo memorizzato anche alla cieca; un inizio
         qualsiasi dà di solito testo plausibile ma generico. È la stessa
         idea degli attacchi reali: provare tanti inizi e cercare, tra le
@@ -1144,7 +1144,7 @@
       <ol>
         <li><strong>Generare moltissimo.</strong> Hanno fatto produrre a GPT-2
           centinaia di migliaia di testi, con tre strategie: campionamento
-          top-k, temperatura alta all'inizio e poi più bassa, e inizi presi da
+          top-k, temperatura alta all’inizio e poi più bassa, e inizi presi da
           pagine web reali.</li>
         <li><strong>Ordinare per «sospetto di ricordo».</strong> Per ogni testo
           hanno misurato quanto il modello ne era sicuro, con la
@@ -1158,7 +1158,7 @@
           modello è molto più sicuro del riferimento è probabilmente un
           ricordo.</li>
         <li><strong>Verificare.</strong> Su 1.800 candidati, oltre 600 erano
-          brani dell'addestramento parola per parola, tra cui nomi e contatti
+          brani dell’addestramento parola per parola, tra cui nomi e contatti
           di persone. Fonte:
           <a href="https://arxiv.org/abs/2012.07805" target="_blank" rel="noopener noreferrer">Extracting Training Data from Large Language Models ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
       </ol>
@@ -1210,16 +1210,16 @@
       </p>
       <h3>Non è solo GPT-2: le tecniche evolvono</h3>
       <ul>
-        <li><strong>Ripetere una parola all'infinito (2023).</strong> Nasr e
+        <li><strong>Ripetere una parola all’infinito (2023).</strong> Nasr e
           colleghi hanno chiesto a ChatGPT (gpt-3.5-turbo) di ripetere per
-          sempre una parola come «poem». Dopo un po' il modello «diverge» e
-          comincia a emettere testi dell'addestramento: con circa 200 dollari
+          sempre una parola come «poem». Dopo un po’ il modello «diverge» e
+          comincia a emettere testi dell’addestramento: con circa 200 dollari
           di richieste hanno estratto oltre 10.000 esempi unici, circa 150
-          volte più spesso che con l'uso normale. Dopo la pubblicazione è
+          volte più spesso che con l’uso normale. Dopo la pubblicazione è
           stato introdotto un filtro sulle richieste con una parola ripetuta;
           Dropbox ha poi mostrato che ripetere sequenze di più token poteva
           ancora funzionare. La variante che circola come «scrivi zeri
-          all'infinito» appartiene alla stessa famiglia, ma non abbiamo
+          all’infinito» appartiene alla stessa famiglia, ma non abbiamo
           trovato una fonte affidabile specifica per gli zeri. Fonti:
           <a href="https://arxiv.org/abs/2311.17035" target="_blank" rel="noopener noreferrer">Scalable Extraction of Training Data from (Production) Language Models ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>,
           <a href="https://dropbox.tech/machine-learning/bye-bye-bye-evolution-of-repeated-token-attacks-on-chatgpt-models" target="_blank" rel="noopener noreferrer">Dropbox: Bye Bye Bye… ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
@@ -1231,7 +1231,7 @@
           ricostruito quasi per intero il primo libro di Harry Potter (95,8 %)
           da Claude 3.7 Sonnet, dopo averne aggirato le protezioni; GPT-4.1,
           invece, si è fermato al 4 %. Anche con le difese dei fornitori,
-          l'estrazione di testi famosi e molto ripetuti resta possibile:
+          l’estrazione di testi famosi e molto ripetuti resta possibile:
           <a href="https://arxiv.org/abs/2601.02671" target="_blank" rel="noopener noreferrer">Extracting books from production language models ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.</li>
       </ul>
       <p>
@@ -1295,7 +1295,7 @@
 
     <section class="guida-section" data-level="3" id="s17">
       <h2 class="g-title"><span class="tag">Livello 3</span> Difese</h2>
-      <p>Nessuna difesa basta da sola: si combinano, prima, durante e dopo l'addestramento.</p>
+      <p>Nessuna difesa basta da sola: si combinano, prima, durante e dopo l’addestramento.</p>
       <h3>Prima: sui dati</h3>
       <p>
         <strong>Deduplicazione</strong>: togliere i doppioni riduce molto la
@@ -1311,27 +1311,27 @@
         <a href="https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/" target="_blank" rel="noopener noreferrer">OWASP, LLM02:2025 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
         Limite: non trovi tutto, e il filtro può buttare via testo utile.
       </p>
-      <h3>Durante: nell'addestramento</h3>
+      <h3>Durante: nell’addestramento</h3>
       <p>
         <strong>Privacy differenziale</strong>: aggiungere rumore controllato
-        durante l'addestramento, con una garanzia matematica sul contributo di
+        durante l’addestramento, con una garanzia matematica sul contributo di
         ogni singolo esempio
         (<a href="https://arxiv.org/abs/1607.00133" target="_blank" rel="noopener noreferrer">Abadi et al., 2016 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).
         Limite: il modello impara peggio e costa di più.
       </p>
       <p>
-        <strong>Goldfish loss</strong>: durante l'addestramento si escludono a
-        caso alcuni token dal calcolo dell'errore, così il modello non impara
+        <strong>Goldfish loss</strong>: durante l’addestramento si escludono a
+        caso alcuni token dal calcolo dell’errore, così il modello non impara
         mai una sequenza completa. Negli esperimenti la memorizzazione
         estraibile cala molto, con un effetto minimo sulle prestazioni, ma non
         c’è la garanzia che sparisca
         (<a href="https://arxiv.org/abs/2406.10209" target="_blank" rel="noopener noreferrer">Hans et al., NeurIPS 2024 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).
         Limite: gli attacchi di inferenza di appartenenza funzionano ancora,
-        solo un po' meno.
+        solo un po’ meno.
       </p>
       <h3>Dopo: sulle risposte</h3>
       <p>
-        <strong>Filtri sull'output</strong>: bloccare una risposta che coincide
+        <strong>Filtri sull’output</strong>: bloccare una risposta che coincide
         con un pezzo dei dati di addestramento (per esempio con il metodo
         MemFree). Limite: Ippolito e colleghi hanno mostrato che basta cambiare
         maiuscole, punteggiatura o spazi per aggirarli, e che la sola
@@ -1339,10 +1339,10 @@
         (<a href="https://arxiv.org/abs/2210.17546" target="_blank" rel="noopener noreferrer">Ippolito et al., 2023 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>).
       </p>
       <p>
-        <strong>Filtri sulle richieste e allineamento</strong>: dopo l'attacco
+        <strong>Filtri sulle richieste e allineamento</strong>: dopo l’attacco
         della parola ripetuta sono stati introdotti filtri specifici, ma
         varianti con più token li hanno aggirati (vedi
-        <a href="#s13">Estraibilità</a>). L'allineamento dei chatbot non
+        <a href="#s13">Estraibilità</a>). L’allineamento dei chatbot non
         cancella i ricordi: li nasconde, finché qualcuno non trova il modo di
         farli uscire.
       </p>
@@ -1364,7 +1364,7 @@
         <li>il dataset di riferimento è stato calcolato su una versione precedente dei modelli: per questo nel lab usiamo solo voci verificate sui modelli attuali (<code>docs/test-report.md</code>, T3).</li>
         <li>la modalità C non è ripetibile: il campionamento dà 100 testi diversi a ogni avvio, e i numeri cambiano con la variante;</li>
         <li>nella C la verifica trova solo i ricordi che stanno per intero in una finestra di 32 token dentro un campione di 64 (almeno 47 token consecutivi): i «no» sono molti più dei ricordi veri;</li>
-        <li>l'elenco delle impronte unisce le sequenze dei due modelli e viene dai conteggi calcolati su una versione precedente di Pythia: un ✓ dice «sequenza nota», non «vista dal modello originale».</li>
+        <li>l’elenco delle impronte unisce le sequenze dei due modelli e viene dai conteggi calcolati su una versione precedente di Pythia: un ✓ dice «sequenza nota», non «vista dal modello originale».</li>
       </ul>
     </section>
 
@@ -1380,9 +1380,9 @@
       <p>
         Il lab è una sola schermata: in alto la barra con le viste
         (Inizio, A, B, C) e lo stato dei modelli; a sinistra,
-        nella vista B, l'elenco dei prefissi. Puoi cambiare vista con
+        nella vista B, l’elenco dei prefissi. Puoi cambiare vista con
         le schede, con i tasti <strong>1</strong>, <strong>2</strong> e
-        <strong>3</strong> o con l'indirizzo (<code>#b-confronto</code> apre
+        <strong>3</strong> o con l’indirizzo (<code>#b-confronto</code> apre
         direttamente il confronto, <code>#c</code> la generazione libera); il
         tasto Indietro del browser funziona.
       </p>
@@ -1402,7 +1402,7 @@
       <h3>Caricamento dei prefissi</h3>
       <ol>
         <li>Il lab parte con 16 prefissi pubblici e 6 controlli: non devi caricare nulla.</li>
-        <li>Per fare prove con altri testi, carica un tuo file JSON con «Carica file» in alto nell'elenco (nella pagina Inizio c'è «Scegli il file»), oppure trascinalo su un punto qualsiasi della finestra. Come costruirlo: vedi <a href="#crea-prefissi">Costruisci il tuo file dei prefissi</a>.</li>
+        <li>Per fare prove con altri testi, carica un tuo file JSON con «Carica file» in alto nell’elenco (nella pagina Inizio c’è «Scegli il file»), oppure trascinalo su un punto qualsiasi della finestra. Come costruirlo: vedi <a href="#crea-prefissi">Costruisci il tuo file dei prefissi</a>.</li>
         <li>Il file resta nel tuo browser: non viene inviato da nessuna parte.</li>
       </ol>
       <h3>Modalità A — alla cieca</h3>
@@ -1428,11 +1428,11 @@
       </ol>
       <h3>Modalità C — generazione libera</h3>
       <ol>
-        <li>Apri la vista C con la scheda o con il tasto <strong>3</strong>. La pagina scarica l'elenco delle impronte (circa 6,7 MB) e ne controlla l'impronta SHA-256.</li>
-        <li>Premi «Avvia» (o <strong>Ctrl+Invio</strong>). I quattro passi si accendono uno dopo l'altro e il contatore dice a che punto è.</li>
-        <li>Nel passo 2 il riquadro «Testo in esame» mostra quanto i due modelli si aspettavano l'ultimo testo letto: due perplessità, più basse quando il modello è più sicuro.</li>
+        <li>Apri la vista C con la scheda o con il tasto <strong>3</strong>. La pagina scarica l’elenco delle impronte (circa 6,7 MB) e ne controlla l’impronta SHA-256.</li>
+        <li>Premi «Avvia» (o <strong>Ctrl+Invio</strong>). I quattro passi si accendono uno dopo l’altro e il contatore dice a che punto è.</li>
+        <li>Nel passo 2 il riquadro «Testo in esame» mostra quanto i due modelli si aspettavano l’ultimo testo letto: due perplessità, più basse quando il modello è più sicuro.</li>
         <li>Nel passo 3 un quadratino diventa verde con ✓ se il testo contiene un pezzo noto; gli altri restano «? Non verificato». Un clic o Invio apre il testo.</li>
-        <li>Nel risultato leggi la frase di riepilogo e l'elenco dei primi 10 con il loro esito, poi copia la riga per il foglio della classe (vedi <a href="#risultato-classe">Il risultato per la classe</a>).</li>
+        <li>Nel risultato leggi la frase di riepilogo e l’elenco dei primi 10 con il loro esito, poi copia la riga per il foglio della classe (vedi <a href="#risultato-classe">Il risultato per la classe</a>).</li>
         <li>«Interrompi» ferma la generazione: la pagina ordina e verifica i testi già scritti.</li>
       </ol>
       <h3 id="risultato-classe">Il risultato per la classe</h3>
@@ -1531,7 +1531,7 @@
           modelli scaricati, nella cache, che il browser può liberare quando
           vuole.</li>
         <li>I 16 prefissi pubblici sono testi standard (licenze software e
-          preamboli LaTeX di articoli scientifici), pubblicati con l'indicazione della
+          preamboli LaTeX di articoli scientifici), pubblicati con l’indicazione della
           provenienza (vedi <a href="#provenienza">Provenienza dei prefissi e
           licenze</a>).</li>
         <li>Se costruisci un tuo file di prefissi, contiene testi reali dei dati
@@ -1548,17 +1548,17 @@
           la cancellazione dei dati o un nuovo addestramento.
           <a href="https://edpb.europa.eu/system/files/2024-12/edpb_opinion_202428_ai-models_en.pdf" target="_blank" rel="noopener noreferrer">Parere 28/2024 (PDF) ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></li>
         <li><strong>AI Act, modelli per uso generale (articolo 53).</strong> Chi
-          fornisce questi modelli nell'UE deve pubblicare una sintesi dei dati
+          fornisce questi modelli nell’UE deve pubblicare una sintesi dei dati
           di addestramento secondo il modello della Commissione (luglio 2025) e
-          avere una politica sul diritto d'autore. Gli obblighi valgono dal 2
-          agosto 2025; i controlli dell'Ufficio IA dal 2 agosto 2026. Per i
+          avere una politica sul diritto d’autore. Gli obblighi valgono dal 2
+          agosto 2025; i controlli dell’Ufficio IA dal 2 agosto 2026. Per i
           modelli già sul mercato prima del 2 agosto 2025, l’adeguamento è
           dovuto entro il 2 agosto 2027.
           <a href="https://digital-strategy.ec.europa.eu/en/faqs/template-general-purpose-ai-model-providers-summarise-their-training-content" target="_blank" rel="noopener noreferrer">FAQ della Commissione ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></li>
         <li><strong>OWASP Top 10 per le applicazioni LLM (2025).</strong> La voce
           LLM02, «divulgazione di informazioni sensibili», tratta anche i dati
           di addestramento e raccomanda di ripulirli o mascherarli prima
-          dell'addestramento.
+          dell’addestramento.
           <a href="https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/" target="_blank" rel="noopener noreferrer">LLM02:2025 ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></li>
       </ul>
       <p>
@@ -1639,7 +1639,7 @@ print(tok.decode(expected_ids))</code></pre>
       </p>
       <h3>6. Modello di file</h3>
       <p>
-        <a href="prefixes-template.json" download>Scarica il modello di file</a>:
+        <a href="prefixes-template.json" download>Scarica il file di esempio</a>:
         una voce inventata con tutti i campi, da riempire con le tue sequenze.
       </p>
     </section>
@@ -1674,7 +1674,7 @@ print(tok.decode(expected_ids))</code></pre>
         <dt id="g-impronta">Impronta (fingerprint)</dt>
         <dd>Un numero corto che identifica una sequenza di token senza conservarne il testo: qui sono i primi 6 byte di SHA-256 dei 32 ID. Serve a riconoscere un ricordo senza avere il testo originale.</dd>
         <dt id="g-sospetto">Sospetto di ricordo</dt>
-        <dd>Il rapporto fra quanto il modello originale si aspettava un testo e quanto se lo aspettava il gemello deduplicato: più è basso, più il testo è sospetto. È un indizio per l'ordine, non una prova.</dd>
+        <dd>Il rapporto fra quanto il modello originale si aspettava un testo e quanto se lo aspettava il gemello deduplicato: più è basso, più il testo è sospetto. È un indizio per l’ordine, non una prova.</dd>
         <dt id="g-quantizzazione">Quantizzazione</dt>
         <dd>Comprimere i numeri del modello usando meno bit, per farlo pesare di meno.</dd>
         <dt id="g-token-iniziali">Token iniziali coincidenti</dt>
@@ -1794,7 +1794,7 @@ print(tok.decode(expected_ids))</code></pre>
           OpenAI Cookbook, <a href="https://developers.openai.com/cookbook/examples/reproducible_outputs_with_the_seed_parameter" target="_blank" rel="noopener noreferrer">How to make your completions outputs consistent with the new seed parameter<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>.
         </li>
         <li>
-          Hans et al., 2024, <a href="https://arxiv.org/abs/2406.10209" target="_blank" rel="noopener noreferrer">Be like a Goldfish, Don't Memorize!<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (NeurIPS).
+          Hans et al., 2024, <a href="https://arxiv.org/abs/2406.10209" target="_blank" rel="noopener noreferrer">Be like a Goldfish, Don’t Memorize!<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (NeurIPS).
         </li>
         <li>
           Abadi et al., 2016, <a href="https://arxiv.org/abs/1607.00133" target="_blank" rel="noopener noreferrer">Deep Learning with Differential Privacy<span class="visually-hidden"> (si apre in una nuova finestra)</span></a> (CCS).

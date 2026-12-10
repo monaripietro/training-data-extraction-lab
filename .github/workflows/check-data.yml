@@ -35,6 +35,8 @@ jobs:
           node-version: 22
       - name: Test dei moduli JavaScript (nessuna installazione)
         run: node --test "tests/js/*.test.js"
+      - name: Controlla le pagine HTML (tag, id, ancore, link)
+        run: python3 scripts/check_html.py
       - name: Controlla l'albero finale
         run: bash scripts/check_no_pile.sh --tree
       - name: Controlla ogni commit della pull request
