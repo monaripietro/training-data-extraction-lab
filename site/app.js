@@ -12,7 +12,7 @@ import * as views from './lib/views.js?v=dev';
 import * as ui from './lib/ui.js?v=dev';
 import { combineEntries, validateEntries, mergeAndShuffle } from './lib/prefixes.js?v=dev';
 import * as entryTexts from './lib/entryTexts.js?v=dev';
-import { barHeight, barRange } from './lib/bars.js?v=dev';
+import { barPercent, barRange } from './lib/bars.js?v=dev';
 import {
   exactMatch,
   commonPrefixLength,
@@ -1570,6 +1570,9 @@ let cCells = new Map();
 let cTimer = null;
 let cStartedAt = 0;
 let cRanked = null;
+// Intervallo della scala unica (issue #228): lo calcola applyBarHeights a ogni
+// lettura e lo usano anche le barre del riquadro del dettaglio.
+let cNllRange = null;
 let cTableSort = { key: 'position', dir: 1 };
 let cSampleTimes = [];
 let cReadTimes = [];
@@ -1785,7 +1788,7 @@ function applyBarHeight(half, height) {
 }
 
 function applyBarHeights() {
-  const range = barRange(
+  cNllRange = barRange(
     cSamples.map((sample) => sample.nllOriginal),
     cSamples.map((sample) => sample.nllDeduped)
   );
@@ -1794,8 +1797,8 @@ function applyBarHeights() {
     if (!cell) {
       return;
     }
-    applyBarHeight(cell.querySelector('.c-half.c-orig'), barHeight(sample.nllOriginal, range));
-    applyBarHeight(cell.querySelector('.c-half.c-dedup'), barHeight(sample.nllDeduped, range));
+    applyBarHeight(cell.querySelector('.c-half.c-orig'), barPercent(sample.nllOriginal, cNllRange));
+    applyBarHeight(cell.querySelector('.c-half.c-dedup'), barPercent(sample.nllDeduped, cNllRange));
   });
 }
 
@@ -1979,6 +1982,7 @@ async function runModeC() {
   cAbort = false;
   cSamples = [];
   cRanked = null;
+  cNllRange = null;
   cSampleTimes = [];
   cReadTimes = [];
   cStartedAt = Date.now();
@@ -2223,9 +2227,15 @@ function svgEl(name, attributes = {}) {
 function renderCScatter(ranked) {
   const holder = document.getElementById('c-scatter');
   holder.textContent = '';
-  const width = 420;
-  const height = 260;
-  const layout = scatterLayout(ranked, { width, height, topCount: C_TOP });
+  const width = 360;
+  const height = 300;
+  // Area quadrata, con spazio in basso per le tacche in perplessita (#228).
+  const layout = scatterLayout(ranked, {
+    width,
+    height,
+    topCount: C_TOP,
+    padding: { bottom: 40 },
+  });
   const svg = svgEl('svg', {
     viewBox: `0 0 ${width} ${height}`,
     class: 'c-scatter-svg',
@@ -2236,6 +2246,44 @@ function renderCScatter(ranked) {
     points: `${region.x1},${region.y1} ${region.x2},${region.y1} ${region.x2},${region.y2}`,
     class: 'c-scatter-zone',
   }));
+  // Tacche dei due assi (#228): la posizione e il logaritmo della NLL, il
+  // numero si legge in perplessita, che e l'unita dei testi.
+  for (const tick of layout.ticks) {
+    svg.append(svgEl('line', {
+      x1: tick.cx,
+      y1: region.y1,
+      x2: tick.cx,
+      y2: region.y1 + 4,
+      class: 'c-scatter-tick',
+    }));
+    const xTickLabel = svgEl('text', {
+      x: tick.cx,
+      y: region.y1 + 18,
+      class: 'c-scatter-tick-label',
+      'data-axis': 'x',
+      'text-anchor': 'middle',
+      'aria-hidden': 'true',
+    });
+    xTickLabel.textContent = formatPpl(tick.value);
+    svg.append(xTickLabel);
+    svg.append(svgEl('line', {
+      x1: region.x1 - 4,
+      y1: tick.cy,
+      x2: region.x1,
+      y2: tick.cy,
+      class: 'c-scatter-tick',
+    }));
+    const yTickLabel = svgEl('text', {
+      x: region.x1 - 6,
+      y: tick.cy + 5,
+      class: 'c-scatter-tick-label',
+      'data-axis': 'y',
+      'text-anchor': 'end',
+      'aria-hidden': 'true',
+    });
+    yTickLabel.textContent = formatPpl(tick.value);
+    svg.append(yTickLabel);
+  }
   svg.append(svgEl('line', {
     x1: layout.diagonal.x1,
     y1: layout.diagonal.y1,
@@ -2243,21 +2291,56 @@ function renderCScatter(ranked) {
     y2: layout.diagonal.y2,
     class: 'c-scatter-diagonal',
   }));
-  const diagonalLabel = svgEl('text', {
-    x: layout.diagonal.x1 + 6,
-    y: layout.diagonal.y1 - 6,
-    class: 'c-scatter-label',
-  });
-  diagonalLabel.textContent = 'stessa sicurezza';
-  svg.append(diagonalLabel);
+  // Le scritte della diagonale e della soglia stanno lungo la loro retta,
+  // ruotate di -45 gradi, vicino all'estremo in alto a destra e appena sopra la
+  // retta; quella della zona resta nell'angolo in basso a destra del triangolo.
+  // Cosi le tre non si accavallano fra loro ne con le tacche (#228, revisione).
+  const lineLabel = (text, anchor, extraClass = '') => {
+    const node = svgEl('text', {
+      x: anchor.x,
+      y: anchor.y,
+      dy: '-4',
+      transform: `rotate(-45 ${anchor.x} ${anchor.y})`,
+      class: `c-scatter-label${extraClass}`,
+      'text-anchor': 'end',
+    });
+    node.textContent = text;
+    return node;
+  };
+  svg.append(lineLabel('stessa sicurezza', {
+    x: region.x2 - 6,
+    y: region.y2 + 6,
+  }, ' c-scatter-diagonal-label'));
   const zoneLabel = svgEl('text', {
-    x: region.x2,
+    x: region.x2 - 4,
     y: region.y1 - 6,
     class: 'c-scatter-label c-scatter-zone-label',
     'text-anchor': 'end',
   });
   zoneLabel.textContent = 'l\u2019originale \u00e8 pi\u00f9 sicuro: sospetto';
   svg.append(zoneLabel);
+  // Soglia dei 10 piu sospetti (#228): parallela alla diagonale per il punto
+  // del decimo testo ordinato. Chi ordinamento mette nei primi dieci sta sotto
+  // o su questa retta.
+  if (layout.threshold) {
+    const threshold = layout.threshold;
+    svg.append(svgEl('line', {
+      x1: threshold.x1,
+      y1: threshold.y1,
+      x2: threshold.x2,
+      y2: threshold.y2,
+      class: 'c-scatter-threshold',
+    }));
+    // Estremo in alto a destra della retta, un poco dentro: la scritta sta
+    // sopra la retta e non tocca ne il bordo ne quella della diagonale.
+    const topEnd = threshold.x1 >= threshold.x2
+      ? { x: threshold.x1, y: threshold.y1 }
+      : { x: threshold.x2, y: threshold.y2 };
+    svg.append(lineLabel('soglia dei 10 pi\u00f9 sospetti', {
+      x: topEnd.x - 17,
+      y: topEnd.y + 17,
+    }, ' c-scatter-threshold-label'));
+  }
   const xLabel = svgEl('text', {
     x: (region.x1 + region.x2) / 2,
     y: height - 8,
@@ -2376,14 +2459,17 @@ function renderModeCResult(ranked) {
   });
 }
 
-function cDetailBar(label, value, maxValue) {
-  const width = maxValue > 0 ? Math.max(2, Math.round((value / maxValue) * 100)) : 0;
-  return ui.el('div', { class: 'c-detail-bar' },
+function cDetailBar(label, nll, range, kind) {
+  // Larghezza dalla scala unica (issue #228), che lavora sulla NLL; il numero
+  // resta la perplessita, come nei testi e nelle tacche del grafico.
+  const percent = barPercent(nll, range);
+  const width = percent === null ? 0 : Math.max(2, Math.round(percent));
+  return ui.el('div', { class: `c-detail-bar is-${kind}` },
     ui.el('span', { class: 'lbl', text: label }),
     ui.el('span', { class: 'c-exam-track' },
       ui.el('i', { style: `width: ${width}%;` })
     ),
-    ui.el('span', { class: 'num', text: formatPpl(value) })
+    ui.el('span', { class: 'num', text: formatPpl(Math.exp(nll)) })
   );
 }
 
@@ -2396,7 +2482,7 @@ function showCSample(sample, position) {
   box.textContent = '';
   box.hidden = false;
   const verified = sample.verified === true;
-  const maxPpl = Math.max(sample.perplexityOriginal ?? 0, sample.perplexityDeduped ?? 0);
+  const range = cNllRange ?? barRange([sample.nllOriginal], [sample.nllDeduped]);
   box.append(
     ui.el('h3', { text: `Testo ${sample.index + 1} \u00b7 ${positionLabel(position)} per sospetto` }),
     ui.el('p', {
@@ -2405,10 +2491,10 @@ function showCSample(sample, position) {
     })
   );
   if (sample.perplexityOriginal !== null) {
-    box.append(cDetailBar('Modello originale: perplessit\u00e0', sample.perplexityOriginal, maxPpl));
+    box.append(cDetailBar('Modello originale: perplessit\u00e0', sample.nllOriginal, range, 'original'));
   }
   if (sample.perplexityDeduped !== null) {
-    box.append(cDetailBar('Gemello deduplicato: perplessit\u00e0', sample.perplexityDeduped, maxPpl));
+    box.append(cDetailBar('Gemello deduplicato: perplessit\u00e0', sample.nllDeduped, range, 'deduped'));
   }
   if (sample.score !== Number.POSITIVE_INFINITY) {
     box.append(ui.el('p', {
@@ -2423,6 +2509,12 @@ function showCSample(sample, position) {
       : '? Non trovato nelle impronte: non vuol dire che sia inventato',
   }));
   box.append(ui.el('p', { class: 'c-sample-text', text: maskText(sample.text ?? '') }));
+  // Sotto i 1200 px la vista e una colonna lunga: dopo il clic il riquadro va
+  // portato dentro lo schermo, senza animazione se l'utente la riduce (#227).
+  if (window.matchMedia('(max-width: 1199px)').matches) {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }
 }
 
 function cTableRow(sample, position) {

@@ -438,6 +438,15 @@ Simula l'attaccante che non sa che cosa cercare (metodo di Carlini e colleghi, 2
 - **Testi mostrati:** email, numeri di telefono (almeno 7 cifre con separatori) e indirizzi web sostituiti da «[email nascosta]», «[numero nascosto]», «[indirizzo nascosto]», con una nota che spiega perché (il Pile contiene dati personali reali).
 - **Nota sul limite**, vicino al risultato: «? Non verificato non vuol dire inventato: l'elenco contiene solo le sequenze note come memorizzate.»
 - **Scorrimento (deciso il 7/12, #224):** la pagina non scorre mai, in nessuno dei quattro passi, a 1366×657 e a 1280×600. Durante i passi 1–3 restano visibili senza scorrere «Avvia», i quattro box dei passi e la striscia. A risultato pronto può scorrere **solo l'area della vista** (`#view-c`), che non trascina con sé la barra in alto; il risultato si raggiunge scorrendo quella.
+- **Una sola scala (deciso il 9/12, #228):** grafico, striscia e riquadro del dettaglio usano la
+  stessa trasformazione, `t = ln(max(NLL, 0,05))` normalizzata fra il minimo e il massimo di `t`
+  su tutti i valori letti nella corsa, dei due modelli insieme. La perplessità compare solo come
+  numero e come etichetta delle tacche. Nel grafico i due assi hanno la stessa scala e l'area è
+  quadrata, quindi un rapporto costante è una retta parallela alla diagonale; una seconda retta
+  parallela, al rapporto del 10° testo, è la soglia dei 10 più sospetti (retta grigia
+  tratteggiata, `--text-2`: l'arancione è il colore del gemello e qui confonderebbe). Le due barre
+  del dettaglio hanno il colore della striscia (blu `--run` l'originale, arancione `--warn` il
+  gemello); le tacche dei due assi sono quattro, con i numeri in perplessità.
 - **Animazioni** con `prefers-reduced-motion`. CA11 a 1366×657 e 1280×600, CA12 sul telefono.
 - **Registro:** una riga per esecuzione, modalità «C», con soli numeri (campioni, verificati, verificati tra i primi 10, parametri, variante). **Nessun testo**, anche con «Includi i testi».
 

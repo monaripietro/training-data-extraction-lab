@@ -4,6 +4,9 @@
 // compaiono una per volta quando finisce la lettura vera di quel testo. Al
 // passo 2 si vede la legenda; il segno \u2713 del passo 3 resta com'\u00e8.
 //
+// La scala comune \u00e8 quella dell'issue #228: il logaritmo della NLL
+// normalizzato fra minimo e massimo dei due modelli, non la NLL lineare.
+//
 //   node tests/e2e/layout-211.mjs
 //
 // Chromium senza interfaccia, sito servito in locale su loopback,
@@ -48,17 +51,25 @@ function nllOf(index, kind) {
   return kind === 'original' ? 1 + index * 0.1 : 9 - index * 0.05;
 }
 
+// Scala unica dell'issue #228: t = ln(max(NLL, 0,05)), normalizzata fra il
+// minimo e il massimo di t su tutti i valori dei due modelli.
+const FLOOR = 0.05;
+
+function logOf(value) {
+  return Math.log(Math.max(value, FLOOR));
+}
+
 function sharedRange() {
   const values = [];
   for (let index = 0; index < SAMPLES; index += 1) {
-    values.push(nllOf(index, 'original'), nllOf(index, 'deduped'));
+    values.push(logOf(nllOf(index, 'original')), logOf(nllOf(index, 'deduped')));
   }
   return { min: Math.min(...values), max: Math.max(...values) };
 }
 
 function expectedHeight(index, kind) {
   const { min, max } = sharedRange();
-  return ((nllOf(index, kind) - min) / (max - min)) * 100;
+  return ((logOf(nllOf(index, kind)) - min) / (max - min)) * 100;
 }
 
 async function startServer() {
