@@ -70,6 +70,31 @@ test('le tacche degli assi sono etichettate in perplessità (#228)', async () =>
   );
 });
 
+test('le scritte delle tacche sono leggibili e la soglia non e arancione (#228, revisione)', async () => {
+  const css = await readFile(CSS_URL, 'utf-8');
+  const labels = rulesMatching(css, '.c-scatter-tick-label');
+  assert.ok(labels.length > 0, 'manca la regola .c-scatter-tick-label');
+  const size = labels[0].body.match(/font-size:\s*(\d+(?:\.\d+)?)px/);
+  assert.ok(size, 'la scritta della tacca non ha una dimensione in px');
+  assert.ok(
+    Number(size[1]) >= 13,
+    `tacche di ${size[1]} px nel disegno: a schermo sono meno di 10 px e non si leggono in aula`
+  );
+  const threshold = rulesMatching(css, '.c-scatter-threshold');
+  assert.ok(threshold.length > 0, 'manca la regola .c-scatter-threshold');
+  assert.ok(
+    threshold[0].body.includes('var(--text-2)'),
+    'la soglia non deve usare il colore del gemello (--warn): nel grafico sembrerebbe '
+      + 'riguardare il gemello'
+  );
+  const thresholdLabel = rulesMatching(css, '.c-scatter-threshold-label');
+  assert.ok(thresholdLabel.length > 0, 'manca la regola .c-scatter-threshold-label');
+  assert.ok(
+    thresholdLabel[0].body.includes('var(--text-2)'),
+    'la scritta della soglia deve avere lo stesso colore della retta'
+  );
+});
+
 test('i titoli degli assi e la diagonale restano quelli di prima (#228)', async () => {
   const app = await readFile(APP_URL, 'utf-8');
   const html = await readFile(HTML_URL, 'utf-8');

@@ -5,7 +5,9 @@
 //
 //   2. il grafico ha la diagonale, la retta della soglia dei 10 piu sospetti
 //      (con la sua scritta) e 3-5 tacche per asse etichettate in perplessita:
-//      i dieci punti cerchiati stanno sotto la soglia o sulla soglia;
+//      i dieci punti cerchiati stanno sotto la soglia o sulla soglia. Le
+//      scritte delle tacche sono tutte diverse, crescenti, alte almeno 10 px e
+//      non si sovrappongono; con 5 testi a NLL 9 la tacca piu alta supera 1000;
 //   3. con 95 testi a NLL fra 1 e 3 e 5 testi a NLL 9 sul gemello, i 95 punti
 //      normali occupano almeno il 40% della larghezza e dell'altezza utili, e
 //      nella striscia l'altezza mediana delle barre sta fra il 20% e l'80%;
@@ -195,8 +197,6 @@ async function measureChart(page) {
         }
         : null,
       thresholdLabel: document.querySelector('#c-scatter .c-scatter-threshold-label')?.textContent ?? '',
-      tickLabels: Array.from(document.querySelectorAll('#c-scatter .c-scatter-tick-label'))
-        .map((label) => label.textContent),
     };
   });
 }
@@ -220,6 +220,31 @@ async function measureStrip(page) {
       lowest: heights[0],
       highest: heights[heights.length - 1],
     };
+  });
+}
+
+// Tacche dei due assi, separate da data-axis: scritta, valore numerico (il
+// formato italiano mette il punto fra le migliaia e la virgola nei decimali) e
+// riquadro sullo schermo.
+async function measureTicks(page) {
+  return page.evaluate(() => {
+    const read = (axis) => Array.from(
+      document.querySelectorAll(`#c-scatter .c-scatter-tick-label[data-axis="${axis}"]`)
+    ).map((label) => {
+      const rect = label.getBoundingClientRect();
+      return {
+        text: label.textContent,
+        value: Number(label.textContent.replace(/\./g, '').replace(',', '.')),
+        rect: {
+          left: rect.left,
+          right: rect.right,
+          top: rect.top,
+          bottom: rect.bottom,
+          height: rect.height,
+        },
+      };
+    });
+    return { x: read('x'), y: read('y') };
   });
 }
 
@@ -341,6 +366,65 @@ function checkTopItems(label, items) {
   }
 }
 
+function checkTicks(label, ticks, options = {}) {
+  for (const axis of ['x', 'y']) {
+    const list = ticks[axis];
+    assert.ok(
+      list.length >= 3 && list.length <= 5,
+      `${label}, asse ${axis}: ${list.length} tacche, attese da 3 a 5`
+    );
+    const values = list.map((tick) => tick.value);
+    for (const value of values) {
+      assert.ok(Number.isFinite(value), `${label}, asse ${axis}: tacca senza numero`);
+    }
+    assert.deepEqual(
+      [...values].sort((left, right) => left - right),
+      values,
+      `${label}, asse ${axis}: tacche non crescenti (${values.join(', ')})`
+    );
+    assert.equal(
+      new Set(list.map((tick) => tick.text)).size,
+      list.length,
+      `${label}, asse ${axis}: due tacche con la stessa scritta (${list.map((t) => t.text).join(', ')})`
+    );
+    if (options.high) {
+      const highest = Math.max(...values);
+      assert.ok(
+        highest >= 1000,
+        `${label}, asse ${axis}: la tacca piu alta vale ${highest}, attesa almeno 1000`
+      );
+    }
+    for (const tick of list) {
+      assert.ok(
+        tick.rect.height >= 10,
+        `${label}, asse ${axis}: la scritta \u00ab${tick.text}\u00bb e alta ${tick.rect.height.toFixed(1)} px `
+          + '(minimo 10 px)'
+      );
+    }
+    const sorted = [...list].sort((left, right) => (
+      axis === 'x' ? left.rect.left - right.rect.left : left.rect.top - right.rect.top
+    ));
+    for (let index = 1; index < sorted.length; index += 1) {
+      const previous = sorted[index - 1];
+      const current = sorted[index];
+      if (axis === 'x') {
+        assert.ok(
+          previous.rect.right <= current.rect.left + 0.5,
+          `${label}: le scritte \u00ab${previous.text}\u00bb e \u00ab${current.text}\u00bb si sovrappongono`
+        );
+      } else {
+        assert.ok(
+          previous.rect.bottom <= current.rect.top + 0.5,
+          `${label}: le scritte \u00ab${previous.text}\u00bb e \u00ab${current.text}\u00bb si sovrappongono`
+        );
+      }
+    }
+  }
+  const describe = (axis) => ticks[axis].map((tick) => tick.text).join(' \u00b7 ');
+  return `${ticks.x.length} tacche per asse (${describe('x')}), alte `
+    + `${Math.min(...ticks.x.map((tick) => tick.rect.height)).toFixed(1)} px, senza sovrapposizioni`;
+}
+
 async function main() {
   const server = track(await startServer());
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -401,19 +485,12 @@ async function main() {
           + `(cy ${ring.cy.toFixed(1)} contro ${yOnThreshold.toFixed(1)})`
       );
     }
-    assert.ok(
-      chart.tickLabels.length >= 6 && chart.tickLabels.length <= 10,
-      `tacche disegnate: ${chart.tickLabels.length} (attese da 6 a 10, 3-5 per asse)`
-    );
-    for (const label of chart.tickLabels) {
-      assert.match(label, /^[\d.,]+$/, `tacca non numerica: ${label}`);
-    }
     report(
-      'soglia e tacche',
-      `soglia \u00ab${chart.thresholdLabel}\u00bb con i 10 cerchiati sotto o sulla retta, `
-        + `${chart.tickLabels.length / 2} tacche per asse in perplessita `
-        + `(${chart.tickLabels.slice(0, chart.tickLabels.length / 2).join(' \u00b7 ')})`
+      'soglia dei 10',
+      `soglia \u00ab${chart.thresholdLabel}\u00bb con i ${rings.length} cerchiati sotto o sulla retta`
     );
+    const ticks = await measureTicks(page);
+    report('tacche in perplessita, 1366x768', checkTicks('1366x768', ticks, { high: true }));
 
     const strip = await measureStrip(page);
     assert.equal(strip.count, SAMPLES * 2, `barre nella striscia: ${strip.count}`);
@@ -466,6 +543,8 @@ async function main() {
       `testo ${third + 1}: gemello ${detail.tokens.warn}, originale ${detail.tokens.run}`
     );
 
+    report('tacche in perplessita, 1470x830', checkTicks('1470x830', await measureTicks(page)));
+
     checkTopItems('1470x830', await measureTop(page));
     report('primi 10 a 1470x830', 'dieci voci alte uguale, nessuna va a capo');
     await page.screenshot({ path: join(SHOTS, 'risultato-1470x830-scuro.png') });
@@ -496,6 +575,7 @@ async function main() {
       `390x844: il riquadro finisce sotto lo schermo `
         + `(bottom ${detail.rect.bottom.toFixed(1)} contro ${detail.innerHeight})`
     );
+    report('tacche in perplessita, 390x844', checkTicks('390x844', await measureTicks(page)));
     report(
       'telefono, riquadro in vista',
       `#c-detail dentro la finestra dopo il clic (${detail.rect.top.toFixed(0)}-`
