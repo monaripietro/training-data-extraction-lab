@@ -3,7 +3,7 @@
 // nel pannello del registro), nessun avviso alla chiusura senza modalita
 // avanzata, e a risultato pronto la C offre \u00abCopia il risultato per la classe\u00bb.
 // La riga dice \u00abno\u00bb quando la corsa non e completa: qui il caso delle impronte
-// non disponibili, dove nessun testo puo essere verificato.
+// non valide, dove nessun testo puo essere verificato.
 //
 //   node tests/e2e/registro-d14.mjs
 //
@@ -287,14 +287,17 @@ async function main() {
     await context.close();
   }
 
-  /* ---- impronte non disponibili: la riga dice no (#230, revisione) ---- */
+  /* ---- impronte non valide: la riga dice no (#230, revisione) ---- */
   {
     const { context, page } = await newSession(browser, config, {
       viewport: { width: 1280, height: 800 },
     });
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
     await context.route('**/fingerprints/memorized-70m.json*', (route) => {
-      route.fulfill({ status: 404, body: 'not found' });
+      // File non valido, non mancante: una 404 farebbe scrivere a Chromium
+      // \u00abFailed to load resource\u00bb in console e il controllo finale
+      // fallirebbe (#230, revisione).
+      route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
     });
     await page.goto(`${origin}/#c`);
     await page.waitForTimeout(150);
@@ -323,9 +326,9 @@ async function main() {
       'no',
       'senza verifica la corsa non e completa: la riga non deve entrare nei totali della classe'
     );
-    assert.equal(fields[3], '0', 'senza impronte non ci sono testi verificati');
+    assert.equal(fields[3], '0', 'con le impronte non valide non ci sono testi verificati');
     report(
-      'impronte non disponibili',
+      'impronte non valide',
       `la riga finisce con "no" (${fields[2]} testi, 0 verificati): "${row}"`
     );
     await context.close();
