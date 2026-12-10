@@ -34,7 +34,7 @@
         <button type="button" data-variant="fp32" aria-pressed="true" title="fp32 · 282 MB">fp32 <small>282 MB</small></button>
         <button type="button" data-variant="q8" aria-pressed="false" title="q8 · 71 MB">q8 <small>71 MB</small></button>
       </div>
-      <button type="button" class="btn" id="open-log">Registro <span class="badge num" id="log-badge">0</span></button>
+      <button type="button" class="btn" id="open-log" hidden>Registro <span class="badge num" id="log-badge">0</span></button>
       <a class="btn" id="open-guide" href="guida.html" target="_blank" rel="noopener noreferrer">Guida ↗<span class="visually-hidden"> (si apre in una nuova finestra)</span></a>
       <button type="button" class="btn" id="open-prefixes">Prefissi</button>
       <button type="button" class="btn" id="more-toggle" aria-expanded="false" aria-controls="more-panel" aria-label="Altre azioni">⋯</button>
@@ -106,7 +106,6 @@
                 <div><dt>Prefisso</dt><dd>L’inizio giusto di una sequenza memorizzata: 32 token dati al modello. <a href="guida.html#s7" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
                 <div><dt>Controllo</dt><dd>Un falso prefisso, inventato: il modello non può conoscerlo. <a href="guida.html#s10" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
                 <div><dt>Modalità A, B, C</dt><dd>Alla cieca; con i prefissi noti, su un modello o in confronto; generazione libera con verifica. <a href="guida.html#s7b" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
-                <div><dt>Registro</dt><dd>L’elenco dei tentativi, esportabile. <a href="guida.html#come-si-usa" target="_blank" rel="noopener noreferrer">Approfondisci<span class="visually-hidden"> (si apre in una nuova finestra)</span></a></dd></div>
               </dl>
             </details>
           </div>
@@ -181,6 +180,15 @@
           <p class="credits">
             Progetto di Pietro Monari · piano e revisione con Claude Code
             (Anthropic) · sviluppo con Mistral Vibe (Mistral AI)
+          </p>
+          <p class="adv-footer">
+            <button type="button" class="adv-switch" id="adv-switch-footer" role="switch" aria-checked="false" title="Ctrl+Alt+A (Mac: ⌃⌥A)">
+              <span class="knob" aria-hidden="true"></span>Modalità avanzata
+            </button>
+          </p>
+          <p class="hint adv-footer-note">
+            Per chi tiene il corso: accende registro, esportazione CSV e
+            «Esecuzione completa». Per i partecipanti non serve.
           </p>
         </footer>
       </section>
@@ -401,6 +409,13 @@
             <div id="c-detail" class="card c-detail" hidden></div>
             <div id="c-result" hidden>
               <p id="c-summary" class="c-summary"></p>
+              <p class="c-class-row" id="c-class-row" hidden>
+                <button type="button" class="btn" id="c-class-copy">Copia il risultato per la classe</button>
+              </p>
+              <p class="c-class-fallback" id="c-class-fallback" hidden>
+                <label class="visually-hidden" for="c-class-text">Riga per la classe</label>
+                <input type="text" id="c-class-text" readonly>
+              </p>
               <div class="c-notes">
                 <p class="note">? Non verificato non vuol dire inventato: l’elenco contiene solo le sequenze note come memorizzate.</p>
                 <p class="legend">
@@ -436,9 +451,6 @@
   <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
     <header>
       <h2 id="drawer-title">Registro dei tentativi</h2>
-      <button type="button" class="adv-switch" id="adv-switch" role="switch" aria-checked="false" title="Ctrl+Alt+A (Mac: ⌃⌥A)">
-        <span class="knob" aria-hidden="true"></span>Modalità avanzata
-      </button>
       <span class="spacer"></span>
       <button type="button" class="btn ghost" id="close-log" aria-label="Chiudi il registro">✕</button>
     </header>

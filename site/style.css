@@ -1476,6 +1476,17 @@ label {
   color: var(--text-3);
 }
 
+/* Interruttore della modalita avanzata nel pie' di pagina (D14, #230). Le due
+   regole hanno la stessa specificita' di \.inizio-footer p e vengono dopo. */
+.inizio-footer .adv-footer {
+  margin: 12px 0 0;
+}
+
+.inizio-footer .adv-footer-note {
+  max-width: 46em;
+  margin: 6px 0 0;
+}
+
 /* ---------- Tour guidato ---------- */
 .tour-scrim {
   position: fixed;
@@ -2019,6 +2030,23 @@ body.drawer-open .drawer {
 
 .c-summary {
   font-size: 13.5px;
+}
+
+/* Riga per la classe (D14, #230): pulsante secondario sotto la frase, e campo
+   di sola lettura quando gli appunti non sono disponibili. */
+.c-class-row,
+.c-class-fallback {
+  margin: 6px 0 0;
+}
+
+.c-class-fallback input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
 }
 
 .c-summary strong {
