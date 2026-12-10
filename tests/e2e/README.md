@@ -60,6 +60,13 @@ installato in una directory a parte):
   normali non stanno schiacciati in un angolo, la soglia dei 10 è disegnata e i
   punti cerchiati stanno sotto la retta, le barre del dettaglio sono larghe
   quanto quelle del quadratino è alto e hanno gli stessi colori in tema chiaro e
-  scuro, e a 390×844 il riquadro entra nello schermo dopo il clic.
+  scuro, e a 390×844 il riquadro entra nello schermo dopo il clic;
+- `node tests/e2e/registro-d14.mjs` — D14 (issue #230): a modalità avanzata
+  spenta non c'è il pulsante Registro (nemmeno nel pannello del telefono) e
+  chiudere la pagina non chiede conferma; accesa dal piè di pagina di Inizio
+  tornano pulsante, righe raccolte prima e avviso alla chiusura; nella C, a
+  390×844 e 1280×800, «Copia il risultato per la classe» mette negli appunti
+  una riga TSV di sei campi con i numeri della frase a schermo, e senza appunti
+  la riga compare in un campo di sola lettura già selezionato.
 
 Gli screenshot finiscono in `tests/e2e/screenshots/<issue>/`.

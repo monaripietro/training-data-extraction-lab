@@ -473,7 +473,8 @@ Simula l'attaccante che non sa che cosa cercare (metodo di Carlini e colleghi, 2
 - **Nessun avviso alla chiusura** della pagina.
 - **Pagina Inizio:**
   - il glossario perde la riga «registro»;
-  - il tour passa da 6 a 5 passi (si toglie l'ultimo);
+  - il tour passa da 8 a 7 passi (si toglie l'ultimo, «Il registro»; la issue #230 diceva
+    «da 6 a 5», ma il tour ne aveva già otto);
   - il piè di pagina ospita l'interruttore «Modalità avanzata» (`role="switch"`, `aria-checked`), con una riga di spiegazione rivolta al formatore.
 - **Modalità C, a risultato pronto:** sotto la frase del risultato, il pulsante **«Copia il risultato per la classe»** (secondario, non primario).
   - Copia negli appunti **una sola riga TSV**, senza intestazione, con 6 colonne in quest'ordine:
