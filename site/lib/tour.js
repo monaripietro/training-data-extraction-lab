@@ -50,13 +50,6 @@ export const TOUR_STEPS = [
     text: 'Il modello scrive 100 testi da solo; il lab li ordina per sospetto di ricordo e verifica quali sono nei dati di addestramento.',
     guide: 'guida.html#s13',
   },
-  {
-    targetId: 'open-log',
-    view: null,
-    title: 'Il registro',
-    text: 'Ogni tentativo resta in memoria e si può copiare o esportare. Chiudi la pagina e il registro sparisce: niente resta nel browser.',
-    guide: 'guida.html#come-si-usa',
-  },
 ];
 
 export function stepAt(index) {

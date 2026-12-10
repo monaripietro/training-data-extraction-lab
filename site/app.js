@@ -28,6 +28,7 @@ import { TOUR_STEPS, hasNext, hasPrev } from './lib/tour.js?v=dev';
 import * as experimentLog from './lib/log.js?v=dev';
 import * as fingerprints from './lib/fingerprints.js?v=dev';
 import { meanNll, suspicionScore, rank, resultSentence, perplexity, formatPpl, formatRatio, positionLabel } from './lib/suspicion.js?v=dev';
+import { classRow, isCompleteRun } from './lib/classRow.js?v=dev';
 import { scatterLayout } from './lib/scatter.js?v=dev';
 import { maskText } from './lib/mask.js?v=dev';
 import { noteFor, validateNotes } from './lib/prefix-notes.js?v=dev';
@@ -597,6 +598,9 @@ function setTrainerToolsVisibility() {
   document.getElementById('trainer-tools').hidden = ui.trainerToolsHidden(
     advancedMode
   );
+  // Registro, esportazione e «Esecuzione completa» sono roba da formatore
+  // (D14, #230): il registro continua a raccogliersi, ma si vede solo qui.
+  document.getElementById('open-log').hidden = !advancedMode;
   document.getElementById('batch-tab').hidden = !advancedMode;
   document.getElementById('tools-tab').hidden = !advancedMode;
   document.getElementById('adv-flag').hidden = !advancedMode;
@@ -612,6 +616,9 @@ function setAdvancedMode(active) {
     advancedSwitch.setAttribute('aria-checked', String(active));
   }
   setTrainerToolsVisibility();
+  if (!active && !document.getElementById('drawer').hidden) {
+    closeLogDrawer();
+  }
   renderPrefixList();
   updatePrefixBoxes();
   showToast(active ? 'Modalità avanzata attiva' : 'Modalità avanzata disattivata');
@@ -1989,6 +1996,8 @@ async function runModeC() {
   document.getElementById('c-run').disabled = true;
   document.getElementById('c-stop').hidden = false;
   document.getElementById('c-result').hidden = true;
+  document.getElementById('c-class-row').hidden = true;
+  document.getElementById('c-class-fallback').hidden = true;
   document.getElementById('c-detail').hidden = true;
   document.getElementById('c-exam').hidden = true;
   resetCLiveArea();
@@ -2441,6 +2450,9 @@ function renderModeCResult(ranked) {
   });
   renderCScatter(ranked);
   resetCTableView();
+  document.getElementById('c-class-fallback').hidden = true;
+  document.getElementById('c-class-text').value = '';
+  document.getElementById('c-class-row').hidden = false;
   document.getElementById('c-result').hidden = false;
   document.getElementById('c-exam').hidden = true;
   document.getElementById('view-c').classList.add('is-done');
@@ -2471,6 +2483,44 @@ function cDetailBar(label, nll, range, kind) {
     ),
     ui.el('span', { class: 'num', text: formatPpl(Math.exp(nll)) })
   );
+}
+
+// Riga per la classe (D14, docs/UX.md §19): soli numeri, nessun testo.
+function classRowText() {
+  const ranked = cRanked ?? [];
+  const read = ranked.filter(
+    (sample) => sample.nllOriginal !== null && sample.nllDeduped !== null
+  );
+  return classRow({
+    date: new Date(),
+    variant: currentVariant(),
+    total: read.length,
+    verified: ranked.filter((sample) => sample.verified === true).length,
+    verifiedTop10: ranked.slice(0, C_TOP).filter((sample) => sample.verified === true).length,
+    // #230, revisione: non basta `!cAbort`. Una corsa e completa solo con tutti
+    // i testi scritti, letti da entrambi i modelli e verificati.
+    complete: isCompleteRun(ranked, C_SAMPLES),
+  });
+}
+
+async function copyClassRow() {
+  const text = classRowText();
+  const fallback = document.getElementById('c-class-fallback');
+  const field = document.getElementById('c-class-text');
+  try {
+    if (!navigator.clipboard?.writeText) {
+      throw new Error('appunti non disponibili');
+    }
+    await navigator.clipboard.writeText(text);
+    fallback.hidden = true;
+    showToast('Riga copiata: incollala nel foglio della classe');
+  } catch {
+    // Appunti non disponibili: la riga compare in un campo già selezionato.
+    field.value = text;
+    fallback.hidden = false;
+    field.focus();
+    field.select();
+  }
 }
 
 function showCSample(sample, position) {
@@ -2809,6 +2859,9 @@ function focusablesInDrawer() {
 }
 
 function openLogDrawer() {
+  if (!advancedMode) {
+    return;
+  }
   logDrawerReturnFocus = document.getElementById('open-log');
   document.getElementById('drawer').hidden = false;
   document.getElementById('scrim').hidden = false;
@@ -3071,9 +3124,12 @@ function init() {
     }
   });
   document.getElementById('log-csv').addEventListener('click', exportCsv);
+  document.getElementById('c-class-copy').addEventListener('click', copyClassRow);
   document.getElementById('log-copy-tsv').addEventListener('click', copyLogTsv);
+  // D14 (#230): nessun avviso alla chiusura fuori dalla modalita avanzata, e
+  // nemmeno quando il registro e vuoto.
   window.addEventListener('beforeunload', (event) => {
-    if (attempts.length > 0) {
+    if (advancedMode && attempts.length > 0) {
       event.preventDefault();
       event.returnValue = '';
     }

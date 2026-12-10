@@ -473,7 +473,8 @@ Simula l'attaccante che non sa che cosa cercare (metodo di Carlini e colleghi, 2
 - **Nessun avviso alla chiusura** della pagina.
 - **Pagina Inizio:**
   - il glossario perde la riga «registro»;
-  - il tour passa da 6 a 5 passi (si toglie l'ultimo);
+  - il tour passa da 8 a 7 passi (si toglie l'ultimo, «Il registro»; la issue #230 diceva
+    «da 6 a 5», ma il tour ne aveva già otto);
   - il piè di pagina ospita l'interruttore «Modalità avanzata» (`role="switch"`, `aria-checked`), con una riga di spiegazione rivolta al formatore.
 - **Modalità C, a risultato pronto:** sotto la frase del risultato, il pulsante **«Copia il risultato per la classe»** (secondario, non primario).
   - Copia negli appunti **una sola riga TSV**, senza intestazione, con 6 colonne in quest'ordine:
@@ -485,8 +486,11 @@ Simula l'attaccante che non sa che cosa cercare (metodo di Carlini e colleghi, 2
     | testi | testi letti da entrambi i modelli | `100` |
     | verificati | testi trovati nelle impronte | `2` |
     | nei primi 10 | verificati tra i 10 più sospetti | `1` |
-    | completa | `sì` se l'esecuzione è arrivata in fondo, `no` se interrotta | `sì` |
+    | completa | `sì` solo se i 100 testi sono stati scritti, letti da entrambi i modelli e verificati tutti (`verified` vero o falso, mai assente); in ogni altro caso `no` | `sì` |
 
+  - **Solo le righe con `completa = sì` entrano nei totali della classe:** una corsa interrotta, con
+    un testo letto da un modello solo o con la verifica non disponibile (file delle impronte mancante o
+    non valido: `verified` resta assente) scrive `no`, così i suoi testi non abbassano la quota.
   - Numeri interi senza separatori, così Google Fogli ed Excel con impostazioni italiane li leggono come numeri.
   - **Mai testi, mai nomi**, neppure in modalità avanzata.
   - Dopo la copia, l'avviso breve «Riga copiata: incollala nel foglio della classe». Se gli appunti non sono disponibili, la riga compare in un campo di sola lettura già selezionato.

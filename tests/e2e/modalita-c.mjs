@@ -320,7 +320,9 @@ async function main() {
     assert.ok(!detail.includes('pippo@'), 'email in chiaro');
     report('T6 dati personali', 'il testo con email, telefono e URL mostra solo [email nascosta], [numero nascosto] e [indirizzo nascosto]; "2011" e "3.8.1" restano visibili');
 
-    /* ---- T7: registro ---- */
+    /* ---- T7: registro (solo in modalita avanzata, D14) ---- */
+    await page.keyboard.press('Control+Alt+KeyA');
+    await page.waitForFunction(() => !document.getElementById('open-log').hidden, null, { timeout: 10000 });
     await page.click('#open-log');
     await page.waitForSelector('#drawer:not([hidden])');
     const row = await page.evaluate(() => {
