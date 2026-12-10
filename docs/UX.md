@@ -506,7 +506,8 @@ Testi scritti nella issue #231, su questi contenuti.
 - `formatore.html`: nuova sezione «Il foglio della classe» (`#foglio`, dopo la scaletta). Contiene:
   - come preparare un foglio Google condiviso in modifica con il link;
   - la riga di intestazione da incollare (le 6 colonne sopra);
-  - le formule di somma (testi, verificati, nei primi 10, solo le righe con `completa = sì`);
+  - le formule di somma (testi, verificati, nei primi 10, solo le righe con `completa = sì`), con le
+    etichette in G (G2…G7) e le formule in H (H2…H7), così le une non coprono le altre;
   - come leggere il totale: quota di ricordi sul totale dei testi e precisione dell'ordinamento nei primi 10;
   - l'avvertenza di non scrivere nomi;
   - un esempio numerico inventato con le due quote (10,7% e 48%) e la cautela di non mescolare varianti;

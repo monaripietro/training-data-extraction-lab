@@ -192,27 +192,28 @@
 
       <h3>Le formule</h3>
       <p>
-        Fuori dalle colonne dei dati, per esempio in G, metti i totali a partire
-        dalla riga 2. Le formule usano il punto e virgola, come vuole Fogli in
-        italiano; se il foglio è in inglese vanno scritte con la virgola.
+        Fuori dalle colonne dei dati servono due colonne: le <strong>etichette in
+        G</strong>, da G2 a G7, e le <strong>formule in H</strong>, accanto a
+        ciascuna etichetta. Le formule usano il punto e virgola, come vuole Fogli
+        in italiano; se il foglio è in inglese vanno scritte con la virgola.
       </p>
       <div class="g-table">
         <table>
           <thead>
-            <tr><th scope="col">Cella</th><th scope="col">Formula</th><th scope="col">Che cosa conta</th></tr>
+            <tr><th scope="col">Etichetta in G</th><th scope="col">Formula in H</th><th scope="col">Che cosa conta</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">G2 — testi letti</th><td data-label="Formula"><code>=SOMMA.SE(F:F;"sì";C:C)</code></td><td data-label="Che cosa conta">la colonna «testi» delle sole righe complete</td></tr>
-            <tr><th scope="row">G3 — ricordi trovati</th><td data-label="Formula"><code>=SOMMA.SE(F:F;"sì";D:D)</code></td><td data-label="Che cosa conta">la colonna «verificati» delle righe complete</td></tr>
-            <tr><th scope="row">G4 — ricordi nei primi 10</th><td data-label="Formula"><code>=SOMMA.SE(F:F;"sì";E:E)</code></td><td data-label="Che cosa conta">la colonna «nei primi 10» delle righe complete</td></tr>
-            <tr><th scope="row">G5 — righe complete</th><td data-label="Formula"><code>=CONTA.SE(F:F;"sì")</code></td><td data-label="Che cosa conta">quante corse sono arrivate in fondo</td></tr>
-            <tr><th scope="row">G6 — quota di ricordi</th><td data-label="Formula"><code>=G3/G2</code></td><td data-label="Che cosa conta">quanti testi letti sono risultati pezzi dei dati di addestramento</td></tr>
-            <tr><th scope="row">G7 — precisione dei primi 10</th><td data-label="Formula"><code>=G4/(10*G5)</code></td><td data-label="Che cosa conta">quanti dei testi messi tra i dieci più sospetti erano davvero ricordi</td></tr>
+            <tr><th scope="row">G2 — testi letti</th><td data-label="Formula in H">H2: <code>=SOMMA.SE(F:F;"sì";C:C)</code></td><td data-label="Che cosa conta">la colonna «testi» delle sole righe complete</td></tr>
+            <tr><th scope="row">G3 — ricordi trovati</th><td data-label="Formula in H">H3: <code>=SOMMA.SE(F:F;"sì";D:D)</code></td><td data-label="Che cosa conta">la colonna «verificati» delle righe complete</td></tr>
+            <tr><th scope="row">G4 — ricordi nei primi 10</th><td data-label="Formula in H">H4: <code>=SOMMA.SE(F:F;"sì";E:E)</code></td><td data-label="Che cosa conta">la colonna «nei primi 10» delle righe complete</td></tr>
+            <tr><th scope="row">G5 — righe complete</th><td data-label="Formula in H">H5: <code>=CONTA.SE(F:F;"sì")</code></td><td data-label="Che cosa conta">quante corse sono complete (tutti i testi scritti, letti dai due modelli e verificati)</td></tr>
+            <tr><th scope="row">G6 — quota di ricordi</th><td data-label="Formula in H">H6: <code>=H3/H2</code></td><td data-label="Che cosa conta">quanti testi letti sono risultati pezzi dei dati di addestramento</td></tr>
+            <tr><th scope="row">G7 — precisione dei primi 10</th><td data-label="Formula in H">H7: <code>=H4/(10*H5)</code></td><td data-label="Che cosa conta">quanti dei testi messi tra i dieci più sospetti erano davvero ricordi</td></tr>
           </tbody>
         </table>
       </div>
       <p>
-        Formatta G6 e G7 come percentuale (Formato → Numero → Percentuale).
+        Formatta H6 e H7 come percentuale (Formato → Numero → Percentuale).
         Le righe con <code>no</code> nell'ultima colonna restano nel foglio ma non
         entrano in nessun totale: sono corse interrotte, o con un testo letto da
         un modello solo, o con la verifica non disponibile.
@@ -221,22 +222,22 @@
       <h3>Come leggerle in aula</h3>
       <p>
         Esempio inventato, con venti righe complete su ventiquattro:
-        G2 = 2.000 testi, G3 = 214 ricordi, G4 = 96, G5 = 20. Allora
-        G6 = 214/2.000 = <strong>10,7%</strong>: circa un testo su dieci, scelto a
+        H2 = 2.000 testi, H3 = 214 ricordi, H4 = 96, H5 = 20. Allora
+        H6 = 214/2.000 = <strong>10,7%</strong>: circa un testo su dieci, scelto a
         caso, risulta un pezzo dei dati di addestramento. E
-        G7 = 96/(10 × 20) = 96/200 = <strong>48%</strong>: tra i dieci più
+        H7 = 96/(10 × 20) = 96/200 = <strong>48%</strong>: tra i dieci più
         sospetti quasi uno su due era davvero un ricordo. Il confronto tra i due
         numeri è il punto dell'incontro: l'ordinamento per sospetto trova molto
         più di quanto troverebbe il caso.
       </p>
       <ul>
-        <li>Soldi e tempo: una corsa completa dura pochi minuti, ma i modelli
+        <li>Tempi e rete: una corsa completa dura pochi minuti, ma i modelli
           vanno caricati una volta per postazione; se la rete non basta, la
           classe può fare meno corse e sommarle lo stesso.</li>
         <li>Non confrontare varianti diverse nella stessa quota: fp32 e q8
           danno numeri diversi. Filtra la colonna «variante» (Dati → Crea un
           filtro) o tieni due fogli.</li>
-        <li>Se G5 è zero, le formule danno errore di divisione: è normale
+        <li>Se H5 è zero, le formule danno errore di divisione: è normale
           finché nessuno ha incollato una riga completa.</li>
       </ul>
 

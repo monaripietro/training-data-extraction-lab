@@ -150,8 +150,8 @@ test('la pagina del formatore spiega il foglio della classe (#231)', async () =>
     '=SOMMA.SE(F:F;"sì";C:C)',
     '=SOMMA.SE(F:F;"sì";D:D)',
     '=SOMMA.SE(F:F;"sì";E:E)',
-    '=G3/G2',
-    '=G4/(10*G5)',
+    '=H3/H2',
+    '=H4/(10*H5)',
   ]) {
     assert.ok(trainer.includes(formula), `manca la formula ${formula}`);
   }
@@ -168,9 +168,17 @@ test('la pagina del formatore spiega il foglio della classe (#231)', async () =>
     'manca l’avvertenza di non scrivere nomi nel foglio'
   );
   assert.ok(
-    /G6 = 214\/2\.000 = <strong>10,7%<\/strong>/.test(trainer)
-      && /G7 = 96\/\(10 × 20\) = 96\/200 = <strong>48%<\/strong>/.test(trainer),
+    /H6 = 214\/2\.000 = <strong>10,7%<\/strong>/.test(trainer)
+      && /H7 = 96\/\(10 × 20\) = 96\/200 = <strong>48%<\/strong>/.test(trainer),
     'manca l’esempio numerico con le due quote'
+  );
+  // Revisione di d158710: le etichette non possono stare nella stessa colonna
+  // delle formule.
+  const labels = [...trainer.matchAll(/<th scope="row">(G\d) — /g)].map((match) => match[1]);
+  assert.deepEqual(labels, ['G2', 'G3', 'G4', 'G5', 'G6', 'G7'], 'le etichette stanno in G2…G7');
+  assert.ok(
+    trainer.includes('etichette in\n        G</strong>') || trainer.includes('etichette in G</strong>'),
+    'il testo deve dire dove vanno le etichette'
   );
   for (const where of [
     'in fondo alla vista Inizio',
@@ -180,6 +188,54 @@ test('la pagina del formatore spiega il foglio della classe (#231)', async () =>
   ]) {
     assert.ok(trainer.includes(where), `manca il modo per arrivare alla modalità avanzata: ${where}`);
   }
+});
+
+test('le formule del foglio puntano a celle che contengono una formula (#231)', async () => {
+  const trainer = await readFile(TRAINER_URL, 'utf-8');
+  const cells = new Map();
+  for (const match of trainer.matchAll(/<td data-label="Formula in H">H(\d): <code>=([^<]+)<\/code><\/td>/g)) {
+    cells.set(`H${match[1]}`, match[2]);
+  }
+  assert.deepEqual(
+    [...cells.keys()],
+    ['H2', 'H3', 'H4', 'H5', 'H6', 'H7'],
+    'ogni etichetta deve avere la sua formula, in H2…H7'
+  );
+  for (const [cell, formula] of cells) {
+    for (const reference of formula.match(/H\d/g) ?? []) {
+      assert.ok(
+        cells.has(reference),
+        `la formula in ${cell} usa ${reference}, che non contiene una formula`
+      );
+    }
+  }
+});
+
+test('«sì» e «complete» seguono isCompleteRun, non la corsa arrivata in fondo (#231)', async () => {
+  const guide = await readFile(GUIDE_URL, 'utf-8');
+  const trainer = await readFile(TRAINER_URL, 'utf-8');
+  for (const [name, html] of [['guida', guide], ['formatore', trainer]]) {
+    assert.equal(
+      /arrivat[ae] in fondo/.test(html),
+      false,
+      `in ${name} la definizione di «sì» non è più quella di isCompleteRun`
+    );
+    assert.equal(
+      html.includes('Soldi'),
+      false,
+      `in ${name} non deve restare «Soldi e tempo» senza soldi`
+    );
+  }
+  assert.match(
+    guide,
+    /<code>sì<\/code> solo se i cento testi sono stati scritti, letti da\s+entrambi i modelli e verificati tutti/,
+    'la guida deve dire quando la riga è completa'
+  );
+  assert.match(
+    trainer,
+    /quante corse sono complete \(tutti i testi scritti, letti dai due modelli e verificati\)/,
+    'la descrizione di G5 deve parlare di corse complete'
+  );
 });
 
 test('l’interruttore del piè di pagina si spiega in una riga breve (#231)', async () => {
